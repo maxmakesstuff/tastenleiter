@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from . import appdata, audio, engrave, importer, ladder, lefthand, scan, simplify, skeleton
+from . import appdata, audio, engrave, importer, ladder, lefthand, lyrics, scan, simplify, skeleton
 
 ROOT = Path(__file__).resolve().parents[2]
 SONGS = ROOT / "songs"
@@ -239,13 +239,13 @@ def cmd_import(args) -> None:
     target.write_text(text, encoding="utf-8")
     skeleton.load(target)  # must parse
     print(f"Wrote songs/{slug}.song: {len(measures)} bars, {len(warnings)} to check")
-    lyrics = importer.read_lyrics(read)
-    if lyrics.strip():
-        note = "# Read from the scan by machine and not proofread yet.\n\n"  # lines starting with # are shown as small print
-        (SONGS / f"{slug}.lyrics.txt").write_text(note + lyrics, encoding="utf-8")
-        print(f"Wrote songs/{slug}.lyrics.txt: the sung text as the reader saw it, {len(lyrics.splitlines())} lines to proofread")
-    for w in warnings:
-        print(f"    {w}")
+    # the song text: Tesseract on the lyric lines if it is installed, else what the music reader caught
+    text = lyrics.read_pdf(pdf, args.first, args.last, folder / "text")
+    if not text and importer.read_lyrics(read).strip():
+        text = lyrics.NOTE + importer.read_lyrics(read)
+    if text:
+        (SONGS / f"{slug}.lyrics.txt").write_text(text, encoding="utf-8")
+        print(f"Wrote songs/{slug}.lyrics.txt: the sung text as read from the scan, {len(text.splitlines()) - 2} lines to proofread")
 
 
 def cmd_app(args) -> None:

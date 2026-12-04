@@ -104,6 +104,14 @@ def test_the_check_hands_claude_a_full_briefing(tmp_path, monkeypatch):
     assert any("done checking" in line for line in job.log)
 
 
+def test_claudes_event_stream_becomes_readable_lines():
+    event = {"type": "assistant", "message": {"content": [{"type": "text", "text": "Bar 7 was dropped."},
+                                                          {"type": "tool_use", "name": "Edit", "input": {"file_path": "songs/x.song"}}]}}
+    assert server.narrate(json.dumps(event)) == "Bar 7 was dropped.\n[Edit] songs/x.song"
+    assert server.narrate(json.dumps({"type": "system"})) is None
+    assert server.narrate("plain words") == "plain words"
+
+
 def test_without_claude_the_check_says_so(app, monkeypatch):
     url, _ = app
     monkeypatch.setattr(server, "claude_path", lambda: None)

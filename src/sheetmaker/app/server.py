@@ -120,6 +120,11 @@ def start(job: Job, work) -> Job:
         except Exception as error:  # the job log is the place the user sees it
             job.say(f"Stopped: {error}")
             job.status = "failed"
+        # kept on disk as well: a log that scrolled away in the browser can still be read
+        folder = cli.WORK / "jobs"
+        folder.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        (folder / f"{stamp}-{job.kind}.log").write_text(f"{job.title} ({job.status})\n" + "\n".join(job.log) + "\n", encoding="utf-8")
         HUB.send({"type": "library"})
 
     threading.Thread(target=run, daemon=True).start()
@@ -199,15 +204,42 @@ What the player noticed:
 When the song file is right: run `uv run sheet build {slug} --all`, look at one rendered page, then set `checked: true` for this song in profile.yaml (under songs -> {slug}) and remove its `to_check` list. Do not commit and do not touch other songs. Finish with a short plain summary of what you changed and what you are still unsure about."""
 
 
+def narrate(line: str) -> str | None:
+    """One line of Claude Code's event stream as a short line for the job log."""
+    try:
+        event = json.loads(line)
+    except ValueError:
+        return line.strip() or None
+    if event.get("type") == "assistant":
+        said = []
+        for part in event.get("message", {}).get("content", []):
+            if part.get("type") == "text" and part.get("text", "").strip():
+                said.append(part["text"].strip())
+            elif part.get("type") == "tool_use":
+                given = part.get("input", {})
+                what = given.get("file_path") or given.get("command") or given.get("pattern") or ""
+                said.append(f"[{part.get('name')}] {str(what)[:110]}")
+        return "\n".join(said) or None
+    if event.get("type") == "result":
+        return None  # the closing summary was already said as text
+    return None
+
+
 def check_with_claude(job: Job, slug: str, notes: str) -> None:
     binary = claude_path()
     if not binary:
         raise ValueError("Claude Code is not installed on this computer.")
     job.say("Claude Code is checking the song against the scan. This can take a while.")
-    code = run_logged(job, [binary, "-p", briefing(slug, notes), "--permission-mode", "acceptEdits",
-                            "--allowedTools", "Read", "Edit", "Write", "Glob", "Grep", "Bash(uv run sheet:*)",
-                            "Bash(uv run pytest:*)", "Bash(pdftoppm:*)", "Bash(ls:*)"], stdin=subprocess.DEVNULL)
-    if code != 0:
+    process = subprocess.Popen(
+        [binary, "-p", briefing(slug, notes), "--permission-mode", "acceptEdits", "--output-format", "stream-json", "--verbose",
+         "--allowedTools", "Read", "Edit", "Write", "Glob", "Grep", "Bash(uv run sheet:*)", "Bash(uv run pytest:*)",
+         "Bash(pdftoppm:*)", "Bash(ls:*)"],
+        cwd=cli.ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in process.stdout:
+        told = narrate(line)
+        if told:
+            job.say(told)
+    if process.wait() != 0:
         raise ValueError("Claude Code stopped with an error. The log above has the details.")
 
 
@@ -574,9 +606,9 @@ def serve(port: int = 8765, share: bool = False, open_browser: bool = True) -> N
     if shutil.which("caffeinate"):  # the Mac must stay awake while it listens to the piano
         subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])
     url = f"http://localhost:{port}"
-    print(f"Tastenleiter is running at {url}  (Ctrl+C stops it)")
+    print(f"Tastenleiter is running at {url}  (Ctrl+C stops it)", flush=True)
     for shared in SHARING.urls():
-        print(f"  on the home network: {shared}")
+        print(f"  on the home network: {shared}", flush=True)
     if open_browser:
         threading.Timer(0.6, lambda: subprocess.run(["open", url])).start()
     try:

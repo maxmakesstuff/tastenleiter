@@ -1,4 +1,4 @@
-# AiMusicSheetMaker
+# Tastenleiter (AiMusicSheetMaker)
 
 Turns piano music the player wants to play into arrangements they can sight-read today, and makes
 them slightly harder each time the player says the last version was too easy. One song, many
@@ -24,6 +24,8 @@ levels: the same piece carries the player from beginner to the original.
 | `2_Output/<Title>/` | Finished PDFs, one per level, each with an `.m4a` to listen to (`audio.py`: a sampled grand piano played with pedal) and a `.mid` for notation apps. Generated, never edit. |
 | `profile.yaml` | Current level per song, pins, feedback history. Written by the CLI. |
 | `soundfonts/` | Piano samples for the listening copy (1.2 GB, git-ignored, see Listening copy). |
+| `src/sheetmaker/app/` | Tastenleiter, the app: server and page. |
+| `progress.json` | Practice runs recorded by the app. Git-ignored. |
 | `work/` | LilyPond sources, previews, scan page images. Git-ignored, safe to delete. |
 | `src/sheetmaker/` | The tool. `tests/` covers the rules. |
 
@@ -44,6 +46,7 @@ uv run sheet import <pdf> 1 3 --slug my-song --title "My Song" [--composer X --t
                                        # read scan pages 1-3 into songs/my-song.song
 uv run sheet preview song              # skeleton as PNG in work/<song>/ to check against the source
 uv run sheet pages <pdf> 5 7           # scan pages 5-7 -> PNG in work/scans/ for reading
+uv run sheet app [--share]             # Tastenleiter in the browser; --share lets an iPad join
 uv run pytest -q
 ```
 
@@ -128,6 +131,39 @@ in a box (`fis, cis`) above the first bar of every page and above every key chan
 with every bar labelled tells `engrave.page_starts` where the pages begin, and the real run pins
 the breaks there. Pages in C major carry no box.
 
+## The app (`uv run sheet app`)
+
+Tastenleiter is the player's front end: a local web server (`src/sheetmaker/app/server.py`,
+standard library only) and a page without a build step (`app/static/`). `README.md` describes it
+from the player's side. What matters when changing it:
+
+- **Per level the app needs** SVG pages in which every note head carries `data-n="r<event>-<k>"`
+  (right hand) or `l...`, a `score.json` with the time of every note in quarter notes and in
+  seconds of the recording, and one recording per hand. `appdata.export` writes them into
+  `work/app/<slug>/level-NN/` on every build; a level that was never built does not show up.
+- **Following the player** is `static/follower.js` (pure logic, tested with
+  `node --test tests/js/*.test.mjs`): steps are the notes of both hands that start together; a
+  wrong key is marked and the piece goes on; a corrected or skipped note is recognised; the tempo
+  is judged against the player's own pulse. A USB piano (Web MIDI) feeds it key presses.
+- **The microphone** is `static/ears.js`. It does not transcribe: for every frame it asks whether
+  the sound just added is explained by a note the score expects now or in the next two steps, and
+  it calls a wrong note only on a clear, strong, single pitch. Tune it with recordings, not by
+  feel: `uv run python tests/make_take.py` renders a learner's take (slower, wrong notes, stalls),
+  `node tests/js/suite.mjs` and `node tests/js/listen.mjs` report how well it was followed.
+- **Second screens.** The Mac listens; an iPad shows. Everything one screen reports goes through
+  `POST /api/session` and reaches the others over `GET /api/events` (server-sent events). Only
+  requests from the Mac itself may add songs, start the Claude Code check or switch sharing; the
+  shared server is a second socket on the network address that is opened only while sharing is on.
+- **The Claude Code check** runs `claude -p` with a briefing built in `server.briefing` and a
+  short list of allowed tools. `TASTENLEITER_CLAUDE` points to another binary (used by the tests).
+- **Song text** lives in `songs/<slug>.lyrics.txt`: words only, a blank line between sections,
+  lines starting with `#` are shown as small print. `sheet import` writes a draft from the scan
+  reader, which is rough and needs proofreading.
+- LilyPond writes SVG text about a fifth too large for its own layout; the page scales it back
+  (`loadLevel` in `app.js`) and loads LilyPond's own text font from `/fonts/`.
+- The practice history is `progress.json` (git-ignored). The player's level per song stays in
+  `profile.yaml`.
+
 ## The ladder
 
 Four independent dimensions; each level raises exactly one of them by one step (enforced by a test):
@@ -192,4 +228,7 @@ them.
   the skeleton, not in generated files.
 - Look at rendered output before calling it done; a clean LilyPond run does not mean a readable page.
 - The scans in `1_Sources/ComplexSheetMusic/` are copyrighted publications. Arrangements made from
-  them are for the player's own practice: do not publish, share or upload them.
+  them are for the player's own practice: do not publish, share or upload them. The repository
+  (private, github.com/maxmakesstuff/tastenleiter) therefore ignores `1_Sources/`, `2_Output/` and every
+  song file and song text except the public-domain demo `songs/the-entertainer.song`. Keep it that way,
+  and remember those files have no backup in git.

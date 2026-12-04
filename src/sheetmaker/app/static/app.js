@@ -97,11 +97,11 @@ function renderHome() {
 
 // ------------------------------------------------------------------ jobs (adding songs, checks)
 
-function jobView(job) {
+function jobView(job, lines = 12) {
   const share = job.total ? Math.round(100 * job.done / job.total) : (job.status === 'running' ? 8 : 100);
   const state = job.status === 'running' ? (job.total ? `${job.done} of ${job.total}` : 'working') : job.status === 'done' ? 'finished' : 'stopped';
   const bar = el('span'); bar.style.width = `${share}%`;
-  const log = el('div', { className: 'job-log', textContent: job.log.slice(-12).join('\n') });
+  const log = el('div', { className: 'job-log', textContent: job.log.slice(-lines).join('\n') });
   queueMicrotask(() => { log.scrollTop = log.scrollHeight; });
   return el('div', { className: 'job' }, el('div', { className: 'job-title' }, el('span', { textContent: job.title }), el('span', { textContent: state })),
     el('div', { className: 'meter' }, bar), log);
@@ -230,10 +230,19 @@ async function openSong(slug, level) {
   if (best !== S.level) await loadLevel(best);
 }
 
+const lastCheck = new Map();  // song -> the finished Claude Code job, so its report stays readable
+
 function renderNotice() {
   const box = $('#unchecked');
-  box.hidden = S.song.checked !== false;
+  const report = lastCheck.get(S.song.slug);
+  box.hidden = S.song.checked !== false && !report;
   if (box.hidden) return;
+  if (S.song.checked !== false) {
+    const close = el('button', { className: 'quiet small', textContent: 'Hide' });
+    close.addEventListener('click', () => { lastCheck.delete(S.song.slug); renderNotice(); });
+    box.replaceChildren(el('div', { className: 'notice-line' }, el('span', { textContent: 'Claude Code has checked this song against the scan. Its report:' }), close), jobView(report, 40));
+    return;
+  }
   const flagged = S.song.to_check?.length ? ` The reader was unsure about ${S.song.to_check.length} bars.` : '';
   const line = el('div', { className: 'notice-line' }, el('span', { textContent: `This song was read from the scan by machine and has not been checked.${flagged} Expect wrong notes and filler from the accompaniment.` }));
   box.replaceChildren(line);
@@ -245,7 +254,11 @@ function renderNotice() {
     button.disabled = true;
     try {
       const job = await post('/api/check', { song: S.song.slug, notes: notes.value });
-      watchJob(job, slot, async () => { button.disabled = false; const slug = S.song.slug; S.song = null; await openSong(slug, S.level); });
+      const slug = S.song.slug;
+      watchJob(job, slot, async (finished) => {
+        lastCheck.set(slug, finished);
+        if (S.song?.slug === slug) { const level = S.level; S.song = null; await openSong(slug, level); }
+      });
     } catch (error) { slot.replaceChildren(el('p', { textContent: error.message })); button.disabled = false; }
   });
   if (!S.status.claude) {
@@ -254,6 +267,7 @@ function renderNotice() {
   }
   line.append(button);
   box.append(notes, slot);
+  if (report) slot.replaceChildren(el('p', { textContent: 'The last check ended without marking the song as checked. Its report:' }), jobView(report, 40));
 }
 
 function renderLadder(hover = null) {

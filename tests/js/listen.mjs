@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { buildSteps, Follower } from '../../src/sheetmaker/app/static/follower.js';
 import { Ears, MicFollower } from '../../src/sheetmaker/app/static/ears.js';
 
-export function listen(scorePath, audioPath, { noise = 0, speed = 1, rate = 44100, verbose = false, hands = 'both', room = false } = {}) {
+export function listen(scorePath, audioPath, { noise = 0, speed = 1, rate = 44100, verbose = false, hands = 'both', room = false, free = false } = {}) {
   const score = JSON.parse(readFileSync(scorePath, 'utf8'));
   const filters = [];
   if (speed !== 1) filters.push(`atempo=${speed}`);
@@ -29,11 +29,12 @@ export function listen(scorePath, audioPath, { noise = 0, speed = 1, rate = 4410
   steps.forEach((step, k) => {
     if (!reached.has(k)) return;
     const late = reached.get(k) - 1000 * step.s / speed;
+    if (free) return;
     errors.push(late);
     if (Math.abs(late - 120) < 250) onTime++;
   });
   const summary = follower.summary();
-  return { steps: steps.length, reached: follower.index, onTime: onTime / steps.length, falseWrong: wrongs, bpm: summary.bpm, target: score.bpm * speed, steadiness: summary.steadiness };
+  return { steps: steps.length, reached: follower.index, hesitations: summary.hesitations, accuracy: summary.accuracy, onTime: onTime / steps.length, falseWrong: wrongs, bpm: summary.bpm, target: score.bpm * speed, steadiness: summary.steadiness };
 }
 
 if (process.argv[1].endsWith('listen.mjs')) {

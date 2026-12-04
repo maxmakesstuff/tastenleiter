@@ -164,6 +164,7 @@ export class MicFollower {
     this.follower = follower; this.ears = ears;
     this.expect = expect; this.ahead = ahead; this.unknown = unknown;
     this.strengths = [];   // how hard the recent recognised notes were struck
+    this.attacks = [];     // how much sound they added
     this.lastHit = -1e9;   // ms
     this.lastMidi = new Set();
     this.armed = true;     // edge trigger: a note has to stop "arriving" before the same one counts again
@@ -182,6 +183,7 @@ export class MicFollower {
     this.armed = false;
     this.aheadSeen = 0;
     if (frame.strength) { this.strengths.push(frame.strength); if (this.strengths.length > 9) this.strengths.shift(); }
+    this.attacks.push(frame.total); if (this.attacks.length > 9) this.attacks.shift();
     return [result];
   }
 
@@ -189,8 +191,9 @@ export class MicFollower {
     const f = this.follower;
     if (f.done) return [];
     // is anything arriving at all? (as a share of everything that sounds)
-    const arriving = frame.total > 0.1 * frame.loud && frame.loud > 1e-7;
-    if (!arriving) { this.armed = true; return []; }
+    // against everything sounding, or against how much the recent notes added when they were struck
+    const recent = [...this.attacks].sort((x, y) => x - y)[Math.floor(this.attacks.length / 2)] ?? 0;
+    const arriving = frame.loud > 1e-7 && (frame.total > 0.1 * frame.loud || (recent > 0 && frame.total > 0.25 * recent));
     const since = frame.time - this.lastHit;
     const score = (midi) => this.ears.explains(frame, midi);
 
@@ -198,7 +201,9 @@ export class MicFollower {
     if (open.length && open[0].share >= this.expect) {
       // the same key again needs a fresh attack; a different key only a short pause
       const repeat = this.lastMidi.has(open[0].midi);
-      if (since < (repeat ? 140 : 60) || (repeat && !this.armed)) return [];
+      if (since < (repeat ? 140 : 100) || (repeat && !this.armed)) return [];
+      // still the attack of the step before? Its notes share harmonics with many others.
+      if (since < 220 && [...this.lastMidi].some((midi) => score(midi) >= open[0].share)) return [];
       const heard = open.filter((o) => o.share >= Math.max(0.25, 0.5 * open[0].share));
       const step = f.steps[f.index];
       for (const o of heard.slice(1)) f._mark(step, o.midi, 'ok');
@@ -207,7 +212,7 @@ export class MicFollower {
     if (open.length && open[0].share < 0.15) this.armed = true;
 
     // the player is further on than we thought (a soft note went unheard): two frames in a row must agree
-    if (!f.wait && since > 60) {
+    if (!f.wait && since > 220) {
       for (let j = f.index + 1; j <= Math.min(f.index + 2, f.steps.length - 1); j++) {
         const best = f.steps[j].notes.map((n) => ({ midi: n.midi, share: this.ears.explains(frame, n.midi, true) }))
           .sort((a, b) => b.share - a.share)[0];

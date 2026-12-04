@@ -201,7 +201,7 @@ Bars the reader flagged:
 What the player noticed:
 {notes.strip() or "(nothing added)"}
 
-When the song file is right: run `uv run sheet build {slug} --all`, look at one rendered page, then set `checked: true` for this song in profile.yaml (under songs -> {slug}) and remove its `to_check` list. Do not commit and do not touch other songs. Finish with a short plain summary of what you changed and what you are still unsure about."""
+When the song file is right: run `uv run sheet build {slug} --all`, look at one rendered page, then set `checked: true` for this song in profile.yaml (under songs -> {slug}) and remove its `to_check` list. Do not commit and do not touch other songs. Change the tool's own code under src/ only if this song cannot be built otherwise; then keep the change minimal, add a test, run `uv run pytest -q`, and say so in the summary. Finish with a short plain summary of what you changed and what you are still unsure about."""
 
 
 def narrate(line: str) -> str | None:

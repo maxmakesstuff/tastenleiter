@@ -51,7 +51,11 @@ def choose_key(song: Song, level: int) -> Song:
             target = Key.from_fifths(fifths, key.minor)
             notes = [n for n in song.notes if start <= n.onset < end]
             dsteps = (target.tonic.step - key.tonic.step) % 7
-            dsemis = (target.tonic.pc - key.tonic.pc) % 12
+            # semitones that belong to this step distance: F sharp to F is a unison down a
+            # semitone, not a unison up eleven (which would spell every note with ten sharps)
+            dsemis = (SEMI_OF[target.tonic.step] + target.tonic.alter
+                      - SEMI_OF[key.tonic.step] - key.tonic.alter
+                      + (12 if target.tonic.step < key.tonic.step else 0))
             options = [(dsteps + 7 * o, dsemis + 12 * o) for o in (-2, -1, 0, 1)]
             shift = min(options, key=lambda s: (_range_cost(notes, s[1]), abs(s[1])))
             total += _range_cost(notes, shift[1]) * 10

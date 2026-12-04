@@ -87,6 +87,18 @@ def test_low_levels_remove_the_key_signature(tmp_path):
     assert all(p.alter == 0 for _, _, group in rh + lh for p in group)
 
 
+def test_a_semitone_down_keeps_plain_names(tmp_path):
+    # F sharp major to F major is the same letter a semitone lower, not eleven semitones up
+    song = load(tmp_path, "F# | F#4:q C#5:q F#5:q C#5:q\nB | B4:w", key="F#")
+    for target in (-1, 0):
+        level = next(n for n in range(1, 20) if ladder.dims_for(n).key == (1 if target else 0))
+        arranged, rh, lh = arrange(song, ladder.dims_for(level))
+        if arranged.bars[0].key.fifths == target:
+            assert all(abs(p.alter) <= 1 for _, _, group in rh + lh for p in group)
+    moved = simplify.choose_key(song, 1)
+    assert all(abs(n.pitch.alter) <= 1 for n in moved.notes)
+
+
 def test_left_hand_stays_below_the_melody(tmp_path):
     song = load(tmp_path, "C | E4:q G4:q C5:h\nF | A4:w")
     for level in range(1, ladder.MAX_LEVEL + 1):

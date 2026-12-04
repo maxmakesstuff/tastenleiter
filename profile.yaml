@@ -5,8 +5,6 @@ songs:
     level: 5
   show-yourself:
     level: 6
-  ingest-test:
-    checked: true
 history:
 - date: '2026-12-01'
   song: beauty-and-the-beast

@@ -190,10 +190,10 @@ export class MicFollower {
   hear(frame) {
     const f = this.follower;
     if (f.done) return [];
-    // is anything arriving at all? (as a share of everything that sounds)
-    // against everything sounding, or against how much the recent notes added when they were struck
+    // is anything arriving at all? Measured against everything sounding, or against how much the recent notes added when they were struck
     const recent = [...this.attacks].sort((x, y) => x - y)[Math.floor(this.attacks.length / 2)] ?? 0;
     const arriving = frame.loud > 1e-7 && (frame.total > 0.1 * frame.loud || (recent > 0 && frame.total > 0.25 * recent));
+    if (!arriving) { this.armed = true; return []; }
     const since = frame.time - this.lastHit;
     const score = (midi) => this.ears.explains(frame, midi);
 

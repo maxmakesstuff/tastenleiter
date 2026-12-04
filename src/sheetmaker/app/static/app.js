@@ -592,9 +592,7 @@ function chooseSource() {
     return button;
   };
   const piano = add('midi', 'USB piano', 'Looking for a piano. If the browser asks whether this page may use MIDI devices, allow it.', true);
-  add('mic', 'Microphone', S.level >= 16
-    ? 'On the top levels the left hand is too busy for the microphone: it often loses its place and reports slips that were none. Use the USB cable here if you can.'
-    : 'Works without a cable. Follows the tune well, hears chords and the left hand less reliably, and only marks wrong notes it is sure about.');
+  add('mic', 'Microphone', 'Works without a cable. Follows the tune well, hears chords and the left hand less reliably, and only marks wrong notes it is sure about.');
   if (demo) add('demo', 'Demo player', 'The app plays by itself at 80 % with a few slips, to show how play mode looks.');
   $('#source-dialog').showModal();
   midiInputs().then((inputs) => {

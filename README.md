@@ -30,8 +30,8 @@ Use Chrome on the Mac: it is the browser that can read a piano over USB.
   - *USB piano* (recommended): connect the Clavinova's USB TO HOST socket to the Mac. Every key
     of both hands is checked.
   - *Microphone*: no cable needed. It follows the tune well, hears chords and the left hand less
-    reliably, and only marks wrong notes it is sure about. On the top levels (16 and up) the
-    left hand is too busy for it; use the cable there.
+    reliably, and only marks wrong notes it is sure about. On the busiest levels it
+    keeps its place by your tempo and judges less; the cable is the exact way.
 - **Practice log.** Every run through play mode is kept: notes right, tempo, how even the pulse
   was. Bars that keep going wrong get a red dot on the sheet and can be repeated with one click.
   After two clean, even runs the app offers the next level.

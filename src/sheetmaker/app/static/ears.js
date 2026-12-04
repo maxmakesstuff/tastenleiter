@@ -212,8 +212,17 @@ export class MicFollower {
     if (open.length && open[0].share < 0.15) this.armed = true;
 
     // the player is further on than we thought (a soft note went unheard): two frames in a row must agree
+    // How far on may they be? Two steps always; more when, at the pace played so far, the time
+    // for those steps has already passed (low left-hand notes between two tune notes go unheard).
+    let reach = Math.min(f.index + 2, f.steps.length - 1);
+    if (f.index > 0 && f.times.has(f.index - 1)) {
+      const pace = f._usualMsPerQuarter(f.index - 1) ?? 60000 / f.targetBpm;
+      const from = f.steps[f.index - 1].t, at = f.times.get(f.index - 1);
+      const limit = Math.min(f.index + 8, f.steps.length - 1);
+      while (reach < limit && at + (f.steps[reach + 1].t - from) * pace <= frame.time + 0.35 * pace) reach++;
+    }
     if (!f.wait && since > 220) {
-      for (let j = f.index + 1; j <= Math.min(f.index + 2, f.steps.length - 1); j++) {
+      for (let j = f.index + 1; j <= reach; j++) {
         const best = f.steps[j].notes.map((n) => ({ midi: n.midi, share: this.ears.explains(frame, n.midi, true) }))
           .sort((a, b) => b.share - a.share)[0];
         if (best && best.share >= this.ahead && !this.lastMidi.has(best.midi)) {
@@ -233,6 +242,9 @@ export class MicFollower {
     if (frame.strength < 0.7 * usual) return [];
     const guess = this.ears.identify(frame, 52, 96);
     if (guess.midi === null || guess.share < this.unknown) return [];
+    // not a wrong note if it is one the score has close by: then the place is off, not the player
+    const nearby = f.steps.slice(Math.max(0, f.index - 2), reach + 1).flatMap((st) => st.notes.map((n) => n.midi));
+    if (nearby.includes(guess.midi)) return [];
     const expected = [...f.pending, ...this.lastMidi];
     if (expected.some((midi) => midi === guess.midi || RELATED.has(Math.abs(midi - guess.midi)))) return [];
     const result = f.noteOn(guess.midi, frame.time);

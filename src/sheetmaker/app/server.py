@@ -193,7 +193,7 @@ def briefing(slug: str, notes: str) -> str:
     return f"""You are asked from the Tastenleiter app to check one song against its scan. Work on your own until it is done; nobody is watching the terminal.
 
 Song: songs/{slug}.song (machine reading of a scan, cleaned page images in work/omr/{slug}/).
-Follow CLAUDE.md, section Workflow step 2 (Verify) and section Scan intake: compare the song file bar by bar with the page images, count the bars per page, take out fill notes, use the printed chord symbols, fix wrong notes, dropped bars, missed time changes and triplets. If songs/{slug}.lyrics.txt exists, correct it against the scan as well (sung text only, one line per phrase, a blank line between sections).
+Follow CLAUDE.md, section Workflow step 2 (Verify) and section Scan intake: compare the song file bar by bar with the page images, count the bars per page, take out fill notes, use the printed chord symbols, fix wrong notes, dropped bars, missed time changes and triplets. Leave songs/{slug}.lyrics.txt alone: the song text is read from the scan by machine and proofread by the player, not retyped here.
 
 Bars the reader flagged:
 {flagged}
@@ -233,7 +233,8 @@ def check_with_claude(job: Job, slug: str, notes: str) -> None:
     process = subprocess.Popen(
         [binary, "-p", briefing(slug, notes), "--permission-mode", "acceptEdits", "--output-format", "stream-json", "--verbose",
          "--allowedTools", "Read", "Edit", "Write", "Glob", "Grep", "Bash(uv run sheet:*)", "Bash(uv run pytest:*)",
-         "Bash(pdftoppm:*)", "Bash(ls:*)"],
+         "Bash(pdftoppm:*)", "Bash(pdfinfo:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(grep:*)",
+         "Bash(wc:*)", "Bash(mkdir:*)"],
         cwd=cli.ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     for line in process.stdout:
         told = narrate(line)

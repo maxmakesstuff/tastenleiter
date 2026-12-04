@@ -18,6 +18,24 @@ WORD = re.compile(r"[A-Za-z][A-Za-z'’]*[,.!?:;]?")
 NOTE = "# Read from the scan by machine and not proofread yet.\n\n"
 
 
+DICTIONARY = Path("/usr/share/dict/words")
+_known: set[str] | None = None
+
+
+def _real_words(words: list[str]) -> float:
+    """Share of the words that are English (when the system has a word list; otherwise all count)."""
+    global _known
+    if _known is None:
+        _known = {w.strip().lower() for w in DICTIONARY.read_text().splitlines()} if DICTIONARY.exists() else set()
+    if not _known:
+        return 1.0
+    def known(word: str) -> bool:
+        bare = re.sub(r"[^a-z']", "", word.lower().replace("’", "'"))
+        stem = bare.split("'")[0]
+        return bare in _known or stem in _known or any(stem.endswith(end) and stem[: -len(end)] in _known for end in ("s", "ed", "ing", "es"))
+    return sum(known(w) for w in words) / len(words)
+
+
 def available() -> bool:
     return bool(shutil.which("tesseract")) and bool(shutil.which("pdftoppm"))
 
@@ -50,7 +68,9 @@ def _clean(line: str) -> str:
     words = [w for w in tokens if WORD.fullmatch(w) and (len(w.strip(",.!?:;")) > 1 or w.strip(",.!?:;") in ("I", "a", "A", "O"))]
     text = " ".join(words)
     # titles, credits and playing instructions are not sung; neither is a line that is mostly noise
-    if not words or len(words) < 0.6 * len(tokens) or text.isupper() or re.search(r"Music|Lyrics|Words by|Pedal|Copyright|Reserved", text):
+    shouting = any(len(w) >= 4 and w.isupper() for w in words)  # names in credits, section labels
+    if not words or len(words) < 0.6 * len(tokens) or shouting or _real_words(words) < 0.6 \
+            or re.search(r"Music|Lyrics|Words by|Pedal|Copyright|Reserved", text):
         return ""
     return text
 

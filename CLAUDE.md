@@ -157,8 +157,10 @@ from the player's side. What matters when changing it:
 - **The Claude Code check** runs `claude -p` with a briefing built in `server.briefing` and a
   short list of allowed tools. `TASTENLEITER_CLAUDE` points to another binary (used by the tests).
 - **Song text** lives in `songs/<slug>.lyrics.txt`: words only, a blank line between sections,
-  lines starting with `#` are shown as small print. `sheet import` writes a draft from the scan
-  reader, which is rough and needs proofreading.
+  lines starting with `#` are shown as small print. `sheet import` writes a draft with
+  `lyrics.py` (Tesseract on each lyric line, noise lines dropped). It is rough; the player proofreads
+  it in the text file. Do not retype song texts by hand: they are copyrighted, and the Claude Code
+  check is told to leave them alone.
 - LilyPond writes SVG text about a fifth too large for its own layout; the page scales it back
   (`loadLevel` in `app.js`) and loads LilyPond's own text font from `/fonts/`.
 - The practice history is `progress.json` (git-ignored). The player's level per song stays in

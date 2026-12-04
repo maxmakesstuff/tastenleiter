@@ -68,3 +68,11 @@ def test_key_alter():
     assert [importer._key_alter(s, 6) for s in range(7)] == [1, 1, 1, 1, 1, 1, 0]   # F# major: all but B
     assert [importer._key_alter(s, -4) for s in range(7)] == [0, -1, -1, 0, 0, -1, -1]  # Ab major: B E A D flat
     assert importer._key_alter(3, 1) == 1 and importer._key_alter(0, 1) == 0
+
+
+def test_song_text_lines_are_cleaned():
+    from sheetmaker import lyrics
+    assert "Something is familiar," in lyrics._clean("¢ ¢ Some - thing is fa - mil - iar, __ My")
+    assert lyrics._clean("Music and Lyrics by SOMEBODY") == ""
+    assert lyrics._clean("SHOW YOURSELF") == ""
+    assert lyrics._clean("@ @e @e Cd @ _ © o_o Cd") == ""

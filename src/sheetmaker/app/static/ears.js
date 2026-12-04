@@ -154,7 +154,7 @@ export class Ears {
   }
 }
 
-const RELATED = new Set([12, 19, 24, 28, 7, 5]);  // intervals a single piano note can be mistaken for
+const RELATED = new Set([12, 19, 24, 28]);  // intervals a single piano note can be mistaken for
 
 // Joins the ears to a follower. Every frame it asks: does the sound that was just added belong to
 // a note the score expects now (or within the next two steps)? Unexpected sounds are only called

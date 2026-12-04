@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+node_modules/
+
+# generated, safe to delete
+work/
+
+# copyrighted material stays on this machine: the scans, everything arranged from them,
+# and the song files and lyrics transcribed from them
+1_Sources/
+2_Output/
+songs/*
+!songs/the-entertainer.song
+
+# piano samples (1.2 GB, see CLAUDE.md for the download)
+soundfonts/*.sf2
+
+# personal practice history written by the app
+progress.json

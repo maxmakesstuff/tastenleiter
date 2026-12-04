@@ -1,0 +1,18 @@
+level: 4
+pins: {}
+songs:
+  beauty-and-the-beast:
+    level: 5
+  show-yourself:
+    level: 6
+history:
+- date: '2026-12-01'
+  song: beauty-and-the-beast
+  from: 4
+  to: 5
+  note: sounds and looks great, go up a notch to level 5
+- date: '2026-12-01'
+  song: show-yourself
+  from: 4
+  to: 6
+  note: asked for level 6 from the start

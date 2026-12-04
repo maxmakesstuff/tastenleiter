@@ -1,0 +1,195 @@
+# AiMusicSheetMaker
+
+Turns piano music the player wants to play into arrangements they can sight-read today, and makes
+them slightly harder each time the player says the last version was too easy. One song, many
+levels: the same piece carries the player from beginner to the original.
+
+## The player
+
+- Instrument: piano, grand staff.
+- Reference for what is sight-readable now: `1_Sources/CurrentSkill/` (photos of a beginner method
+  book). That is roughly ladder level 3: quarter notes and paired eighths, five-finger positions,
+  one held left-hand note per bar, no key signature, 3/4 and 4/4, large print, four bars per line.
+- The player said they can do "a little harder than that", so new songs start at level 4
+  (`profile.yaml`).
+- Goal is sight-reading, not practising. When in doubt, err on the easy side and let them step up.
+
+## Folders
+
+| Path | What |
+|---|---|
+| `1_Sources/CurrentSkill/` | What the player can read now. Calibration only. |
+| `1_Sources/ComplexSheetMusic/` | Music the player wants to play (scans). Read-only. |
+| `songs/*.song` | One skeleton per song: melody + chord symbols. The single source of truth. |
+| `2_Output/<Title>/` | Finished PDFs, one per level, each with an `.m4a` to listen to (`audio.py`: a sampled grand piano played with pedal) and a `.mid` for notation apps. Generated, never edit. |
+| `profile.yaml` | Current level per song, pins, feedback history. Written by the CLI. |
+| `soundfonts/` | Piano samples for the listening copy (1.2 GB, git-ignored, see Listening copy). |
+| `work/` | LilyPond sources, previews, scan page images. Git-ignored, safe to delete. |
+| `src/sheetmaker/` | The tool. `tests/` covers the rules. |
+
+## Commands
+
+Run everything with `uv run`. LilyPond (`brew install lilypond`) and poppler must be installed.
+
+```
+uv run sheet list                      # songs and their current level
+uv run sheet ladder                    # all 19 levels, one change per step
+uv run sheet build [song]              # engrave at the current level -> 2_Output
+uv run sheet build song --level 7      # a specific level
+uv run sheet build song --all          # the whole ladder
+uv run sheet harder song [steps]       # player said "too easy": step up, log it, rebuild
+uv run sheet easier song [steps]       # player said "too hard"
+uv run sheet pin lh=2 [--song song]    # freeze one dimension; `lh=off` releases it
+uv run sheet import <pdf> 1 3 --slug my-song --title "My Song" [--composer X --tempo 66]
+                                       # read scan pages 1-3 into songs/my-song.song
+uv run sheet preview song              # skeleton as PNG in work/<song>/ to check against the source
+uv run sheet pages <pdf> 5 7           # scan pages 5-7 -> PNG in work/scans/ for reading
+uv run pytest -q
+```
+
+## Workflow
+
+1. **Skeleton.** `sheet import` reads the scan pages of one song into `songs/<slug>.song`
+   (format below): the melody as a single line and the chords. Nothing about difficulty goes in
+   here. Page numbers are PDF pages, one song per import.
+2. **Verify.** `sheet preview <slug>`, then look at the PNG next to the cleaned scan page
+   (`work/omr/<slug>/page-NNN.png`), starting with the bars the import listed as "to check".
+   Correct the `.song` file by hand where the reader got it wrong; `import --force` would overwrite
+   those corrections. The most important correction is taking out fill notes: these arrangements
+   typically have a long tune note at the start of the bar and the next phrase's pickup in the
+   second half, and everything the accompaniment plays in between must go, or the tune never
+   breathes (see `songs/beauty-and-the-beast.song` for a checked example). Use the printed chord
+   symbols from the scan instead of the inferred ones. The parser rejects bars whose note values do not add up and names the line.
+3. **Build.** `sheet build <slug>`, then open the PDF page as an image and check it before telling
+   the player it is ready.
+4. **Feedback.** Map what the player says to a command, never edit output by hand:
+   - "too easy" / "a bit harder" -> `sheet harder <slug>`; "way too easy" -> `sheet harder <slug> 3`
+   - "too hard" -> `sheet easier <slug>`
+   - specific ("left hand is boring", "I hate the flats") -> `sheet pin` on that dimension
+   - pass `--note "<their words>"` so the history in `profile.yaml` explains every move.
+
+## Scan intake (`sheet import`)
+
+Per page: `scan.py` pulls the original image out of the PDF, upscales it to about 20 px between
+staff lines, whitens the binding shadow left of the staves (it fuses with the braces and makes the
+reader merge systems), then runs Audiveris, which exports MusicXML into `work/omr/<slug>/`.
+Recognition takes about 15 s per page and is cached; `--reread` runs it again.
+
+`importer.py` reduces the reader's score to a skeleton:
+
+- **Timing** is rebuilt from the page layout: notes printed in one column sound together. A column
+  takes its time from a staff whose bar added up; the rest are interpolated and the bar is listed
+  as "to check".
+- **Melody** is the top line of the upper staff. In dense solo-piano writing this also picks up
+  fills and octave jumps, so the result is a draft of the tune, not a clean lead line. In
+  voice-and-piano scores (three or more parts, the first one a single line) the vocal line is the
+  melody wherever it sings.
+- **Key** changes are taken from the top staff only; a lower staff whose key signature was misread
+  is re-spelled in the real key.
+- The reader sometimes drops a whole bar and misses time changes (a single 2/4 bar), and
+  quarter-note triplets come out garbled. Count the bars per page against the scan, and write
+  triplet quarters as `e. e. e`.
+- **Chords** are inferred from the notes sounding in each half bar (major, minor, diminished triads
+  with the bass note). Printed chord symbols are used where the reader catches them, which is rare.
+- Pages without a printed time or key signature inherit it from the page before; `--time` and
+  `--key` override what the reader found.
+
+Setup on a new machine: `brew install lilypond poppler`, Audiveris from its GitHub releases into
+`/Applications`, and the full `eng.traineddata` from github.com/tesseract-ocr/tessdata into
+`~/Library/Application Support/AudiverisLtd/audiveris/tessdata/` (the Homebrew file lacks the
+legacy OCR model the reader needs).
+
+## Listening copy (`audio.py`)
+
+The player learns partly by ear, so the recording should sound like their Yamaha Clavinova.
+`perform` turns the arrangement into a performance: the tune voiced above the accompaniment, bar
+accents, phrases that grow towards their long note, slightly rolled chords, a slowing ending, and
+the sustain pedal changed with every harmony and at least once a bar (up on the change, down just
+after). `render` plays that on the Salamander Grand Piano (a sampled Yamaha C5, CC-BY 3.0,
+Alexander Holm) with FluidSynth. Without FluidSynth or the samples the build falls back to a plain
+built-in synth and says so in its output.
+
+Setup: `brew install fluid-synth`, then download `SalamanderGrandPiano-SF2-V3+20200602.tar.xz`
+from freepats.zenvoid.org/Piano/acoustic-grand-piano.html and put the `.sf2` at
+`soundfonts/salamander-grand.sf2`.
+
+## Fingerings and black-key reminders
+
+The player used to pencil in fingerings and wants the same ones every time they practise.
+`fingering.py` fingers each hand by cheapest path over all finger choices (costs after Parncutt et
+al. 1997, weighted towards staying in a five-finger position; the left hand is the right hand
+mirrored). A number is printed only where the reader cannot derive it: at the start, after a
+rest, when the hand moves or stretches, and on the first note of every fourth bar. If the player
+dislikes a pattern, change the costs, never the output.
+
+The player reads sharps and flats badly, so the key signature is spelled out in German note names
+in a box (`fis, cis`) above the first bar of every page and above every key change
+(`engrave.black_keys`). LilyPond decides the page breaks, so the build runs it twice: a probe run
+with every bar labelled tells `engrave.page_starts` where the pages begin, and the real run pins
+the breaks there. Pages in C major carry no box.
+
+## The ladder
+
+Four independent dimensions; each level raises exactly one of them by one step (enforced by a test):
+
+- `rhythm` 0-5: quarters only -> eighth pairs -> dotted quarter -> syncopation -> sixteenths -> original
+- `key` 0-4: no key signature -> up to 1, 2, 3 accidentals -> original key (below 4, modulations are removed)
+- `lh` 0-7: one bass note per bar -> two per bar -> every chord -> open fifths -> root/fifth
+  alternating -> broken chords in quarters -> in eighths -> flowing arpeggios
+- `rh` 0-2: melody alone -> one harmony note on chord changes -> two
+
+The order lives in `LADDER` in `src/sheetmaker/ladder.py`. If the player repeatedly finds one kind
+of step too big, reorder or split steps there rather than special-casing a song. Staff size and
+bars per line also follow the level (large print, four bars per line up to level 9).
+
+## Skeleton format (`songs/*.song`)
+
+```
+title: The Entertainer
+composer: Scott Joplin (1902)
+key: C            # C, G, Bb, F#m ...
+time: 4/4
+tempo: 84         # quarter-note bpm (optional)
+mood: Not fast    # tempo text (optional)
+---
+# one line per bar:  chords | melody
+- | D4:e D#4:e                       # short first bar = pickup
+C | E4:e C5:q E4:e C5:q E4:e C5:e~   # ~ ties into the next note of the same pitch
+C G7 | C5:e D5:e E5:q B4:e D5:q C5:e~
+@key F                               # key change from here on
+@time 3/4                            # time change from here on
+```
+
+- Notes: scientific pitch (`C4` = middle C, `F#4`, `Bb3`), `R` = rest. Durations: `w h q e s t`
+  (whole to thirty-second), dots allowed (`q.`).
+- Chords: several per bar are spread evenly; `.` holds a slot (`C . . G7`), `G7@4` puts a chord on
+  beat 4, `-` means no chord. Slash chords give the bass note (`D/F#`). Extensions are kept as text
+  and reduced to triads.
+- Write the melody in the octave it should be read in at the original level. Low levels transpose.
+- `#` starts a comment line; two spaces and `#` after a bar start an end-of-line comment.
+- For pieces in 2/4 or cut time full of sixteenths, write the skeleton in doubled note values (as
+  easy editions do).
+
+## Architecture
+
+`skeleton.py` parses a song into `model.Song` (bars, melody notes, chord events; all times are
+Fractions of a quarter note). `cli.arrange` then runs: `simplify.choose_key` (transpose into the
+allowed key signature, best fit for the melody range) -> `simplify.simplify_rhythm` (snap to the
+level's grid, straighten syncopation) -> `simplify.add_harmony` -> `lefthand.build` (pattern per
+level, always below the melody). `engrave.py` splits durations into readable note values and writes
+LilyPond; LilyPond produces PDF and MIDI. `audio.py` renders the listening copy (see above). Below the original key, `simplify.fold_range` also moves
+stray melody notes by octaves into B3-A5 (a bar that is mostly out of range moves as a whole), and
+`simplify.respell` renames transposed notes that landed on double accidentals or far-out names
+(F flat in G major becomes E); chromatic neighbours like D sharp in C major keep their name.
+
+Not supported yet: triplets (the importer snaps them to sixteenths), two-voice melodies,
+repeats/voltas, 8va signs, grace notes, dynamics and slurs. Add them when a song needs
+them.
+
+## Rules
+
+- Everything is deterministic: same skeleton + same level = same page. Fix problems in the rules or
+  the skeleton, not in generated files.
+- Look at rendered output before calling it done; a clean LilyPond run does not mean a readable page.
+- The scans in `1_Sources/ComplexSheetMusic/` are copyrighted publications. Arrangements made from
+  them are for the player's own practice: do not publish, share or upload them.

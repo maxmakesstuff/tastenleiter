@@ -1,0 +1,237 @@
+// Listening through the microphone. Pure signal processing, no browser APIs, so it can be tested
+// on recordings: find the moments a key is struck, and tell which of the notes the score expects
+// next explain the sound that was added at that moment.
+//
+// A piano through a laptop microphone cannot be transcribed note by note with any reliability, but
+// the score says what should come, and checking "was that the expected note?" is much easier.
+
+const LOW_HZ = 60, HIGH_HZ = 5000;
+const HARMONICS = 8;
+
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < len / 2; k++) {
+        const a = i + k, b = a + len / 2;
+        const xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+        const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+      }
+    }
+  }
+}
+
+export const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
+
+export class Ears {
+  constructor(sampleRate, { size = 4096, hop = 1024 } = {}) {
+    this.rate = sampleRate; this.size = size; this.hop = hop;
+    this.window = Float32Array.from({ length: size }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (size - 1)));
+    this.buffer = new Float32Array(size);
+    this.filled = 0;
+    this.samples = 0;       // samples consumed so far
+    this.frames = [];       // recent magnitude spectra, newest last
+    this.linear = [];       // the same spectra, not compressed
+    this.flux = [];         // matching onset strengths
+    this.lastOnset = -1e9;
+    this.floor = null;
+    this.lo = Math.floor(LOW_HZ * size / sampleRate);
+    this.hi = Math.ceil(HIGH_HZ * size / sampleRate);
+    this.level = 0;         // running loudness, for the input meter
+  }
+
+  // Feed audio; returns one frame per hop: { time (ms), power (sound added over the last 70 ms,
+  // per frequency), total (its sum), loud (all sound now), strength, strike (a clear attack) }
+  push(samples) {
+    const found = [];
+    let at = 0;
+    while (at < samples.length) {
+      const take = Math.min(samples.length - at, this.size - this.filled);
+      this.buffer.set(samples.subarray(at, at + take), this.filled);
+      this.filled += take; at += take; this.samples += take;
+      if (this.filled === this.size) {
+        found.push(this._frame());
+        this.buffer.copyWithin(0, this.hop);
+        this.filled = this.size - this.hop;
+      }
+    }
+    return found;
+  }
+
+  _frame() {
+    const n = this.size, re = new Float32Array(n), im = new Float32Array(n);
+    let energy = 0;
+    for (let i = 0; i < n; i++) { re[i] = this.buffer[i] * this.window[i]; energy += this.buffer[i] * this.buffer[i]; }
+    this.level = Math.sqrt(energy / n);
+    fft(re, im);
+    const mag = new Float32Array(this.hi + 2), lin = new Float32Array(this.hi + 2);
+    // steady background (room noise, hum) is tracked per frequency and taken off first
+    if (!this.floor) this.floor = new Float32Array(this.hi + 2).fill(Infinity);
+    let loud = 0;
+    for (let k = this.lo; k <= this.hi; k++) {
+      const v = Math.hypot(re[k], im[k]);
+      this.floor[k] = Math.min(v, this.floor[k] * 1.01 + 1e-7);
+      lin[k] = Math.max(0, v - 2 * this.floor[k]);
+      mag[k] = Math.log1p(40 * lin[k]);
+      loud += lin[k] * lin[k];
+    }
+    const prev = this.frames[this.frames.length - 1];
+    let rise = 0, sum = 1e-9;
+    if (prev) for (let k = this.lo; k <= this.hi; k++) { const d = mag[k] - prev[k]; if (d > 0) rise += d; sum += mag[k]; }
+    this.frames.push(mag); this.linear.push(lin); this.flux.push(prev ? rise / sum : 0);
+    if (this.frames.length > 12) { this.frames.shift(); this.linear.shift(); this.flux.shift(); }
+
+    const m = this.linear.length;
+    const before = this.linear[Math.max(0, m - 4)];
+    const power = new Float32Array(lin.length);
+    let total = 0;
+    for (let k = this.lo; k <= this.hi; k++) { const d = lin[k] - before[k]; if (d > 0) { power[k] = d * d; total += d * d; } }
+    const time = 1000 * (this.samples - this.size / 2) / this.rate;
+    // a clear attack: the onset strength two frames ago was a peak well above its surroundings
+    let strike = false, strength = 0;
+    const f = this.flux;
+    if (m >= 8) {
+      const c = m - 3;
+      strength = f[c];
+      const around = [f[c - 4], f[c - 3], f[c - 2], f[c + 2]].sort((a, b) => a - b)[1];
+      strike = strength >= 0.045 && strength >= 2.2 * around + 0.01 && strength >= f[c - 1] && strength >= f[c + 1]
+        && time - this.lastOnset > 70 && this.level > 0.0015;
+      if (strike) this.lastOnset = time;
+    }
+    return { time, power, total, loud, strength, strike };
+  }
+
+  // Power of the added sound close to one frequency, and how many bins that covers.
+  _near(power, freq) {
+    const centre = freq * this.size / this.rate;
+    const reach = Math.max(1, centre * 0.025);
+    const from = Math.max(this.lo, Math.round(centre - reach)), to = Math.min(this.hi, Math.round(centre + reach));
+    let sum = 0;
+    for (let k = from; k <= to; k++) sum += power[k];
+    return [sum, Math.max(0, to - from + 1)];
+  }
+
+  // How much of the added sound do the harmonics of this note account for (0..1)?
+  // Corrected for chance: the harmonics of a low note lie so close together that they would
+  // "explain" a good part of any sound.
+  explains(strike, midi, needFundamental = false) {
+    const f0 = hz(midi);
+    let comb = 0, odd = 0, bins = 0, first = 0;
+    for (let h = 1; h <= HARMONICS; h++) {
+      const f = f0 * h;
+      if (f > HIGH_HZ) break;
+      if (f < LOW_HZ) continue;
+      const [v, n] = this._near(strike.power, f);
+      comb += v; bins += n;
+      if (h % 2) odd += v;
+      if (h === 1) first = v;
+    }
+    if (!comb || !strike.total) return 0;
+    if (needFundamental && first < 0.1 * comb) return 0;
+    // a note an octave higher lights up only every second harmonic of this one
+    if (odd < 0.12 * comb) return 0;
+    const chance = bins / (this.hi - this.lo + 1);
+    return Math.max(0, (comb / strike.total - chance) / (1 - chance));
+  }
+
+  // Best guess for an unexpected note.
+  identify(strike, low = 36, high = 96) {
+    let best = { midi: null, share: 0 };
+    for (let midi = low; midi <= high; midi++) {
+      const share = this.explains(strike, midi, true);
+      if (share > best.share) best = { midi, share };
+    }
+    return best;
+  }
+}
+
+const RELATED = new Set([12, 19, 24, 28, 7, 5]);  // intervals a single piano note can be mistaken for
+
+// Joins the ears to a follower. Every frame it asks: does the sound that was just added belong to
+// a note the score expects now (or within the next two steps)? Unexpected sounds are only called
+// wrong notes when they are unmistakable.
+export class MicFollower {
+  constructor(follower, ears, { expect = 0.4, ahead = 0.6, unknown = 0.6 } = {}) {
+    this.follower = follower; this.ears = ears;
+    this.expect = expect; this.ahead = ahead; this.unknown = unknown;
+    this.strengths = [];   // how hard the recent recognised notes were struck
+    this.lastHit = -1e9;   // ms
+    this.lastMidi = new Set();
+    this.armed = true;     // edge trigger: a note has to stop "arriving" before the same one counts again
+    this.aheadSeen = 0;
+  }
+
+  feed(samples) {
+    const out = [];
+    for (const frame of this.ears.push(samples)) out.push(...this.hear(frame));
+    return out;
+  }
+
+  _accept(result, frame, midis) {
+    this.lastHit = frame.time;
+    this.lastMidi = new Set(midis);
+    this.armed = false;
+    this.aheadSeen = 0;
+    if (frame.strength) { this.strengths.push(frame.strength); if (this.strengths.length > 9) this.strengths.shift(); }
+    return [result];
+  }
+
+  hear(frame) {
+    const f = this.follower;
+    if (f.done) return [];
+    // is anything arriving at all? (as a share of everything that sounds)
+    const arriving = frame.total > 0.1 * frame.loud && frame.loud > 1e-7;
+    if (!arriving) { this.armed = true; return []; }
+    const since = frame.time - this.lastHit;
+    const score = (midi) => this.ears.explains(frame, midi);
+
+    const open = [...f.pending].map((midi) => ({ midi, share: score(midi) })).sort((a, b) => b.share - a.share);
+    if (open.length && open[0].share >= this.expect) {
+      // the same key again needs a fresh attack; a different key only a short pause
+      const repeat = this.lastMidi.has(open[0].midi);
+      if (since < (repeat ? 140 : 60) || (repeat && !this.armed)) return [];
+      const heard = open.filter((o) => o.share >= Math.max(0.25, 0.5 * open[0].share));
+      const step = f.steps[f.index];
+      for (const o of heard.slice(1)) f._mark(step, o.midi, 'ok');
+      return this._accept(f.noteOn(heard[0].midi, frame.time), frame, step.notes.map((n) => n.midi));
+    }
+    if (open.length && open[0].share < 0.15) this.armed = true;
+
+    // the player is further on than we thought (a soft note went unheard): two frames in a row must agree
+    if (!f.wait && since > 60) {
+      for (let j = f.index + 1; j <= Math.min(f.index + 2, f.steps.length - 1); j++) {
+        const best = f.steps[j].notes.map((n) => ({ midi: n.midi, share: this.ears.explains(frame, n.midi, true) }))
+          .sort((a, b) => b.share - a.share)[0];
+        if (best && best.share >= this.ahead && !this.lastMidi.has(best.midi)) {
+          if (++this.aheadSeen < 2) return [];
+          const notes = f.steps[j].notes.map((n) => n.midi);
+          f._skipTo(j, frame.time);
+          return this._accept(f.noteOn(best.midi, frame.time), frame, notes);
+        }
+      }
+    }
+    this.aheadSeen = 0;
+
+    // a wrong note: only on a clear attack, about as hard as the notes before, clearly one pitch,
+    // in the range where a laptop microphone hears fundamentals, and not an echo of what was just played
+    if (!frame.strike || since < 120) return [];
+    const usual = [...this.strengths].sort((x, y) => x - y)[Math.floor(this.strengths.length / 2)] ?? 0.3;
+    if (frame.strength < 0.7 * usual) return [];
+    const guess = this.ears.identify(frame, 52, 96);
+    if (guess.midi === null || guess.share < this.unknown) return [];
+    const expected = [...f.pending, ...this.lastMidi];
+    if (expected.some((midi) => midi === guess.midi || RELATED.has(Math.abs(midi - guess.midi)))) return [];
+    const result = f.noteOn(guess.midi, frame.time);
+    this.lastHit = frame.time;
+    return [result];
+  }
+}

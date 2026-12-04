@@ -1,0 +1,571 @@
+"""Tastenleiter, the app: a local web server for browsing, playing and practising the arrangements.
+
+Standard library only. The Mac runs the server and does the listening (USB piano or microphone,
+in its browser); an iPad on the same network can be a second screen once sharing is switched on.
+Everything that changes files or starts programs (adding songs, the Claude Code check, the
+sharing switch) is only accepted from the Mac itself.
+"""
+from __future__ import annotations
+
+import datetime
+import json
+import mimetypes
+import os
+import queue
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import threading
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
+
+from .. import appdata, cli, ladder, skeleton
+
+STATIC = Path(__file__).parent / "static"
+SOURCES = cli.ROOT / "1_Sources" / "ComplexSheetMusic"
+PROGRESS = cli.ROOT / "progress.json"
+THUMBS = cli.WORK / "thumbs"
+SLUG = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+RUNS_KEPT = 60
+LOCK = threading.Lock()
+
+
+def slugify(title: str) -> str:
+    text = title.lower().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
+    return re.sub(r"[^a-z0-9]+", "-", text).strip("-")
+
+
+# ---------------------------------------------------------------- live link between screens
+
+class Hub:
+    """Everything one screen reports (position, mistakes, tempo, commands) reaches all the others."""
+
+    def __init__(self) -> None:
+        self.listeners: list[queue.Queue] = []
+        self.last: dict = {}
+
+    def join(self) -> queue.Queue:
+        q: queue.Queue = queue.Queue(maxsize=400)
+        with LOCK:
+            self.listeners.append(q)
+        return q
+
+    def leave(self, q: queue.Queue) -> None:
+        with LOCK:
+            if q in self.listeners:
+                self.listeners.remove(q)
+
+    def send(self, message: dict) -> None:
+        if message.get("type") == "state":
+            self.last = message
+        with LOCK:
+            targets = list(self.listeners)
+        for q in targets:
+            try:
+                q.put_nowait(message)
+            except queue.Full:
+                pass
+
+
+HUB = Hub()
+
+
+# ---------------------------------------------------------------- background jobs
+
+class Job:
+    def __init__(self, kind: str, title: str) -> None:
+        self.id = uuid.uuid4().hex[:10]
+        self.kind, self.title = kind, title
+        self.status = "running"  # running | done | failed
+        self.log: list[str] = []
+        self.done, self.total = 0, 0
+        self.result: dict = {}
+
+    def say(self, line: str) -> None:
+        self.log.append(line.rstrip())
+
+    def view(self) -> dict:
+        return {"id": self.id, "kind": self.kind, "title": self.title, "status": self.status,
+                "log": self.log[-200:], "done": self.done, "total": self.total, "result": self.result}
+
+
+JOBS: dict[str, Job] = {}
+
+
+def start(job: Job, work) -> Job:
+    JOBS[job.id] = job
+
+    def run() -> None:
+        try:
+            work(job)
+            if job.status == "running":
+                job.status = "done"
+        except Exception as error:  # the job log is the place the user sees it
+            job.say(f"Stopped: {error}")
+            job.status = "failed"
+        HUB.send({"type": "library"})
+
+    threading.Thread(target=run, daemon=True).start()
+    return job
+
+
+def sheet(*args: str) -> list[str]:
+    return [sys.executable, "-c", "from sheetmaker.cli import main; main()", *args]
+
+
+def run_logged(job: Job, command: list[str], **kwargs) -> int:
+    process = subprocess.Popen(command, cwd=cli.ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **kwargs)
+    for line in process.stdout:
+        job.say(line)
+    return process.wait()
+
+
+def build_levels(job: Job, slug: str, levels: list[int]) -> None:
+    job.total += len(levels)
+
+    def one(level: int) -> None:
+        done = subprocess.run(sheet("build", slug, "--level", str(level)), cwd=cli.ROOT, capture_output=True, text=True)
+        with LOCK:
+            job.done += 1
+            job.say(f"Level {level} ready" if done.returncode == 0 else f"Level {level} failed: {(done.stderr or done.stdout)[-300:]}")
+        if done.returncode != 0:
+            job.result["failed"] = job.result.get("failed", []) + [level]
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        list(pool.map(one, levels))
+
+
+def ingest(job: Job, pdf: Path, first: int, last: int, title: str, composer: str, tempo: str) -> None:
+    slug = slugify(title)
+    job.result["slug"] = slug
+    if not slug:
+        raise ValueError("The song needs a title.")
+    if (cli.SONGS / f"{slug}.song").exists():
+        raise ValueError(f"There is already a song called '{title}'. Give this one another title or remove songs/{slug}.song.")
+    job.say(f"Reading pages {first} to {last} of {pdf.name}. This takes about 15 seconds per page.")
+    command = sheet("import", str(pdf), str(first), str(last), "--slug", slug, "--title", title)
+    if composer:
+        command += ["--composer", composer]
+    if tempo:
+        command += ["--tempo", str(int(float(tempo)))]
+    if run_logged(job, command) != 0:
+        raise ValueError("The scan reader could not turn these pages into a song. The log above says where it stopped.")
+    flagged = [line.strip() for line in job.log if re.match(r"\s+bar \d+", line)]
+    with LOCK:
+        profile = cli.load_profile()
+        profile["songs"].setdefault(slug, {}).update({"checked": False, "to_check": flagged})
+        cli.save_profile(profile)
+    job.say("Building all levels.")
+    build_levels(job, slug, list(range(1, ladder.MAX_LEVEL + 1)))
+    job.say("Done. The song is a machine reading and has not been checked against the scan yet.")
+
+
+def claude_path() -> str | None:
+    return os.environ.get("TASTENLEITER_CLAUDE") or shutil.which("claude")
+
+
+def briefing(slug: str, notes: str) -> str:
+    profile = cli.load_profile()
+    entry = profile["songs"].get(slug, {})
+    flagged = "\n".join(f"- {line}" for line in entry.get("to_check", [])) or "- none listed"
+    return f"""You are asked from the Tastenleiter app to check one song against its scan. Work on your own until it is done; nobody is watching the terminal.
+
+Song: songs/{slug}.song (machine reading of a scan, cleaned page images in work/omr/{slug}/).
+Follow CLAUDE.md, section Workflow step 2 (Verify) and section Scan intake: compare the song file bar by bar with the page images, count the bars per page, take out fill notes, use the printed chord symbols, fix wrong notes, dropped bars, missed time changes and triplets. If songs/{slug}.lyrics.txt exists, correct it against the scan as well (sung text only, one line per phrase, a blank line between sections).
+
+Bars the reader flagged:
+{flagged}
+
+What the player noticed:
+{notes.strip() or "(nothing added)"}
+
+When the song file is right: run `uv run sheet build {slug} --all`, look at one rendered page, then set `checked: true` for this song in profile.yaml (under songs -> {slug}) and remove its `to_check` list. Do not commit and do not touch other songs. Finish with a short plain summary of what you changed and what you are still unsure about."""
+
+
+def check_with_claude(job: Job, slug: str, notes: str) -> None:
+    binary = claude_path()
+    if not binary:
+        raise ValueError("Claude Code is not installed on this computer.")
+    job.say("Claude Code is checking the song against the scan. This can take a while.")
+    code = run_logged(job, [binary, "-p", briefing(slug, notes), "--permission-mode", "acceptEdits",
+                            "--allowedTools", "Read", "Edit", "Write", "Glob", "Grep", "Bash(uv run sheet:*)",
+                            "Bash(uv run pytest:*)", "Bash(pdftoppm:*)", "Bash(ls:*)"], stdin=subprocess.DEVNULL)
+    if code != 0:
+        raise ValueError("Claude Code stopped with an error. The log above has the details.")
+
+
+# ---------------------------------------------------------------- library
+
+def song_info(path: Path, profile: dict, full: bool = False) -> dict:
+    slug = path.stem
+    try:
+        song = skeleton.load(path)
+    except Exception as error:
+        return {"slug": slug, "title": slug, "broken": str(error), "levels": []}
+    entry = profile["songs"].get(slug, {})
+    built = sorted(int(p.parent.name[-2:]) for p in (cli.WORK / "app" / slug).glob("level-*/score.json"))
+    info = {
+        "slug": slug, "title": song.meta["title"], "composer": song.meta.get("composer", ""),
+        "bars": len(song.bars), "level": cli.level_for(profile, slug), "levels": built,
+        "checked": entry.get("checked", True), "lyrics": (cli.SONGS / f"{slug}.lyrics.txt").exists(),
+    }
+    if full:
+        info["to_check"] = entry.get("to_check", [])
+        lyrics = cli.SONGS / f"{slug}.lyrics.txt"
+        info["lyrics_text"] = lyrics.read_text(encoding="utf-8") if lyrics.exists() else ""
+        # levels that print the same notes as the one before (a step that changes nothing for this song)
+        same, previous = [], None
+        for level in range(1, ladder.MAX_LEVEL + 1):
+            page = cli.arrange(song, ladder.dims_for(level))[1:]
+            if page == previous:
+                same.append(level)
+            previous = page
+        info["same_as_before"] = same
+    return info
+
+
+def library() -> dict:
+    profile = cli.load_profile()
+    steps, previous = [], None
+    for number, dims in enumerate(ladder.LADDER, start=1):
+        changed = [n for n in ladder.DIMS if previous and getattr(previous, n) != getattr(dims, n)]
+        steps.append({"level": number, "adds": "; ".join(ladder.DIMS[n][getattr(dims, n)] for n in (changed or ladder.DIMS)),
+                      "all": dims.describe()})
+        previous = dims
+    return {"songs": [song_info(p, profile) for p in sorted(cli.SONGS.glob("*.song"))], "ladder": steps}
+
+
+def sources() -> list[dict]:
+    out = []
+    for pdf in sorted(SOURCES.glob("*.pdf")) if SOURCES.exists() else []:
+        info = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True).stdout
+        pages = re.search(r"Pages:\s+(\d+)", info)
+        out.append({"name": pdf.name, "pages": int(pages[1]) if pages else 0})
+    return out
+
+
+def thumbnail(name: str, page: int, large: bool) -> Path | None:
+    pdf = SOURCES / name
+    if pdf.parent != SOURCES or not pdf.exists():
+        return None
+    target = THUMBS / f"{pdf.stem}-{page:04d}-{'l' if large else 's'}.jpg"
+    if not target.exists():
+        THUMBS.mkdir(parents=True, exist_ok=True)
+        base = target.with_suffix("")
+        subprocess.run(["pdftoppm", "-r", "110" if large else "38", "-jpeg", "-f", str(page), "-l", str(page),
+                        "-singlefile", str(pdf), str(base)], capture_output=True)
+    return target if target.exists() else None
+
+
+def load_progress() -> dict:
+    try:
+        return json.loads(PROGRESS.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def add_run(slug: str, level: int, run: dict) -> dict:
+    with LOCK:
+        data = load_progress()
+        runs = data.setdefault(slug, {}).setdefault(str(level), [])
+        run["date"] = datetime.datetime.now().isoformat(timespec="seconds")
+        runs.append(run)
+        del runs[:-RUNS_KEPT]
+        PROGRESS.write_text(json.dumps(data, indent=1))
+        return data[slug]
+
+
+def set_level(slug: str, level: int, note: str) -> None:
+    with LOCK:
+        profile = cli.load_profile()
+        old = cli.level_for(profile, slug)
+        if old == level:
+            return
+        profile["songs"].setdefault(slug, {})["level"] = level
+        profile["history"].append({"date": datetime.date.today().isoformat(), "song": slug, "from": old, "to": level,
+                                   "note": note or "chosen in the app"})
+        cli.save_profile(profile)
+
+
+# ---------------------------------------------------------------- sharing on the home network
+
+class Sharing:
+    def __init__(self, port: int) -> None:
+        self.port = port
+        self.server: ThreadingHTTPServer | None = None
+
+    @staticmethod
+    def address() -> str | None:
+        probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            probe.connect(("192.0.2.1", 9))  # no packet is sent; this only asks which interface would be used
+            return probe.getsockname()[0]
+        except OSError:
+            return None
+        finally:
+            probe.close()
+
+    def urls(self) -> list[str]:
+        if not self.server:
+            return []
+        name = socket.gethostname()
+        name = name if name.endswith(".local") else f"{name}.local"
+        return [f"http://{name}:{self.port}", f"http://{self.address()}:{self.port}"]
+
+    def switch(self, on: bool) -> None:
+        if on and not self.server:
+            address = self.address()
+            if not address:
+                raise ValueError("This computer is not connected to a network.")
+            self.server = Server((address, self.port), Handler)
+            self.server.shared = True
+            threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        elif not on and self.server:
+            server, self.server = self.server, None
+            threading.Thread(target=server.shutdown, daemon=True).start()
+            server.server_close()
+
+
+SHARING: Sharing | None = None
+
+
+# ---------------------------------------------------------------- HTTP
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+    shared = False
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *args) -> None:
+        pass
+
+    # -- helpers
+    def on_this_mac(self) -> bool:
+        return not self.server.shared and self.client_address[0] in ("127.0.0.1", "::1")
+
+    def json(self, data, status: int = 200) -> None:
+        body = json.dumps(data).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def fail(self, status: int, message: str) -> None:
+        self.json({"error": message}, status)
+
+    def body(self) -> dict:
+        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            return json.loads(self.rfile.read(length) or b"{}")
+        except ValueError:
+            return {}
+
+    def file(self, path: Path, cache: bool = False) -> None:
+        if not path.is_file():
+            return self.fail(404, "Not found")
+        size = path.stat().st_size
+        kind = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        if path.suffix == ".m4a":
+            kind = "audio/mp4"
+        start, end = 0, size - 1
+        span = re.match(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
+        if span and (span[1] or span[2]):
+            if span[1]:
+                start = int(span[1])
+                end = min(int(span[2]), size - 1) if span[2] else size - 1
+            else:
+                start = max(0, size - int(span[2]))
+            if start > end or start >= size:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            self.send_response(206)
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        else:
+            self.send_response(200)
+        self.send_header("Content-Type", kind + ("; charset=utf-8" if kind.startswith("text/") or "javascript" in kind else ""))
+        self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Cache-Control", "max-age=3600" if cache else "no-cache")
+        self.end_headers()
+        if self.command == "HEAD":
+            return
+        with path.open("rb") as handle:
+            handle.seek(start)
+            left = end - start + 1
+            while left > 0:
+                chunk = handle.read(min(65536, left))
+                if not chunk:
+                    break
+                try:
+                    self.wfile.write(chunk)
+                except (BrokenPipeError, ConnectionResetError):
+                    return
+                left -= len(chunk)
+
+    def events(self) -> None:
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        q = HUB.join()
+        try:
+            if HUB.last:
+                self.wfile.write(f"data: {json.dumps(HUB.last)}\n\n".encode())
+                self.wfile.flush()
+            while True:
+                try:
+                    message = q.get(timeout=15)
+                    self.wfile.write(f"data: {json.dumps(message)}\n\n".encode())
+                except queue.Empty:
+                    self.wfile.write(b": still here\n\n")
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+        finally:
+            HUB.leave(q)
+            self.close_connection = True
+
+    # -- routes
+    def do_HEAD(self) -> None:
+        self.do_GET()
+
+    def do_GET(self) -> None:
+        url = urlparse(self.path)
+        path, query = unquote(url.path), parse_qs(url.query)
+        if path == "/":
+            return self.file(STATIC / "index.html")
+        if path.startswith("/static/"):
+            target = (STATIC / path[8:]).resolve()
+            return self.file(target) if STATIC in target.parents else self.fail(404, "Not found")
+        if path == "/api/events":
+            return self.events()
+        if path == "/api/status":
+            return self.json({"this_mac": self.on_this_mac(), "sharing": bool(SHARING and SHARING.server),
+                              "urls": SHARING.urls() if SHARING and self.on_this_mac() else [],
+                              "claude": bool(claude_path()), "max_level": ladder.MAX_LEVEL})
+        if path == "/api/library":
+            return self.json(library())
+        if path == "/api/sources":
+            return self.json(sources()) if self.on_this_mac() else self.fail(403, "Adding songs works on the Mac itself.")
+        if path == "/api/sources/page":
+            if not self.on_this_mac():
+                return self.fail(403, "Adding songs works on the Mac itself.")
+            image = thumbnail(query.get("pdf", [""])[0], int(query.get("page", ["1"])[0]), "large" in query)
+            return self.file(image, cache=True) if image else self.fail(404, "No such page")
+        if path == "/api/progress":
+            return self.json(load_progress().get(query.get("song", [""])[0], {}))
+        match = re.fullmatch(r"/api/jobs/(\w+)", path)
+        if match:
+            job = JOBS.get(match[1])
+            return self.json(job.view()) if job else self.fail(404, "No such job")
+        if path == "/api/jobs":
+            return self.json([j.view() for j in JOBS.values() if j.status == "running"])
+        match = re.fullmatch(r"/api/song/([a-z0-9-]+)", path)
+        if match:
+            song = cli.SONGS / f"{match[1]}.song"
+            return self.json(song_info(song, cli.load_profile(), full=True)) if song.exists() else self.fail(404, "No such song")
+        match = re.fullmatch(r"/media/([a-z0-9-]+)/(\d+)/([\w.-]+)", path)
+        if match:
+            slug, level, name = match[1], int(match[2]), match[3]
+            folder = appdata.folder(cli.WORK, slug, level)
+            if name in ("full.m4a", "sheet.pdf"):
+                try:
+                    title = skeleton.load(cli.SONGS / f"{slug}.song").meta["title"]
+                except Exception:
+                    return self.fail(404, "Not found")
+                base = cli.OUTPUT / title / f"{title} - Level {level:02d}"
+                return self.file(base.with_suffix(".m4a" if name == "full.m4a" else ".pdf"))
+            if re.fullmatch(r"score\.json|page-\d+\.svg|[rl]h\.m4a", name):
+                return self.file(folder / name)
+        self.fail(404, "Not found")
+
+    def do_POST(self) -> None:
+        path, data = urlparse(self.path).path, self.body()
+        try:
+            if path == "/api/session":
+                HUB.send(data)
+                return self.json({"ok": True})
+            if path == "/api/progress":
+                slug, level = str(data.get("song", "")), int(data.get("level", 0))
+                if not SLUG.match(slug) or not 1 <= level <= ladder.MAX_LEVEL:
+                    return self.fail(400, "Unknown song or level")
+                return self.json(add_run(slug, level, dict(data.get("run") or {})))
+            if path == "/api/level":
+                slug, level = str(data.get("song", "")), int(data.get("level", 0))
+                if not (cli.SONGS / f"{slug}.song").exists() or not 1 <= level <= ladder.MAX_LEVEL:
+                    return self.fail(400, "Unknown song or level")
+                set_level(slug, level, str(data.get("note", "")))
+                return self.json({"ok": True})
+            if not self.on_this_mac():
+                return self.fail(403, "This works on the Mac itself, not from a shared screen.")
+            if path == "/api/share":
+                SHARING.switch(bool(data.get("on")))
+                return self.json({"sharing": bool(SHARING.server), "urls": SHARING.urls()})
+            if path == "/api/ingest":
+                pdf = SOURCES / str(data.get("pdf", ""))
+                if pdf.parent != SOURCES or not pdf.exists():
+                    return self.fail(400, "Unknown scan")
+                first, last = int(data["first"]), int(data["last"])
+                title = str(data.get("title", "")).strip()
+                job = Job("ingest", f"Adding {title}")
+                start(job, lambda j: ingest(j, pdf, first, last, title, str(data.get("composer", "")).strip(),
+                                            str(data.get("tempo", "")).strip()))
+                return self.json(job.view())
+            if path == "/api/build":
+                slug = str(data.get("song", ""))
+                if not (cli.SONGS / f"{slug}.song").exists():
+                    return self.fail(400, "Unknown song")
+                job = Job("build", f"Building all levels of {slug}")
+                start(job, lambda j: build_levels(j, slug, list(range(1, ladder.MAX_LEVEL + 1))))
+                return self.json(job.view())
+            if path == "/api/check":
+                slug = str(data.get("song", ""))
+                if not (cli.SONGS / f"{slug}.song").exists():
+                    return self.fail(400, "Unknown song")
+                if not claude_path():
+                    return self.fail(409, "Claude Code is not installed on this computer. Install it from claude.com/claude-code, then try again.")
+                job = Job("check", f"Claude Code checks {slug}")
+                start(job, lambda j: check_with_claude(j, slug, str(data.get("notes", ""))))
+                return self.json(job.view())
+        except (KeyError, ValueError, TypeError) as error:
+            return self.fail(400, str(error))
+        self.fail(404, "Not found")
+
+
+def serve(port: int = 8765, share: bool = False, open_browser: bool = True) -> None:
+    global SHARING
+    SHARING = Sharing(port)
+    server = Server(("127.0.0.1", port), Handler)
+    if share:
+        SHARING.switch(True)
+    if shutil.which("caffeinate"):  # the Mac must stay awake while it listens to the piano
+        subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])
+    url = f"http://localhost:{port}"
+    print(f"Tastenleiter is running at {url}  (Ctrl+C stops it)")
+    for shared in SHARING.urls():
+        print(f"  on the home network: {shared}")
+    if open_browser:
+        threading.Timer(0.6, lambda: subprocess.run(["open", url])).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    finally:
+        SHARING.switch(False)
+        server.server_close()

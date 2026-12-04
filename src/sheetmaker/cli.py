@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from . import audio, engrave, importer, ladder, lefthand, scan, simplify, skeleton
+from . import appdata, audio, engrave, importer, ladder, lefthand, scan, simplify, skeleton
 
 ROOT = Path(__file__).resolve().parents[2]
 SONGS = ROOT / "songs"
@@ -99,7 +99,9 @@ def build(slug: str, level: int, profile: dict, *, preview: bool = False) -> Pat
     midi = out_base.with_suffix(".midi")
     if midi.exists():
         midi.rename(out_base.with_suffix(".mid"))
-    recording = audio.write(out_base, rh, lh, float(song.meta.get("tempo") or 90), arranged)
+    bpm = float(song.meta.get("tempo") or 90)
+    recording = audio.write(out_base, rh, lh, bpm, arranged)
+    appdata.export(WORK, slug, level, arranged, rh, lh, bpm, page, pages)
     print(f"{title}, level {level}: {out_base.with_suffix('.pdf').relative_to(ROOT)}")
     for line in dims.describe():
         print(f"    {line}")
@@ -239,6 +241,11 @@ def cmd_import(args) -> None:
         print(f"    {w}")
 
 
+def cmd_app(args) -> None:
+    from .app import server
+    server.serve(args.port, share=args.share, open_browser=not args.no_browser)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="sheet", description=__doc__)
     sub = parser.add_subparsers(required=True)
@@ -267,6 +274,12 @@ def main() -> None:
     p = sub.add_parser("preview", help="render the raw skeleton to PNG for checking against the source")
     p.add_argument("song")
     p.set_defaults(func=cmd_preview)
+
+    p = sub.add_parser("app", help="open Tastenleiter, the app, in the browser")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--share", action="store_true", help="also serve the home network (iPad as a second screen)")
+    p.add_argument("--no-browser", action="store_true")
+    p.set_defaults(func=cmd_app)
 
     p = sub.add_parser("pages", help="render scan pages to PNG for reading")
     p.add_argument("pdf")

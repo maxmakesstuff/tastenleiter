@@ -51,8 +51,12 @@ def split(pos: F, dur: F, bar: Bar) -> list[str]:
     return out
 
 
-def _pitches(ps: tuple) -> str:
-    return ps[0].ly() if len(ps) == 1 else "<" + " ".join(p.ly() for p in ps) + ">"
+def _pitches(ps: tuple, tag: str | None = None) -> str:
+    """One note or chord. With a tag every note head carries `data-n="<tag>-<k>"` in SVG output."""
+    names = [p.ly() for p in ps]
+    if tag:
+        names = [f'\\tweak output-attributes #\'((data-n . "{tag}-{k}")) {name}' for k, name in enumerate(names)]
+    return names[0] if len(names) == 1 else "<" + " ".join(names) + ">"
 
 
 SHARPS = ["fis", "cis", "gis", "dis", "ais", "eis", "his"]
@@ -70,11 +74,12 @@ def _reminder(text: str) -> str:
 
 
 def voice(song: Song, events: list[Event], line_every: int | None, fingers: dict | None = None,
-          pages: set | None = None, probe: bool = False) -> str:
+          pages: set | None = None, probe: bool = False, ids: str | None = None) -> str:
     """One hand as LilyPond. `pages` (bar indices that start a page) switches on the key reminders;
     `probe` labels every bar instead, to find out where LilyPond breaks the pages."""
     events = sorted(events, key=lambda e: e[0])
     fingers = fingers or {}
+    tags = {e[0]: f"{ids}{n}" for n, e in enumerate(events)} if ids else {}
     lines = []
     prev_key = prev_time = None
     for i, bar in enumerate(song.bars):
@@ -102,7 +107,7 @@ def voice(song: Song, events: list[Event], line_every: int | None, fingers: dict
                 start, end = max(onset, t), min(onset + dur, bar.end)
                 if start > t:
                     tokens += ["r" + v for v in split(t - bar.start, start - t, bar)]
-                parts = [_pitches(ps) + v for v in split(start - bar.start, end - start, bar)]
+                parts = [_pitches(ps, tags.get(onset)) + v for v in split(start - bar.start, end - start, bar)]
                 if start == onset:
                     parts[0] += fingers.get(onset, "")
                 tokens.append("~ ".join(parts) + ("~" if onset + dur > bar.end else ""))
@@ -180,7 +185,7 @@ def _esc(text: str) -> str:
 
 def to_lilypond(song: Song, rh: list[Event], lh: list[Event], *, subtitle: str, tagline: list[str],
                 size: int, line_every: int | None, fingered: bool = False, pages: set | None = None,
-                probe: bool = False) -> str:
+                probe: bool = False, ids: bool = False) -> str:
     meta = song.meta
     tempo = ""
     if meta.get("tempo"):
@@ -195,8 +200,10 @@ def to_lilypond(song: Song, rh: list[Event], lh: list[Event], *, subtitle: str, 
         "composer": _esc(meta.get("composer", "")),
         "tagline": " ".join(f'"{_esc(line)}"' for line in tagline),
         "tempo": tempo,
-        "rh": voice(song, rh, line_every, fingering.marks(song, rh, fingering.RH) if fingered else None, pages, probe),
-        "lh": voice(song, lh, None, fingering.marks(song, lh, fingering.LH) if fingered else None),
+        "rh": voice(song, rh, line_every, fingering.marks(song, rh, fingering.RH) if fingered else None, pages, probe,
+                    "r" if ids else None),
+        "lh": voice(song, lh, None, fingering.marks(song, lh, fingering.LH) if fingered else None,
+                    ids="l" if ids else None),
     }
 
 
@@ -212,9 +219,11 @@ def page_starts(pdf: Path) -> set:
     return starts
 
 
-def render(ly_path: Path, out_base: Path, png: bool = False) -> None:
+def render(ly_path: Path, out_base: Path, png: bool = False, svg: bool = False) -> None:
     out_base.parent.mkdir(parents=True, exist_ok=True)
     cmd = ["lilypond", "-s", "-dno-point-and-click", "-o", str(out_base)]
+    if svg:
+        cmd += ["-dbackend=svg"]
     if png:
         cmd += ["--png", "-dresolution=110"]
     result = subprocess.run(cmd + [str(ly_path)], capture_output=True, text=True)

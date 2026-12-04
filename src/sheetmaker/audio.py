@@ -184,7 +184,7 @@ def render(midi: Path, wav: Path) -> None:
         handle.writeframes(samples.astype("<i2").tobytes())
 
 
-def write(path: Path, rh, lh, bpm: float, song=None) -> Path:
+def write(path: Path, rh, lh, bpm: float, song=None, bitrate: str = "160k") -> Path:
     """Write the recording next to the PDF: .m4a when ffmpeg is installed, otherwise .wav."""
     wav = path.with_suffix(".wav")
     if song is not None and sampled():
@@ -192,7 +192,7 @@ def write(path: Path, rh, lh, bpm: float, song=None) -> Path:
         played.write_bytes(midi_bytes(*perform(song, rh, lh, bpm)))
         render(played, wav)
         played.unlink()
-        return _compress(wav, "160k", ["-af", "loudnorm=I=-18:TP=-1.5:LRA=14", "-ar", "44100"])
+        return _compress(wav, bitrate, ["-af", "loudnorm=I=-18:TP=-1.5:LRA=14", "-ar", "44100"])
     samples = (_room(synthesize([(rh, 1.0), (lh, 0.5)], bpm, song)) * 32767).astype("<i2")
     with wave.open(str(wav), "wb") as handle:
         handle.setnchannels(1)

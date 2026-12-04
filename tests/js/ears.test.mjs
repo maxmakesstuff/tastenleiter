@@ -62,3 +62,10 @@ test('a chord with the left hand counts when the tune note is heard', () => {
   const { follower } = follow(both, play([[48, 0.5], ...tune.map((midi, i) => [midi, 0.5 + i * 0.6])], 9));
   assert.ok(follower.done);
 });
+
+test('small sounds in a quiet room (a chair, a click) move nothing', () => {
+  const audio = play([], 6, 0.0004);
+  for (const at of [1.0, 2.3, 3.1, 4.6]) tone(audio, [60, 64, 62, 67][Math.floor(at) % 4], at, 0.3, 0.001);
+  const { follower } = follow(events, audio);
+  assert.equal(follower.index, 0);
+});

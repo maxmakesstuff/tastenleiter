@@ -47,6 +47,7 @@ export class Ears {
     this.lo = Math.floor(LOW_HZ * size / sampleRate);
     this.hi = Math.ceil(HIGH_HZ * size / sampleRate);
     this.level = 0;         // running loudness, for the input meter
+    this.loudest = 0;       // loudest level heard lately
   }
 
   // Feed audio; returns one frame per hop: { time (ms), power (sound added over the last 70 ms,
@@ -72,6 +73,8 @@ export class Ears {
     let energy = 0;
     for (let i = 0; i < n; i++) { re[i] = this.buffer[i] * this.window[i]; energy += this.buffer[i] * this.buffer[i]; }
     this.level = Math.sqrt(energy / n);
+    // the loudest the piano has been lately; it fades over a few minutes
+    this.loudest = Math.max(this.level, this.loudest * 0.9999);
     fft(re, im);
     const mag = new Float32Array(this.hi + 2), lin = new Float32Array(this.hi + 2);
     // steady background (room noise, hum) is tracked per frequency and taken off first
@@ -190,6 +193,8 @@ export class MicFollower {
   hear(frame) {
     const f = this.follower;
     if (f.done) return [];
+    // a quiet room is not a piano: nothing counts below a whisper, or far below the piano's own loudness
+    if (this.ears.level < Math.max(0.0015, 0.03 * this.ears.loudest)) { this.armed = true; return []; }
     // is anything arriving at all? Measured against everything sounding, or against how much the recent notes added when they were struck
     const recent = [...this.attacks].sort((x, y) => x - y)[Math.floor(this.attacks.length / 2)] ?? 0;
     const arriving = frame.loud > 1e-7 && (frame.total > 0.1 * frame.loud || (recent > 0 && frame.total > 0.25 * recent));

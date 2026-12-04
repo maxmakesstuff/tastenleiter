@@ -149,7 +149,11 @@ from the player's side. What matters when changing it:
   the sound just added is explained by a note the score expects now or in the next two steps, and
   it calls a wrong note only on a clear, strong, single pitch. Low left-hand notes between two
   tune notes often go unheard, so it may look further ahead (up to eight steps) once the time for
-  those steps has passed at the player's pace; without that it lost its place on the top levels. Tune it with recordings, not by
+  those steps has passed at the player's pace; without that it lost its place on the top levels. Nothing
+  counts below a whisper or far below the piano's own recent loudness: a test with the Mac's real
+  microphone in a silent room (`tests/browser/realmic.mjs`) showed room noise moving the cursor.
+  `tests/browser/` holds the browser runs (recording fed in as microphone, iPad side in WebKit);
+  they need `npm i playwright` in a scratch folder and a running app. Tune it with recordings, not by
   feel: `uv run python tests/make_take.py` renders a learner's take (slower, wrong notes, stalls),
   `node tests/js/suite.mjs` and `node tests/js/listen.mjs` report how well it was followed.
 - **Second screens.** The Mac listens; an iPad shows. Everything one screen reports goes through

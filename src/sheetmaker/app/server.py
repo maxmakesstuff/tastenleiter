@@ -325,8 +325,9 @@ class Sharing:
     def urls(self) -> list[str]:
         if not self.server:
             return []
-        name = socket.gethostname()
-        name = name if name.endswith(".local") else f"{name}.local"
+        bonjour = subprocess.run(["scutil", "--get", "LocalHostName"], capture_output=True, text=True).stdout.strip() \
+            if shutil.which("scutil") else ""
+        name = f"{bonjour or socket.gethostname().removesuffix('.local')}.local"
         return [f"http://{name}:{self.port}", f"http://{self.address()}:{self.port}"]
 
     def switch(self, on: bool) -> None:

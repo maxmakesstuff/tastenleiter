@@ -685,8 +685,8 @@ async function finishMode() {
   const f = S.follower;
   const summary = f.summary();
   const source = S.source;
-  stopMode();
-  if (summary.steps < 8) { toast('Too short to count as a run.'); return; }
+  stopMode(false);
+  if (summary.steps < 8) { toast('Too short to count as a run.'); publish(); return; }
   const run = { ...summary, source, hands: S.hands, wait: f.wait, loop: S.loop };
   if (!S.loop && source !== 'demo') {
     try { S.runs = await post('/api/progress', { song: S.song.slug, level: S.level, run }); } catch { /* the run is still shown */ }
@@ -815,7 +815,7 @@ async function onMessage(message) {
       if (S.hands !== message.hands) setHands(message.hands);
       $('#wait').checked = Boolean(message.wait);
       const inputs = await midiInputs();
-      startMode(inputs.length ? 'midi' : 'mic');
+      startMode(demo ? 'demo' : inputs.length ? 'midi' : 'mic');
     } else if (S.mode === 'play') {
       if (message.action === 'finish') finishMode();
       if (message.action === 'restart') { jumpTo(0, true); paintHud(); }
@@ -839,7 +839,8 @@ async function onMessage(message) {
       if (message.hud) paintHud(message.hud);
     } else if (S.mode === 'mirror') {
       S.mode = 'idle'; showModeRow(false);
-      if (message.result) { try { S.runs = await get(`/api/progress?song=${S.song.slug}`); } catch { /* keep the old log */ } showResult(message.result, true); paintTrouble(); }
+      if (!message.result) toast('Play mode ended on the Mac.');
+      if (message.result && S.song) { try { S.runs = await get(`/api/progress?song=${S.song.slug}`); } catch { /* keep the old log */ } showResult(message.result, true); paintTrouble(); }
     }
   }
 }

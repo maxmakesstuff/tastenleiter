@@ -213,6 +213,7 @@ def cmd_import(args) -> None:
     time = tuple(int(x) for x in args.time.split("/")) if args.time else None
     fifths = None
     measures = []
+    read = []
     for number, raw in zip(range(args.first, args.last + 1), raws):
         page_dir = folder / f"page-{number:03d}"
         clean = folder / f"page-{number:03d}.png"
@@ -221,6 +222,7 @@ def cmd_import(args) -> None:
             print(f"Reading page {number} ...", flush=True)
             scan.clean_page(raw, clean)
             files = scan.recognize(clean, page_dir)
+        read += files
         for path in files:
             found, time, fifths = importer.read_file(path, time, fifths)
             print(f"  page {number}: {len(found)} bars")
@@ -237,6 +239,11 @@ def cmd_import(args) -> None:
     target.write_text(text, encoding="utf-8")
     skeleton.load(target)  # must parse
     print(f"Wrote songs/{slug}.song: {len(measures)} bars, {len(warnings)} to check")
+    lyrics = importer.read_lyrics(read)
+    if lyrics.strip():
+        note = "# Read from the scan by machine and not proofread yet.\n\n"  # lines starting with # are shown as small print
+        (SONGS / f"{slug}.lyrics.txt").write_text(note + lyrics, encoding="utf-8")
+        print(f"Wrote songs/{slug}.lyrics.txt: the sung text as the reader saw it, {len(lyrics.splitlines())} lines to proofread")
     for w in warnings:
         print(f"    {w}")
 

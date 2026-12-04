@@ -76,6 +76,48 @@ def _symbol(harmony: ET.Element) -> str | None:
     return name
 
 
+def read_lyrics(paths: list[Path]) -> str:
+    """The sung text the reader found under the notes: words only, one line per phrase.
+
+    Syllables are joined into words; a rest in the voice, or a word that starts with a capital
+    letter after a comma-less pause, starts a new line; every page starts a new section. The
+    reader's text recognition is rough, so this is a draft to proofread against the scan.
+    """
+    sections = []
+    for path in paths:
+        root = _read_xml(path)
+        lines, words, word, paused = [], [], "", False
+        for part in root.findall("part"):
+            if not any(n.find("lyric") is not None for n in part.iter("note")):
+                continue
+            for note in part.iter("note"):
+                if note.find("chord") is not None:
+                    continue
+                lyric = next((l for l in note.findall("lyric") if (l.get("number") or "1") == "1"), None)
+                if lyric is None:
+                    paused = paused or note.find("rest") is not None
+                    continue
+                text = (lyric.findtext("text") or "").strip()
+                if not text:
+                    continue
+                if paused and words and not word:
+                    lines.append(" ".join(words))
+                    words = []
+                paused = False
+                word += text
+                if (lyric.findtext("syllabic") or "single") in ("single", "end"):
+                    words.append(word)
+                    word = ""
+            break  # the first part with words is the voice
+        if word:
+            words.append(word)
+        if words:
+            lines.append(" ".join(words))
+        if lines:
+            sections.append("\n".join(lines))
+    return "\n\n".join(sections) + ("\n" if sections else "")
+
+
 def _key_alter(step: int, fifths: int) -> int:
     """Alteration a key signature gives to a note name (step 0 = C)."""
     sharps = [3, 0, 4, 1, 5, 2, 6]  # F C G D A E B

@@ -18,7 +18,6 @@ import socket
 import subprocess
 import sys
 import threading
-import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -34,6 +33,18 @@ THUMBS = cli.WORK / "thumbs"
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 RUNS_KEPT = 60
 LOCK = threading.Lock()
+
+
+def engraver_fonts() -> Path | None:
+    """The text fonts LilyPond set the pages in; the browser needs the same ones or words overlap."""
+    binary = shutil.which("lilypond")
+    if not binary:
+        return None
+    found = sorted((Path(binary).resolve().parent.parent / "share" / "lilypond").glob("*/fonts/otf"))
+    return found[-1] if found else None
+
+
+FONTS = engraver_fonts()
 
 
 def slugify(title: str) -> str:
@@ -453,6 +464,11 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/static/"):
             target = (STATIC / path[8:]).resolve()
             return self.file(target) if STATIC in target.parents else self.fail(404, "Not found")
+        match = re.fullmatch(r"/fonts/(C059-[A-Za-z]+\.otf)", path)
+        if match:
+            return self.file(FONTS / match[1], cache=True) if FONTS else self.fail(404, "Not found")
+        if path == "/favicon.ico":
+            return self.file(STATIC / "icon.svg", cache=True)
         if path == "/api/events":
             return self.events()
         if path == "/api/status":

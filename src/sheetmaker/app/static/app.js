@@ -1,0 +1,886 @@
+// Tastenleiter: library, sheet viewer, playback, play mode, iPad link.
+import { buildSteps, Follower, readyForNextLevel, troubleBars } from './follower.js';
+import { Ears, MicFollower } from './ears.js';
+
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter((c) => c !== null && c !== undefined));
+  return node;
+};
+const me = Math.random().toString(36).slice(2, 10);
+const demo = new URLSearchParams(location.search).has('demo');
+const SPEEDS = [50, 60, 70, 80, 90, 100];
+
+async function get(url) {
+  const response = await fetch(url);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'That did not work.');
+  return data;
+}
+async function post(url, body) {
+  const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'That did not work.');
+  return data;
+}
+
+const S = {
+  status: { this_mac: false, sharing: false, urls: [], claude: false, max_level: 19 },
+  library: { songs: [], ladder: [] },
+  song: null, level: null, score: null,
+  steps: [], notes: new Map(), stepOfNote: new Map(), pages: [],
+  hands: 'both', speed: 1, loop: null,
+  mode: 'idle',            // idle | play (play mode on this screen) | mirror (following the Mac)
+  follower: null, source: null, runs: {},
+  current: -1,
+};
+const audio = new Audio();
+audio.preload = 'auto';
+
+let toastTimer;
+function toast(message, ms = 3800) {
+  const box = $('#toast');
+  box.textContent = message; box.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { box.hidden = true; }, ms);
+}
+
+// ------------------------------------------------------------------ views
+
+function show(view) {
+  for (const section of $$('.view')) section.hidden = section.id !== view;
+  if (view !== 'song') { stopMode(false); audio.pause(); }
+}
+
+function route() {
+  const [, view, slug, level] = location.hash.split('/');
+  if (view === 'song' && slug) openSong(slug, Number(level) || null);
+  else if (view === 'add' && S.status.this_mac) openAdd();
+  else { show('home'); renderHome(); }
+}
+const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
+
+// ------------------------------------------------------------------ library
+
+async function refreshLibrary() {
+  S.library = await get('/api/library');
+  if (!$('#home').hidden) renderHome();
+}
+
+function renderHome() {
+  const list = $('#songs');
+  list.replaceChildren();
+  $('#empty').hidden = S.library.songs.length > 0;
+  $('#add-open').hidden = !S.status.this_mac;
+  $('#share-open').hidden = !S.status.this_mac;
+  for (const song of S.library.songs) {
+    const mini = el('div', { className: 'mini' });
+    for (let level = 1; level <= S.status.max_level; level++) {
+      const bar = el('i');
+      bar.style.height = `${22 + 78 * level / S.status.max_level}%`;
+      if (song.levels.includes(level)) bar.className = 'built';
+      if (level === song.level) bar.className = 'here';
+      mini.append(bar);
+    }
+    const built = song.levels.length;
+    const row = el('button', { className: 'song-row' },
+      el('div', {},
+        el('div', { className: 'song-name' }, song.title, song.checked === false ? el('span', { className: 'badge', textContent: 'not checked yet' }) : null),
+        el('div', { className: 'song-meta', textContent: [song.composer, song.broken ? 'The song file has an error' : `${song.bars} bars`].filter(Boolean).join(', ') })),
+      el('div', {}, mini, el('div', { className: 'mini-says', textContent: built ? `You are on level ${song.level} of ${S.status.max_level}` : 'No levels built yet' })));
+    row.addEventListener('click', () => go(`#/song/${song.slug}`));
+    list.append(el('li', {}, row));
+  }
+}
+
+// ------------------------------------------------------------------ jobs (adding songs, checks)
+
+function jobView(job) {
+  const share = job.total ? Math.round(100 * job.done / job.total) : (job.status === 'running' ? 8 : 100);
+  const state = job.status === 'running' ? (job.total ? `${job.done} of ${job.total}` : 'working') : job.status === 'done' ? 'finished' : 'stopped';
+  const bar = el('span'); bar.style.width = `${share}%`;
+  const log = el('div', { className: 'job-log', textContent: job.log.slice(-12).join('\n') });
+  queueMicrotask(() => { log.scrollTop = log.scrollHeight; });
+  return el('div', { className: 'job' }, el('div', { className: 'job-title' }, el('span', { textContent: job.title }), el('span', { textContent: state })),
+    el('div', { className: 'meter' }, bar), log);
+}
+
+function watchJob(job, into, done) {
+  const tick = async () => {
+    let now;
+    try { now = await get(`/api/jobs/${job.id}`); } catch { return; }
+    into.replaceChildren(jobView(now));
+    if (now.status === 'running') setTimeout(tick, 1200);
+    else { await refreshLibrary(); done?.(now); }
+  };
+  tick();
+}
+
+// ------------------------------------------------------------------ add a song
+
+const pick = { pdf: null, first: null, last: null };
+
+async function openAdd() {
+  show('add');
+  let sources;
+  try { sources = await get('/api/sources'); } catch (error) { toast(error.message); return go('#/'); }
+  const tabs = $('#pdfs');
+  tabs.replaceChildren();
+  if (!sources.length) {
+    $('#pages-hint').textContent = 'There are no scans yet. Put a PDF into the folder 1_Sources/ComplexSheetMusic and open this page again.';
+    $('#thumbs').replaceChildren();
+    return;
+  }
+  for (const source of sources) {
+    const tab = el('button', { type: 'button', textContent: `${source.name.replace(/\.pdf$/i, '')} (${source.pages} pages)`, role: 'tab' });
+    tab.addEventListener('click', () => choosePdf(source, tab));
+    tabs.append(tab);
+  }
+  choosePdf(sources[0], tabs.firstChild);
+}
+
+function choosePdf(source, tab) {
+  for (const other of $$('#pdfs button')) other.setAttribute('aria-selected', other === tab);
+  Object.assign(pick, { pdf: source.name, first: null, last: null });
+  const grid = $('#thumbs');
+  grid.replaceChildren();
+  for (let page = 1; page <= source.pages; page++) {
+    const url = `/api/sources/page?pdf=${encodeURIComponent(source.name)}&page=${page}`;
+    const zoom = el('button', { type: 'button', className: 'zoom', textContent: '⤢', title: 'Look closer', ariaLabel: `Look closer at page ${page}` });
+    zoom.addEventListener('click', (event) => { event.stopPropagation(); $('#page-large').src = `${url}&large=1`; $('#page-dialog').showModal(); });
+    const thumb = el('div', { className: 'thumb', tabIndex: 0, role: 'button', ariaLabel: `Page ${page}` },
+      el('img', { loading: 'lazy', src: url, alt: '' }), el('span', { className: 'num', textContent: String(page) }), zoom);
+    thumb.dataset.page = page;
+    const choose = () => choosePage(page);
+    thumb.addEventListener('click', choose);
+    thumb.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(); } });
+    grid.append(thumb);
+  }
+  paintPick();
+}
+
+function choosePage(page) {
+  if (pick.first === null || pick.last !== null) { pick.first = page; pick.last = null; }
+  else if (page < pick.first) { pick.last = pick.first; pick.first = page; }
+  else pick.last = page;
+  paintPick();
+}
+
+function paintPick() {
+  const last = pick.last ?? pick.first;
+  for (const thumb of $$('#thumbs .thumb')) {
+    const page = Number(thumb.dataset.page);
+    thumb.classList.toggle('chosen', pick.first !== null && page >= pick.first && page <= last);
+  }
+  $('#selection').textContent = pick.first === null ? 'No pages chosen yet.'
+    : pick.last === null ? `Page ${pick.first}. Click the last page of the song, or go on if it is a single page.`
+      : pick.first === pick.last ? `Page ${pick.first}` : `Pages ${pick.first} to ${pick.last}`;
+  $('#add-go').disabled = pick.first === null;
+}
+
+$('#add-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = new FormData(event.target);
+  const button = $('#add-go');
+  button.disabled = true;
+  try {
+    const job = await post('/api/ingest', { pdf: pick.pdf, first: pick.first, last: pick.last ?? pick.first,
+      title: form.get('title'), composer: form.get('composer'), tempo: form.get('tempo') });
+    watchJob(job, $('#add-job'), (finished) => {
+      button.disabled = false;
+      if (finished.status === 'done' && finished.result.slug) {
+        const open = el('button', { type: 'button', className: 'solid', textContent: 'Open the song' });
+        open.addEventListener('click', () => go(`#/song/${finished.result.slug}`));
+        $('#add-job').append(open);
+      }
+    });
+  } catch (error) { toast(error.message, 6000); button.disabled = false; }
+});
+
+// ------------------------------------------------------------------ one song
+
+async function openSong(slug, level) {
+  show('song');
+  if (!S.song || S.song.slug !== slug) {
+    stopMode(false);
+    try { S.song = await get(`/api/song/${slug}`); } catch (error) { toast(error.message); return go('#/'); }
+    try { S.runs = await get(`/api/progress?song=${slug}`); } catch { S.runs = {}; }
+    $('#song-title').textContent = S.song.title;
+    $('#lyrics-toggle').hidden = !S.song.lyrics;
+    $('#lyrics').hidden = true;
+    $('#lyrics-toggle').setAttribute('aria-pressed', 'false');
+    $('#lyrics-toggle').textContent = 'Show song text';
+    const paragraphs = (S.song.lyrics_text || '').split(/\n\s*\n/).filter((p) => p.trim());
+    $('#lyrics-text').replaceChildren(...paragraphs.map((text) => (text.trim().startsWith('#')
+      ? el('p', { className: 'hint', textContent: text.trim().replace(/^#\s*/, '') }) : el('p', { textContent: text.trim() }))));
+    renderNotice();
+    S.level = null;
+  }
+  const built = S.song.levels;
+  if (!built.length) {
+    renderLadder();
+    $('#sheet').replaceChildren(el('p', { className: 'sheet-empty', textContent: S.status.this_mac
+      ? 'This song has no levels yet. Run “uv run sheet build ' + slug + ' --all” in the project folder.' : 'This song has no levels yet. They are built on the Mac.' }));
+    return;
+  }
+  const wanted = level || S.level || S.song.level;
+  const best = built.includes(wanted) ? wanted : built.reduce((a, b) => (Math.abs(b - wanted) < Math.abs(a - wanted) ? b : a));
+  if (best !== S.level) await loadLevel(best);
+}
+
+function renderNotice() {
+  const box = $('#unchecked');
+  box.hidden = S.song.checked !== false;
+  if (box.hidden) return;
+  const flagged = S.song.to_check?.length ? ` The reader was unsure about ${S.song.to_check.length} bars.` : '';
+  const line = el('div', { className: 'notice-line' }, el('span', { textContent: `This song was read from the scan by machine and has not been checked.${flagged} Expect wrong notes and filler from the accompaniment.` }));
+  box.replaceChildren(line);
+  if (!S.status.this_mac) return;
+  const notes = el('textarea', { placeholder: 'Anything you noticed? For example: “bar 12 sounds wrong”, “the intro is missing”. Optional.' });
+  const slot = el('div');
+  const button = el('button', { className: 'solid', textContent: 'Check with Claude Code' });
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    try {
+      const job = await post('/api/check', { song: S.song.slug, notes: notes.value });
+      watchJob(job, slot, async () => { button.disabled = false; const slug = S.song.slug; S.song = null; await openSong(slug, S.level); });
+    } catch (error) { slot.replaceChildren(el('p', { textContent: error.message })); button.disabled = false; }
+  });
+  if (!S.status.claude) {
+    line.append(el('span', { textContent: 'To have it checked on this computer, install Claude Code first (claude.com/claude-code).' }));
+    return;
+  }
+  line.append(button);
+  box.append(notes, slot);
+}
+
+function renderLadder(hover = null) {
+  const rail = $('#ladder');
+  if (rail.children.length !== S.status.max_level) {
+    rail.replaceChildren();
+    for (let level = 1; level <= S.status.max_level; level++) {
+      const rung = el('button', { className: 'rung', textContent: String(level) });
+      rung.dataset.level = level;
+      rung.addEventListener('click', () => go(`#/song/${S.song.slug}/${level}`));
+      rung.addEventListener('pointerenter', () => renderLadder(level));
+      rung.addEventListener('pointerleave', () => renderLadder());
+      rung.addEventListener('focus', () => renderLadder(level));
+      rail.append(rung);
+    }
+  }
+  for (const rung of rail.children) {
+    const level = Number(rung.dataset.level);
+    rung.disabled = !S.song.levels.includes(level);
+    rung.setAttribute('aria-current', level === S.level);
+    rung.classList.toggle('mine', level === S.song.level);
+    rung.classList.toggle('same', (S.song.same_as_before || []).includes(level));
+    rung.setAttribute('aria-label', `Level ${level}${level === S.song.level ? ', your level' : ''}`);
+  }
+  const says = $('#ladder-says');
+  const level = hover || S.level;
+  const step = S.library.ladder[level - 1];
+  if (!step) return says.replaceChildren();
+  const same = (S.song.same_as_before || []).includes(level);
+  const text = level === 1 ? `Level 1: ${step.adds}` : `Level ${level} adds: ${step.adds}${same ? ' (changes nothing in this song)' : ''}`;
+  says.replaceChildren(el('span', { textContent: text }));
+  if (!hover && S.level && S.level !== S.song.level) {
+    const mine = el('button', { textContent: `Make level ${S.level} my level` });
+    mine.addEventListener('click', () => setMyLevel(S.level, 'chosen in the app'));
+    says.append(el('span', { textContent: `Your level is ${S.song.level}.` }), mine);
+  } else if (!hover && S.level === S.song.level) says.append(el('span', { textContent: 'This is your level.' }));
+}
+
+async function setMyLevel(level, note) {
+  try {
+    await post('/api/level', { song: S.song.slug, level, note });
+    S.song.level = level;
+    renderLadder();
+    refreshLibrary();
+    toast(`Level ${level} is now your level for this song.`);
+  } catch (error) { toast(error.message); }
+}
+
+async function loadLevel(level) {
+  const keepBar = S.steps[S.current]?.bar ?? null;
+  const wasMode = S.mode;
+  stopMode(false);
+  audio.pause();
+  S.level = level;
+  const base = `/media/${S.song.slug}/${level}`;
+  let score, pages;
+  try {
+    score = await get(`${base}/score.json`);
+    pages = await Promise.all(Array.from({ length: score.pages }, (_, i) => fetch(`${base}/page-${i + 1}.svg`).then((r) => r.text())));
+  } catch (error) { toast('This level could not be loaded. Build it again on the Mac.'); return; }
+  S.score = score;
+  const sheet = $('#sheet');
+  sheet.replaceChildren();
+  S.pages = pages.map((svg) => {
+    const page = el('div', { className: 'page' });
+    page.innerHTML = svg.slice(svg.indexOf('<svg'));
+    const root = $('svg', page);
+    root.removeAttribute('width'); root.removeAttribute('height');
+    // LilyPond writes text sizes about a fifth too large for its own layout; without this, words run into each other
+    for (const text of $$('text', root)) text.setAttribute('font-size', String(0.836 * Number(text.getAttribute('font-size'))));
+    page.append(el('div', { className: 'cursor', hidden: true }));
+    sheet.append(page);
+    return page;
+  });
+  S.notes = new Map();
+  for (const page of S.pages) for (const node of $$('[data-n]', page)) {
+    const id = node.dataset.n;
+    if (!S.notes.has(id)) S.notes.set(id, []);
+    S.notes.get(id).push(node);
+  }
+  $('#song-sub').textContent = `Level ${level}, ${score.bars.filter((b) => b.number > 0).length} bars, quarter note = ${Math.round(score.bpm)}`;
+  $('#pdf-link').href = `${base}/sheet.pdf`;
+  setHands(S.hands, true);
+  renderLadder();
+  history.replaceState(null, '', `#/song/${S.song.slug}/${level}`);
+  sheet.scrollTop = 0;
+  S.current = -1;
+  paintTrouble();
+  paintLoop();
+  if (keepBar !== null) {
+    const at = S.steps.findIndex((step) => step.bar >= keepBar);
+    if (at > 0) { audio.currentTime = S.steps[at].s; highlight(at, true); }
+  }
+  if (wasMode === 'play') publish();
+}
+
+function setHands(hands, fresh = false) {
+  S.hands = hands;
+  for (const button of $$('#hands button')) button.setAttribute('aria-pressed', button.dataset.hands === hands);
+  if (!S.score) return;
+  S.steps = buildSteps(S.score.events, hands);
+  S.stepOfNote = new Map();
+  S.steps.forEach((step, i) => step.notes.forEach((n) => S.stepOfNote.set(n.id, i)));
+  const base = `/media/${S.song.slug}/${S.level}`;
+  const at = fresh ? 0 : audio.currentTime;
+  const playing = !audio.paused;
+  audio.src = `${base}/${hands === 'both' ? 'full' : hands + 'h'}.m4a`;
+  audio.playbackRate = S.speed;
+  audio.currentTime = at;
+  if (playing) audio.play();
+}
+
+// ------------------------------------------------------------------ drawing on the sheet
+
+function noteNodes(step) { return step ? step.notes.flatMap((n) => S.notes.get(n.id)?.slice(0, 1) ?? []) : []; }
+
+function highlight(index, scroll = true) {
+  for (const node of $$('.page [data-n].now')) node.classList.remove('now');
+  S.current = index;
+  const step = S.steps[index];
+  const nodes = noteNodes(step);
+  for (const page of S.pages) $('.cursor', page).hidden = true;
+  if (!nodes.length) return;
+  for (const n of step.notes) for (const node of S.notes.get(n.id) ?? []) node.classList.add('now');
+  const page = nodes[0].closest('.page');
+  const frame = page.getBoundingClientRect();
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+  for (const node of nodes) {
+    if (node.closest('.page') !== page) continue;
+    const box = node.getBoundingClientRect();
+    left = Math.min(left, box.left); top = Math.min(top, box.top); right = Math.max(right, box.right); bottom = Math.max(bottom, box.bottom);
+  }
+  const pad = Math.max(6, frame.width * 0.008);
+  const cursor = $('.cursor', page);
+  Object.assign(cursor.style, { left: `${left - frame.left - pad}px`, top: `${top - frame.top - 2.5 * pad}px`,
+    width: `${right - left + 2 * pad}px`, height: `${bottom - top + 5 * pad}px` });
+  cursor.hidden = false;
+  cursor.classList.toggle('waiting', Boolean(S.follower?.wait && S.waiting));
+  if (scroll) keepInView(top, bottom);
+}
+
+function keepInView(top, bottom) {
+  const sheet = $('#sheet');
+  const view = sheet.getBoundingClientRect();
+  const middle = (top + bottom) / 2;
+  if (middle < view.top + view.height * 0.18 || middle > view.top + view.height * 0.58) {
+    sheet.scrollTo({ top: sheet.scrollTop + middle - (view.top + view.height * 0.33) });
+  }
+}
+
+function paintMarks(marks) {
+  for (const node of $$('.page [data-n].ok, .page [data-n].wrong, .page [data-n].missed')) node.classList.remove('ok', 'wrong', 'missed');
+  for (const [id, mark] of marks) for (const node of S.notes.get(id) ?? []) node.classList.add(mark);
+}
+
+function firstNodeOfBar(bar) {
+  const step = S.steps.find((s) => s.bar === bar);
+  return noteNodes(step)[0] ?? null;
+}
+
+function paintTrouble() {
+  for (const dot of $$('.trouble')) dot.remove();
+  const runs = S.runs[String(S.level)] || [];
+  for (const { bar, n } of troubleBars(runs).slice(0, 8)) {
+    if (n < 2) continue;
+    const node = firstNodeOfBar(bar);
+    if (!node) continue;
+    const page = node.closest('.page');
+    const frame = page.getBoundingClientRect(), box = node.getBoundingClientRect();
+    const dot = el('div', { className: 'trouble', title: `Bar ${bar} went wrong ${Math.round(n)} times in your last runs` });
+    Object.assign(dot.style, { left: `${box.left - frame.left - frame.width * 0.012}px`, top: `${box.top - frame.top - frame.width * 0.035}px` });
+    page.append(dot);
+  }
+}
+
+function paintLoop() {
+  for (const mark of $$('.loop-mark')) mark.remove();
+  $('#loop-clear').hidden = !S.loop;
+  if (!S.loop) return;
+  for (const [bar, side] of [[S.loop.from, 'left'], [S.loop.to + 1, 'left']]) {
+    const node = firstNodeOfBar(bar);
+    if (!node) continue;
+    const page = node.closest('.page');
+    const frame = page.getBoundingClientRect(), box = node.getBoundingClientRect();
+    const mark = el('div', { className: 'loop-mark' });
+    Object.assign(mark.style, { [side]: `${box.left - frame.left - frame.width * 0.014}px`, top: `${box.top - frame.top - frame.width * 0.05}px`, height: `${frame.width * 0.11}px` });
+    page.append(mark);
+  }
+}
+
+$('#sheet').addEventListener('click', (event) => {
+  const node = event.target.closest('[data-n]');
+  if (!node) return;
+  const index = S.stepOfNote.get(node.dataset.n);
+  if (index === undefined) return;
+  if (S.mode === 'play') jumpTo(index);
+  else if (S.mode === 'idle') { audio.currentTime = S.steps[index].s; highlight(index, false); }
+});
+window.addEventListener('resize', () => { if (S.current >= 0) highlight(S.current, false); paintTrouble(); paintLoop(); });
+
+// ------------------------------------------------------------------ listening to the recording
+
+function loopTimes() {
+  if (!S.loop || !S.score) return null;
+  const from = S.score.bars.find((b) => b.number === S.loop.from);
+  const after = S.score.bars.find((b) => b.number === S.loop.to + 1);
+  return from ? { start: from.s, end: after ? after.s : S.score.seconds } : null;
+}
+
+function tick() {
+  if (audio.paused) return;
+  const loop = loopTimes();
+  if (loop && (audio.currentTime >= loop.end - 0.02 || audio.currentTime < loop.start - 0.3)) audio.currentTime = loop.start;
+  const t = audio.currentTime + 0.03;
+  let index = S.current >= 0 && S.steps[S.current]?.s <= t ? S.current : 0;
+  while (index + 1 < S.steps.length && S.steps[index + 1].s <= t) index++;
+  if (S.steps[index] && S.steps[index].s <= t && index !== S.current) highlight(index);
+  requestAnimationFrame(tick);
+}
+
+$('#play').addEventListener('click', async () => {
+  if (S.mode !== 'idle') return;
+  if (audio.paused) {
+    const loop = loopTimes();
+    if (loop && (audio.currentTime < loop.start || audio.currentTime >= loop.end)) audio.currentTime = loop.start;
+    try { await audio.play(); } catch { toast('The recording for this level is missing. Build the level again on the Mac.'); }
+  } else audio.pause();
+});
+audio.addEventListener('play', () => { $('#play').classList.add('playing'); $('#play').setAttribute('aria-label', 'Pause'); requestAnimationFrame(tick); });
+audio.addEventListener('pause', () => { $('#play').classList.remove('playing'); $('#play').setAttribute('aria-label', 'Play the recording'); });
+audio.addEventListener('ended', () => { audio.currentTime = 0; });
+
+for (const percent of SPEEDS) {
+  const button = el('button', { textContent: `${percent}%` });
+  button.setAttribute('aria-pressed', percent === 100);
+  button.addEventListener('click', () => {
+    S.speed = percent / 100; audio.playbackRate = S.speed;
+    for (const other of $$('#speed button')) other.setAttribute('aria-pressed', other === button);
+  });
+  $('#speed').append(button);
+}
+for (const button of $$('#hands button')) button.addEventListener('click', () => { if (S.mode === 'idle') setHands(button.dataset.hands); });
+
+function readLoop() {
+  const from = parseInt($('#loop-from').value, 10), to = parseInt($('#loop-to').value, 10);
+  S.loop = from > 0 ? { from, to: to >= from ? to : from } : null;
+  paintLoop();
+}
+$('#loop-from').addEventListener('change', readLoop);
+$('#loop-to').addEventListener('change', readLoop);
+$('#loop-clear').addEventListener('click', () => { $('#loop-from').value = ''; $('#loop-to').value = ''; readLoop(); });
+function setLoop(from, to) { $('#loop-from').value = from; $('#loop-to').value = to; readLoop(); }
+
+$('#lyrics-toggle').addEventListener('click', () => {
+  const panel = $('#lyrics');
+  panel.hidden = !panel.hidden;
+  $('#lyrics-toggle').setAttribute('aria-pressed', String(!panel.hidden));
+  $('#lyrics-toggle').textContent = panel.hidden ? 'Show song text' : 'Hide song text';
+  if (S.current >= 0) requestAnimationFrame(() => highlight(S.current, false));
+});
+
+// ------------------------------------------------------------------ ears: USB piano and microphone
+
+const input = { midi: null, context: null, stream: null, tap: null, mic: null, demoTimer: null };
+
+async function midiInputs() {
+  if (!navigator.requestMIDIAccess) return [];
+  try {
+    input.midi = input.midi || await navigator.requestMIDIAccess();
+    return [...input.midi.inputs.values()];
+  } catch { return []; }
+}
+
+function onMidi(event) {
+  const [status, key, velocity] = event.data;
+  if ((status & 0xf0) === 0x90 && velocity > 0 && S.mode === 'play' && S.source === 'midi') played(S.follower.noteOn(key, performance.now()));
+}
+
+async function openMic() {
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser does not let the page use the microphone here. Let the Mac do the listening.');
+  input.context = input.context || new AudioContext();
+  await input.context.resume();
+  if (!input.stream) {
+    input.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    await input.context.audioWorklet.addModule('/static/tap.js');
+    input.tap = new AudioWorkletNode(input.context, 'tap');
+    input.context.createMediaStreamSource(input.stream).connect(input.tap);
+    input.tap.port.onmessage = (event) => {
+      if (S.mode !== 'play' || S.source !== 'mic' || !input.mic) return;
+      for (const result of input.mic.feed(event.data)) played(result);
+    };
+  }
+  if (input.context.state !== 'running') throw new Error('Click once in the window on the Mac, so it may listen.');
+}
+
+// A stand-in player for trying the app without a piano: plays at 80 % with a slip now and then.
+function startDemo() {
+  let i = 0;
+  const begin = performance.now();
+  const next = () => {
+    if (S.mode !== 'play' || S.source !== 'demo' || i >= S.follower.steps.length) return;
+    const step = S.follower.steps[i];
+    for (const n of step.notes) played(S.follower.noteOn(i % 17 === 9 ? n.midi + 1 : n.midi, performance.now()));
+    i = Math.max(i + 1, S.follower.index);
+    const following = S.follower.steps[i];
+    if (following) input.demoTimer = setTimeout(next, Math.max(30, begin + following.s * 1000 / 0.8 - performance.now() - (S.follower.steps[0].s * 1000 / 0.8)));
+  };
+  next();
+}
+
+// ------------------------------------------------------------------ play mode
+
+function chooseSource() {
+  const list = $('#source-list');
+  list.replaceChildren();
+  const add = (source, title, text, disabled = false) => {
+    const button = el('button', { className: 'choice', disabled }, el('strong', { textContent: title }), el('span', { textContent: text }));
+    button.addEventListener('click', () => { $('#source-dialog').close(); startMode(source); });
+    list.append(button);
+    return button;
+  };
+  const piano = add('midi', 'USB piano', 'Looking for a piano. If the browser asks whether this page may use MIDI devices, allow it.', true);
+  add('mic', 'Microphone', 'Works without a cable. Follows the tune well, hears chords and the left hand less reliably, and only marks wrong notes it is sure about.');
+  if (demo) add('demo', 'Demo player', 'The app plays by itself at 80 % with a few slips, to show how play mode looks.');
+  $('#source-dialog').showModal();
+  midiInputs().then((inputs) => {
+    piano.disabled = !inputs.length;
+    $('strong', piano).textContent = inputs.length ? `USB piano: ${inputs[0].name}` : 'USB piano';
+    $('span', piano).textContent = inputs.length ? 'Exact: every key of both hands is checked.'
+      : 'No piano found. Connect the Clavinova with a USB cable (the socket marked USB TO HOST), switch it on, then open this again.';
+  });
+}
+
+async function startMode(source) {
+  if (!S.score) return;
+  audio.pause();
+  try {
+    if (source === 'midi') {
+      const inputs = await midiInputs();
+      if (!inputs.length) throw new Error('No USB piano found.');
+      for (const device of inputs) device.onmidimessage = onMidi;
+    }
+    if (source === 'mic') await openMic();
+  } catch (error) {
+    toast(error.name === 'NotAllowedError' ? 'The microphone is blocked for this page. Allow it in the browser’s address bar, then start again.' : error.message, 7000);
+    publish({ error: error.message });
+    return;
+  }
+  S.source = S.lastSource = source;
+  S.steps = buildSteps(S.score.events, S.hands);
+  S.follower = new Follower(S.steps, { wait: $('#wait').checked, lenient: source === 'mic', targetBpm: S.score.bpm });
+  if (source === 'mic') input.mic = new MicFollower(S.follower, new Ears(input.context.sampleRate));
+  S.mode = 'play';
+  S.waiting = false;
+  const start = S.loop ? Math.max(0, S.steps.findIndex((s) => s.bar >= S.loop.from)) : 0;
+  jumpTo(start, true);
+  showModeRow(true);
+  $('#ear-text').textContent = source === 'midi' ? 'Listening to the piano' : source === 'mic' ? 'Listening through the microphone' : 'Demo player';
+  paintHud();
+  if (source === 'demo') startDemo();
+  publish();
+}
+
+function showModeRow(on) {
+  $('#mode-row').hidden = !on;
+  $('#listen-row').hidden = on;
+}
+
+function jumpTo(index, clear = false) {
+  const f = S.follower;
+  if (clear) f.reset(index);
+  else { f.index = index; f.pending = f._pendingOf(index); f.lastWrongAdvance = null; f.strays = []; }
+  paintMarks(f.marks);
+  highlight(index);
+  publish();
+}
+
+function played(result) {
+  if (!result || S.mode !== 'play') return;
+  const f = S.follower;
+  S.waiting = Boolean(result.waiting);
+  const ear = $('#ear');
+  ear.classList.remove('heard'); void ear.offsetWidth; ear.classList.add('heard');
+  // repeating a few bars: back to their start once they are through
+  if (S.loop && (f.done || f.steps[f.index].bar > S.loop.to)) {
+    const start = Math.max(0, f.steps.findIndex((s) => s.bar >= S.loop.from));
+    const keep = new Map([...f.marks].filter(([id]) => { const step = f.steps[S.stepOfNote.get(id)]; return step && (step.bar < S.loop.from || step.bar > S.loop.to); }));
+    f.marks = keep;
+    f.index = start; f.pending = f._pendingOf(start); f.finishedAt = null;
+  }
+  paintMarks(f.marks);
+  if (!f.done) highlight(f.index); else highlight(-1);
+  paintHud();
+  publish();
+  if (f.done) finishMode();
+}
+
+function hud() {
+  const f = S.follower;
+  const tempo = f.tempo();
+  let ok = 0, bad = 0;
+  for (const mark of f.marks.values()) if (mark === 'ok') ok++; else bad++;
+  return { ok, bad, bpm: tempo ? Math.round(tempo.bpm) : null, drift: tempo ? tempo.drift : 1, feel: tempo ? tempo.feel : null,
+    ofTarget: tempo ? tempo.ofTarget : null, target: Math.round(f.targetBpm), waiting: S.waiting };
+}
+
+function paintHud(h = hud()) {
+  $('#bpm').textContent = h.bpm ?? '–';
+  $('#tally-ok').textContent = h.ok;
+  $('#tally-bad').textContent = h.bad;
+  const offset = Math.max(-1, Math.min(1, (h.drift - 1) / 0.3));
+  $('#needle-hand').style.left = `${50 + 46 * offset}%`;
+  const pace = h.ofTarget === null ? '' : ` at ${Math.round(100 * h.ofTarget)}% of the written tempo`;
+  $('#feel').textContent = h.waiting ? 'Waiting for the right note' : h.feel === null ? 'Play the first note'
+    : h.feel === 'steady' ? `Steady${pace}` : h.feel === 'rushing' ? 'Getting faster' : 'Slowing down';
+}
+
+function stopMode(report = true) {
+  if (S.mode === 'idle') return;
+  const wasPlay = S.mode === 'play';
+  clearTimeout(input.demoTimer);
+  S.mode = 'idle';
+  showModeRow(false);
+  if (wasPlay && report) publish();
+}
+
+async function finishMode() {
+  if (S.mode !== 'play') return;
+  const f = S.follower;
+  const summary = f.summary();
+  const source = S.source;
+  stopMode();
+  if (summary.steps < 8) { toast('Too short to count as a run.'); return; }
+  const run = { ...summary, source, hands: S.hands, wait: f.wait, loop: S.loop };
+  if (!S.loop && source !== 'demo') {
+    try { S.runs = await post('/api/progress', { song: S.song.slug, level: S.level, run }); } catch { /* the run is still shown */ }
+  }
+  showResult(run);
+  paintTrouble();
+  publish({ result: run });
+}
+
+function figure(value, label) { return el('div', { className: 'figure' }, el('strong', { textContent: value }), el('span', { textContent: label })); }
+
+function showResult(run, remote = false) {
+  const body = $('#result-body');
+  body.replaceChildren();
+  $('#result-title').textContent = run.finished ? 'Played through' : `Stopped in bar ${S.steps[Math.min(run.steps, S.steps.length - 1)]?.bar ?? '?'}`;
+  body.append(el('div', { className: 'figures' },
+    figure(`${Math.round(100 * run.accuracy)}%`, 'notes right'),
+    figure(run.bpm ?? '–', `your tempo (written: ${Math.round(run.target)})`),
+    figure(run.steadiness >= 0.8 ? 'Even' : run.steadiness >= 0.6 ? 'Fairly even' : 'Uneven', 'pulse'),
+    figure(String(run.wrong + run.missed), run.source === 'mic' ? 'slips heard' : 'slips')));
+  if (run.source === 'mic') body.append(el('p', { className: 'hint', textContent: 'Through the microphone only clear wrong notes are counted; left-out notes and chords are not judged.' }));
+  const bars = Object.entries(run.bars || {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([bar]) => Number(bar)).sort((a, b) => a - b);
+  if (bars.length) {
+    const list = el('div', { className: 'bars-list' });
+    for (const bar of bars) {
+      const button = el('button', { type: 'button', textContent: `Bar ${bar}` });
+      button.addEventListener('click', () => { setLoop(Math.max(1, bar - 1), bar + 1); $('#result-dialog').close(); toast(`Repeating bars ${Math.max(1, bar - 1)} to ${bar + 1}. Play the recording or start play mode.`); });
+      list.append(button);
+    }
+    body.append(el('p', { textContent: 'Where it went wrong. Choose a bar to repeat it with its neighbours:' }), list);
+  }
+  const runs = S.runs[String(S.level)] || [];
+  const next = S.song.levels.find((l) => l > S.level && !(S.song.same_as_before || []).includes(l));
+  if (!remote && !run.loop && next && readyForNextLevel(runs)) {
+    const up = el('button', { type: 'button', className: 'solid', textContent: `Go to level ${next}` });
+    up.addEventListener('click', async () => { $('#result-dialog').close(); await setMyLevel(next, 'two clean runs in the app'); go(`#/song/${S.song.slug}/${next}`); });
+    body.append(el('div', { className: 'suggest' }, el('span', { textContent: `Two clean, even runs in a row. Level ${next} is waiting.` }), up));
+  }
+  $('#result-dialog').showModal();
+}
+
+$('#mode-start').addEventListener('click', () => {
+  if (!S.score) return;
+  if (!S.status.this_mac && !navigator.requestMIDIAccess) return command({ action: 'start' });
+  if (!S.status.this_mac) {
+    // a shared screen: the Mac listens
+    return command({ action: 'start' });
+  }
+  chooseSource();
+});
+$('#mode-stop').addEventListener('click', () => (S.mode === 'mirror' ? command({ action: 'finish' }) : finishMode()));
+$('#mode-restart').addEventListener('click', () => {
+  if (S.mode === 'mirror') return command({ action: 'restart' });
+  const start = S.loop ? Math.max(0, S.steps.findIndex((s) => s.bar >= S.loop.from)) : 0;
+  jumpTo(start, true); paintHud();
+});
+$('#wait').addEventListener('change', () => {
+  if (S.mode === 'mirror') return command({ action: 'wait', wait: $('#wait').checked });
+  if (S.follower) { S.follower.wait = $('#wait').checked; S.waiting = false; publish(); }
+});
+
+// ------------------------------------------------------------------ practice log
+
+$('#history-open').addEventListener('click', () => {
+  const body = $('#history-body');
+  body.replaceChildren();
+  const runs = (S.runs[String(S.level)] || []).slice(-12).reverse();
+  if (!runs.length) body.append(el('p', { textContent: `No runs on level ${S.level} yet. Start play mode and play it through; every run is kept here.` }));
+  else {
+    const trouble = troubleBars(S.runs[String(S.level)] || []).filter((t) => t.n >= 2).slice(0, 6);
+    if (trouble.length) {
+      const list = el('div', { className: 'bars-list' });
+      for (const { bar } of trouble) {
+        const button = el('button', { type: 'button', textContent: `Bar ${bar}` });
+        button.addEventListener('click', () => { setLoop(Math.max(1, bar - 1), bar + 1); $('#history-dialog').close(); });
+        list.append(button);
+      }
+      body.append(el('p', { textContent: 'Bars that keep going wrong (marked with a red dot on the sheet). Choose one to repeat it:' }), list);
+    }
+    const table = el('table', { className: 'runs' });
+    table.append(el('tr', {}, ...['When', 'Notes right', 'Tempo', 'Pulse', 'Heard by'].map((h) => el('th', { textContent: h }))));
+    for (const run of runs) {
+      const when = new Date(run.date).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      table.append(el('tr', {}, el('td', { textContent: when + (run.finished ? '' : ' (not to the end)') }),
+        el('td', { textContent: `${Math.round(100 * run.accuracy)}%` }), el('td', { textContent: run.bpm ? `${run.bpm} of ${Math.round(run.target)}` : '–' }),
+        el('td', { textContent: run.steadiness >= 0.8 ? 'even' : run.steadiness >= 0.6 ? 'fairly even' : 'uneven' }),
+        el('td', { textContent: run.source === 'midi' ? 'USB piano' : run.source === 'mic' ? 'microphone' : 'demo' })));
+    }
+    body.append(table);
+  }
+  $('#history-dialog').showModal();
+});
+
+// ------------------------------------------------------------------ iPad link: the Mac listens, other screens follow
+
+let lastSent = 0, sendTimer = null;
+function publish(extra = {}) {
+  if (!S.status.this_mac || !S.song) return;
+  const send = () => {
+    lastSent = performance.now(); sendTimer = null;
+    const f = S.follower;
+    post('/api/session', { type: 'state', from: me, song: S.song.slug, level: S.level, hands: S.hands,
+      mode: S.mode === 'play' ? 'play' : 'idle', index: S.mode === 'play' && f ? f.index : S.current,
+      marks: S.mode === 'play' && f ? [...f.marks] : [], hud: S.mode === 'play' && f ? hud() : null,
+      wait: Boolean(f?.wait), source: S.source, ...extra }).catch(() => {});
+  };
+  if (extra.result || extra.error || performance.now() - lastSent > 90) { clearTimeout(sendTimer); send(); }
+  else if (!sendTimer) sendTimer = setTimeout(send, 90);
+}
+
+function command(body) {
+  return post('/api/session', { type: 'command', from: me, song: S.song.slug, level: S.level, hands: S.hands, wait: $('#wait').checked, ...body })
+    .then(() => { if (body.action === 'start') toast('Asked the Mac to listen.'); })
+    .catch((error) => toast(error.message));
+}
+
+async function onMessage(message) {
+  if (message.from === me) return;
+  if (message.type === 'library') { await refreshLibrary(); if (S.song && !$('#song').hidden) { const slug = S.song.slug, level = S.level; S.song = null; openSong(slug, level); } return; }
+  if (message.type === 'command' && S.status.this_mac) {
+    if (message.action === 'start') {
+      if (!S.song || S.song.slug !== message.song || S.level !== message.level || $('#song').hidden) {
+        history.replaceState(null, '', `#/song/${message.song}/${message.level}`);
+        await openSong(message.song, message.level);
+      }
+      if (S.hands !== message.hands) setHands(message.hands);
+      $('#wait').checked = Boolean(message.wait);
+      const inputs = await midiInputs();
+      startMode(inputs.length ? 'midi' : 'mic');
+    } else if (S.mode === 'play') {
+      if (message.action === 'finish') finishMode();
+      if (message.action === 'restart') { jumpTo(0, true); paintHud(); }
+      if (message.action === 'wait') { $('#wait').checked = message.wait; S.follower.wait = message.wait; publish(); }
+    }
+    return;
+  }
+  if (message.type === 'state' && !S.status.this_mac) {
+    if (message.error) return toast(`The Mac says: ${message.error}`, 7000);
+    if (message.mode === 'play') {
+      if (!S.song || S.song.slug !== message.song || S.level !== message.level || $('#song').hidden) {
+        history.replaceState(null, '', `#/song/${message.song}/${message.level}`);
+        await openSong(message.song, message.level);
+      }
+      if (S.hands !== message.hands) setHands(message.hands);
+      if (S.mode !== 'mirror') { audio.pause(); S.mode = 'mirror'; showModeRow(true); }
+      $('#ear-text').textContent = message.source === 'midi' ? 'The Mac hears the piano' : 'The Mac listens through its microphone';
+      $('#wait').checked = Boolean(message.wait);
+      paintMarks(new Map(message.marks));
+      highlight(message.index);
+      if (message.hud) paintHud(message.hud);
+    } else if (S.mode === 'mirror') {
+      S.mode = 'idle'; showModeRow(false);
+      if (message.result) { try { S.runs = await get(`/api/progress?song=${S.song.slug}`); } catch { /* keep the old log */ } showResult(message.result, true); paintTrouble(); }
+    }
+  }
+}
+
+function listenToServer() {
+  const stream = new EventSource('/api/events');
+  stream.onmessage = (event) => { try { onMessage(JSON.parse(event.data)); } catch { /* ignore a broken message */ } };
+}
+
+// sharing dialog (Mac only)
+async function paintShare() {
+  $('#share-on').checked = S.status.sharing;
+  const urls = $('#share-urls');
+  urls.replaceChildren(...(S.status.sharing ? S.status.urls.map((url) => el('a', { href: url, textContent: url.replace('http://', '') })) : []));
+  if (S.status.sharing) urls.prepend(el('p', { textContent: 'Open one of these in Safari on the iPad:' }));
+}
+$('#share-open').addEventListener('click', () => { paintShare(); $('#share-dialog').showModal(); });
+$('#share-on').addEventListener('change', async (event) => {
+  try {
+    Object.assign(S.status, await post('/api/share', { on: event.target.checked }));
+    // this click is the moment the browser lets the page prepare its ears for later
+    if (S.status.sharing) { midiInputs(); openMic().catch(() => {}); }
+  } catch (error) { toast(error.message); }
+  paintShare();
+});
+
+// ------------------------------------------------------------------ start
+
+for (const button of $$('[data-go]')) button.addEventListener('click', () => go('#/'));
+$('#add-open').addEventListener('click', () => go('#/add'));
+window.addEventListener('hashchange', route);
+document.addEventListener('keydown', (event) => {
+  if (event.target.matches('input, textarea') || $('#song').hidden || event.metaKey || event.ctrlKey) return;
+  if (event.key === ' ') { event.preventDefault(); (S.mode === 'idle' ? $('#play') : $('#mode-restart')).click(); }
+});
+
+(async function start() {
+  try {
+    S.status = await get('/api/status');
+    S.library = await get('/api/library');
+  } catch { document.body.textContent = 'Tastenleiter is not running. Start it with “uv run sheet app”.'; return; }
+  listenToServer();
+  route();
+})();

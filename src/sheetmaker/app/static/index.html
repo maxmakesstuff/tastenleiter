@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<title>Tastenleiter</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- library -->
+  <section id="home" class="view">
+    <header class="masthead">
+      <h1 class="wordmark" aria-label="Tastenleiter">Tasten<span class="rungs" aria-hidden="true"></span>leiter</h1>
+      <p class="lede">Your songs, one rung at a time.</p>
+      <div class="masthead-tools">
+        <button id="share-open" class="quiet" hidden>iPad</button>
+        <button id="add-open" class="solid" hidden>Add a song</button>
+      </div>
+    </header>
+    <div id="jobs"></div>
+    <ul id="songs" class="songs"></ul>
+    <p id="empty" class="empty" hidden>No songs yet. Put a scanned PDF into <code>1_Sources/ComplexSheetMusic</code>, then choose “Add a song”.</p>
+  </section>
+
+  <!-- add a song -->
+  <section id="add" class="view" hidden>
+    <header class="bar">
+      <button class="back" data-go="home" aria-label="Back to your songs">‹ Songs</button>
+      <h2>Add a song from a scan</h2>
+    </header>
+    <div class="add-layout">
+      <div class="add-pages">
+        <div class="tabs" id="pdfs" role="tablist"></div>
+        <p class="hint" id="pages-hint">Click the first page of the song, then its last page.</p>
+        <div id="thumbs" class="thumbs"></div>
+      </div>
+      <form id="add-form" class="add-form">
+        <p class="selection" id="selection">No pages chosen yet.</p>
+        <label>Title <input name="title" required autocomplete="off"></label>
+        <label>Composer <input name="composer" autocomplete="off"></label>
+        <label>Tempo <span class="unit">quarter notes per minute, optional</span> <input name="tempo" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
+        <button class="solid" id="add-go" disabled>Create all levels</button>
+        <p class="hint">The scan reader takes about 15 seconds per page, then all 19 levels are built. The result is a machine reading: have it checked before you rely on it.</p>
+        <div id="add-job"></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- one song -->
+  <section id="song" class="view" hidden>
+    <header class="bar song-bar">
+      <button class="back" data-go="home" aria-label="Back to your songs">‹ Songs</button>
+      <div class="song-title">
+        <h2 id="song-title"></h2>
+        <p id="song-sub"></p>
+      </div>
+      <div class="song-tools">
+        <button id="lyrics-toggle" class="quiet" hidden aria-pressed="false">Show song text</button>
+        <a id="pdf-link" class="quiet" target="_blank" rel="noopener">PDF</a>
+      </div>
+    </header>
+
+    <nav class="ladder" aria-label="Level">
+      <div class="ladder-rail" id="ladder"></div>
+      <p class="ladder-says" id="ladder-says"></p>
+    </nav>
+
+    <div id="unchecked" class="notice" hidden></div>
+
+    <div class="stage">
+      <main id="sheet" class="sheet" tabindex="0" aria-label="Sheet music"></main>
+      <aside id="lyrics" class="lyrics" hidden>
+        <h3>Song text</h3>
+        <div id="lyrics-text"></div>
+      </aside>
+    </div>
+
+    <footer class="deck" id="deck">
+      <!-- listening to the recording -->
+      <div class="deck-row" id="listen-row">
+        <button id="play" class="round" aria-label="Play the recording"><span class="icon-play"></span></button>
+        <div class="field">
+          <span class="field-name">Speed</span>
+          <div class="seg" id="speed" role="group" aria-label="Playback speed"></div>
+        </div>
+        <div class="field">
+          <span class="field-name">Hands</span>
+          <div class="seg" id="hands" role="group" aria-label="Hands">
+            <button data-hands="both" aria-pressed="true">Both</button>
+            <button data-hands="l">Left</button>
+            <button data-hands="r">Right</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-name">Repeat bars</span>
+          <div class="loop">
+            <input id="loop-from" inputmode="numeric" aria-label="From bar" placeholder="from">
+            <span>to</span>
+            <input id="loop-to" inputmode="numeric" aria-label="To bar" placeholder="to">
+            <button id="loop-clear" class="quiet small" hidden>Clear</button>
+          </div>
+        </div>
+        <div class="deck-space"></div>
+        <button id="history-open" class="quiet">Practice log</button>
+        <button id="mode-start" class="solid">Start play mode</button>
+      </div>
+
+      <!-- play mode -->
+      <div class="deck-row" id="mode-row" hidden>
+        <div class="ear" id="ear"><span class="ear-dot"></span><span id="ear-text">Listening</span></div>
+        <div class="tempo">
+          <div class="tempo-now"><strong id="bpm">–</strong><span>your tempo</span></div>
+          <div class="needle" id="needle" aria-hidden="true"><span class="needle-mid"></span><span class="needle-hand" id="needle-hand"></span></div>
+          <div class="tempo-feel" id="feel">Play the first note</div>
+        </div>
+        <div class="tally"><strong id="tally-ok">0</strong><span>right</span></div>
+        <div class="tally bad"><strong id="tally-bad">0</strong><span>slips</span></div>
+        <div class="deck-space"></div>
+        <label class="check"><input type="checkbox" id="wait"> Wait for the right note</label>
+        <button id="mode-restart" class="quiet">From the top</button>
+        <button id="mode-stop" class="solid">Finish</button>
+      </div>
+    </footer>
+  </section>
+</div>
+
+<!-- dialogs -->
+<dialog id="share-dialog" class="sheet-dialog">
+  <h3>iPad as the sheet</h3>
+  <p>Put the iPad on the music stand and let this Mac listen. The iPad shows the sheet, follows your playing and can start play mode.</p>
+  <label class="switch"><input type="checkbox" id="share-on"> <span>Share on my home network</span></label>
+  <div id="share-urls" class="urls"></div>
+  <p class="hint">Anyone on the same Wi-Fi can open these addresses while sharing is on. Adding songs and the Claude Code check stay on this Mac. Keep this window open: this Mac does the listening.</p>
+  <form method="dialog"><button class="quiet">Close</button></form>
+</dialog>
+
+<dialog id="source-dialog" class="sheet-dialog">
+  <h3>How should I listen?</h3>
+  <div id="source-list" class="choices"></div>
+  <form method="dialog"><button class="quiet">Cancel</button></form>
+</dialog>
+
+<dialog id="result-dialog" class="sheet-dialog">
+  <h3 id="result-title">That run</h3>
+  <div id="result-body"></div>
+  <form method="dialog" class="dialog-buttons"><button class="quiet" value="close">Close</button></form>
+</dialog>
+
+<dialog id="history-dialog" class="sheet-dialog wide">
+  <h3>Practice log</h3>
+  <div id="history-body"></div>
+  <form method="dialog"><button class="quiet">Close</button></form>
+</dialog>
+
+<dialog id="page-dialog" class="page-dialog"><img id="page-large" alt="Scan page"><form method="dialog"><button class="quiet">Close</button></form></dialog>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>

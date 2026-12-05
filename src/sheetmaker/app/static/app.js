@@ -423,9 +423,52 @@ function highlight(index, scroll = true) {
   if (scroll) keepInView(top, bottom);
 }
 
-function keepInView(top, bottom) {
+// Which line of music every step sits on: a new line starts where the notes jump back to the left or to a new page.
+function rowsOfSteps() {
+  if (S.rows?.steps === S.steps) return S.rows;
+  const of = [], rows = [];
+  let lastLeft = Infinity, lastPage = null;
+  S.steps.forEach((step, i) => {
+    const node = noteNodes(step)[0];
+    if (node) {
+      const page = node.closest('.page'), left = node.getBoundingClientRect().left;
+      if (page !== lastPage || left < lastLeft - page.getBoundingClientRect().width * 0.25) rows.push({ page, first: i, last: i });
+      lastLeft = left; lastPage = page;
+    }
+    if (!rows.length) rows.push({ page: null, first: i, last: i });
+    rows.at(-1).last = i;
+    of.push(rows.length - 1);
+  });
+  S.rows = { steps: S.steps, of, rows };
+  return S.rows;
+}
+
+function rowBox(row) {
+  let top = Infinity, bottom = -Infinity;
+  for (let i = row.first; i <= row.last; i++) for (const node of noteNodes(S.steps[i])) {
+    const box = node.getBoundingClientRect();
+    top = Math.min(top, box.top); bottom = Math.max(bottom, box.bottom);
+  }
+  return { top, bottom };
+}
+
+function keepInView(top, bottom, index = S.current) {
   const sheet = $('#sheet');
   const view = sheet.getBoundingClientRect();
+  // On the last line of a page, move up far enough to read the first line of the next page ahead.
+  const { of, rows } = rowsOfSteps();
+  const row = rows[of[index]], next = rows[of[index] + 1];
+  if (row && next && row.page && next.page && next.page !== row.page) {
+    const here = rowBox(row), there = rowBox(next);
+    const margin = view.height * 0.06;
+    // show both lines; if the screen is too short for that, keep the line being played at the top
+    const toTop = here.top - margin - view.top, toBottom = there.bottom + margin - view.bottom;
+    let move = 0;
+    if (there.bottom - here.top + 2 * margin > view.height || toTop < 0) move = toTop;
+    else if (toBottom > 0) move = toBottom;
+    if (Math.abs(move) > 4) sheet.scrollTo({ top: sheet.scrollTop + move });
+    return;
+  }
   const middle = (top + bottom) / 2;
   if (middle < view.top + view.height * 0.18 || middle > view.top + view.height * 0.58) {
     sheet.scrollTo({ top: sheet.scrollTop + middle - (view.top + view.height * 0.33) });

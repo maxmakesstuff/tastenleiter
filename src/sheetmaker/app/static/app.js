@@ -49,9 +49,11 @@ function toast(message, ms = 3800) {
 
 // ------------------------------------------------------------------ views
 
+let opening = 0;   // counts requests to open a song or level; a load that was overtaken gives up
+
 function show(view) {
   for (const section of $$('.view')) section.hidden = section.id !== view;
-  if (view !== 'song') { stopMode(false); audio.pause(); }
+  if (view !== 'song') { opening++; stopMode(false); audio.pause(); }
 }
 
 function route() {
@@ -203,10 +205,20 @@ $('#add-form').addEventListener('submit', async (event) => {
 
 async function openSong(slug, level) {
   show('song');
+  const ticket = ++opening;
   if (!S.song || S.song.slug !== slug) {
     stopMode(false);
-    try { S.song = await get(`/api/song/${slug}`); } catch (error) { toast(error.message); return go('#/'); }
-    try { S.runs = await get(`/api/progress?song=${slug}`); } catch { S.runs = {}; }
+    // clear the song shown before, so a slow load never looks like the wrong song
+    S.song = null; S.level = null;
+    $('#song-title').textContent = S.library.songs.find((s) => s.slug === slug)?.title || '';
+    $('#song-sub').textContent = 'Loading';
+    $('#sheet').replaceChildren(); $('#ladder').replaceChildren(); $('#ladder-says').replaceChildren();
+    $('#lyrics-toggle').hidden = true; $('#lyrics').hidden = true; $('#unchecked').hidden = true;
+    let song, runs;
+    try { song = await get(`/api/song/${slug}`); } catch (error) { if (ticket === opening) { toast(error.message); go('#/'); } return; }
+    try { runs = await get(`/api/progress?song=${slug}`); } catch { runs = {}; }
+    if (ticket !== opening) return;
+    S.song = song; S.runs = runs;
     $('#song-title').textContent = S.song.title;
     $('#lyrics-toggle').hidden = !S.song.lyrics;
     $('#lyrics').hidden = true;
@@ -321,13 +333,15 @@ async function loadLevel(level) {
   const wasMode = S.mode;
   stopMode(false);
   audio.pause();
-  S.level = level;
+  const ticket = ++opening;
   const base = `/media/${S.song.slug}/${level}`;
   let score, pages;
   try {
     score = await get(`${base}/score.json`);
     pages = await Promise.all(Array.from({ length: score.pages }, (_, i) => fetch(`${base}/page-${i + 1}.svg`).then((r) => r.text())));
-  } catch (error) { toast('This level could not be loaded. Build it again on the Mac.'); return; }
+  } catch (error) { if (ticket === opening) toast('This level could not be loaded. Build it again on the Mac.'); return; }
+  if (ticket !== opening) return;
+  S.level = level;
   S.score = score;
   const sheet = $('#sheet');
   sheet.replaceChildren();

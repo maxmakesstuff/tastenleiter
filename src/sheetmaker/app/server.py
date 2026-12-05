@@ -246,6 +246,34 @@ def check_with_claude(job: Job, slug: str, notes: str) -> None:
 
 # ---------------------------------------------------------------- library
 
+_SAME: dict = {}
+
+
+def same_as_before(path: Path, song=None) -> list:
+    """Levels that print the same notes as the one before (a step that changes nothing for this song).
+
+    Arranging all levels takes seconds for a long song, so the answer is kept until the song file changes."""
+    stamp = path.stat().st_mtime
+    if _SAME.get(path.stem, (None,))[0] != stamp:
+        song = song or skeleton.load(path)
+        same, previous = [], None
+        for level in range(1, ladder.MAX_LEVEL + 1):
+            page = cli.arrange(song, ladder.dims_for(level))[1:]
+            if page == previous:
+                same.append(level)
+            previous = page
+        _SAME[path.stem] = (stamp, same)
+    return _SAME[path.stem][1]
+
+
+def warm() -> None:
+    for path in sorted(cli.SONGS.glob("*.song")):
+        try:
+            same_as_before(path)
+        except Exception:
+            pass
+
+
 def song_info(path: Path, profile: dict, full: bool = False) -> dict:
     slug = path.stem
     try:
@@ -263,14 +291,7 @@ def song_info(path: Path, profile: dict, full: bool = False) -> dict:
         info["to_check"] = entry.get("to_check", [])
         lyrics = cli.SONGS / f"{slug}.lyrics.txt"
         info["lyrics_text"] = lyrics.read_text(encoding="utf-8") if lyrics.exists() else ""
-        # levels that print the same notes as the one before (a step that changes nothing for this song)
-        same, previous = [], None
-        for level in range(1, ladder.MAX_LEVEL + 1):
-            page = cli.arrange(song, ladder.dims_for(level))[1:]
-            if page == previous:
-                same.append(level)
-            previous = page
-        info["same_as_before"] = same
+        info["same_as_before"] = same_as_before(path, song)
     return info
 
 
@@ -606,6 +627,7 @@ def serve(port: int = 8765, share: bool = False, open_browser: bool = True) -> N
         SHARING.switch(True)
     if shutil.which("caffeinate"):  # the Mac must stay awake while it listens to the piano
         subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])
+    threading.Thread(target=warm, daemon=True).start()  # so the first click on a long song does not wait
     url = f"http://localhost:{port}"
     print(f"Tastenleiter is running at {url}  (Ctrl+C stops it)", flush=True)
     for shared in SHARING.urls():

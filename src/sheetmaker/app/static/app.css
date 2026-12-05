@@ -121,7 +121,8 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.9em; }
 .ladder-rail::before { top: 0; } .ladder-rail::after { bottom: 0; }
 .rung { flex: 1 0 2.3rem; position: relative; height: 2.3rem; display: grid; place-items: center; font: 600 0.95rem/1 var(--text); color: rgba(253, 252, 248, 0.75); border-left: 2px solid rgba(184, 137, 43, 0.55); }
 .rung:last-child { border-right: 2px solid rgba(184, 137, 43, 0.55); }
-.rung:hover:not(:disabled) { background: rgba(253, 252, 248, 0.08); color: #fff; }
+@media (hover: hover) { .rung:hover:not(:disabled) { background: rgba(253, 252, 248, 0.08); color: #fff; } }
+.rung:active:not(:disabled) { background: rgba(253, 252, 248, 0.16); }
 .rung:disabled { color: rgba(253, 252, 248, 0.25); cursor: default; }
 .rung.same { border-left-style: dotted; }
 .rung[aria-current="true"] { background: var(--brass-bright); color: var(--felt-deep); }

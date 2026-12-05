@@ -303,9 +303,11 @@ function renderLadder(hover = null) {
       const rung = el('button', { className: 'rung', textContent: String(level) });
       rung.dataset.level = level;
       rung.addEventListener('click', () => go(`#/song/${S.song.slug}/${level}`));
-      rung.addEventListener('pointerenter', () => renderLadder(level));
-      rung.addEventListener('pointerleave', () => renderLadder());
-      rung.addEventListener('focus', () => renderLadder(level));
+      // the preview is for a mouse or the keyboard only: when a tap changes the page, iPad Safari
+      // takes the tap for "hovering" and never sends the click
+      rung.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') renderLadder(level); });
+      rung.addEventListener('pointerleave', (event) => { if (event.pointerType === 'mouse') renderLadder(); });
+      rung.addEventListener('focus', () => { if (rung.matches(':focus-visible')) renderLadder(level); });
       rail.append(rung);
     }
   }

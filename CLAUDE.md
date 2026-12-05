@@ -156,6 +156,10 @@ from the player's side. What matters when changing it:
   stayed in tune with that key (`Ears.offPitch`, from the phase advance between frames) and kept
   sounding: voices and thumps fail that, piano notes pass. `node tests/js/noise.mjs` counts what
   speech and other noise still move.
+  Low notes are judged by their overtones above 280 Hz (their fundamentals fall into bins too wide
+  to tell a quarter tone; the first real recording showed right low chords being refused), and
+  while waiting for the first note the listener measures the room's own level and ignores sound
+  close to it (the same recording showed room rumble taken for the opening bass note).
   A step is also refused when it would come more than four times faster than written. For trouble
   on the player's real piano, have them tick "Record the microphone during this run": the wav and
   the listener's log land in `work/recordings/` and replay with `node tests/js/listen.mjs`.

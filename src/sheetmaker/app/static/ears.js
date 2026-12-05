@@ -75,6 +75,7 @@ export class Ears {
     this.level = Math.sqrt(energy / n);
     // the loudest the piano has been lately; it fades over a few minutes
     this.loudest = Math.max(this.level, this.loudest * 0.9999);
+
     fft(re, im);
     const mag = new Float32Array(this.hi + 2), lin = new Float32Array(this.hi + 2);
     const phase = new Float32Array(this.hi + 2);
@@ -158,15 +159,18 @@ export class Ears {
     return (k + d * this.size / (2 * Math.PI * this.hop)) * this.rate / this.size;
   }
 
-  // How far off pitch (in cents) are the lowest harmonics of this note in what sounds now?
-  // A piano is in tune and stays there; a voice is somewhere between the keys and glides.
-  offPitch(midi, harmonics = 3) {
+  // How far off pitch (in cents) is this note in what sounds now? A piano is in tune and stays
+  // there; a voice is somewhere between the keys and glides. Measured on the first three harmonics
+  // above `from` Hz: below that the bins are too wide to tell a quarter tone, so a low note is
+  // judged by its overtones.
+  offPitch(midi, from = 280, harmonics = 3) {
     const lin = this.linear[this.linear.length - 1];
     const f0 = hz(midi);
-    let sum = 0, weight = 0;
-    for (let h = 1; h <= harmonics; h++) {
+    let sum = 0, weight = 0, used = 0;
+    for (let h = Math.max(1, Math.ceil(from / f0)); used < harmonics; h++) {
       const f = f0 * h;
-      if (f < LOW_HZ || f > HIGH_HZ) continue;
+      if (f > HIGH_HZ) break;
+      used++;
       const centre = f * this.size / this.rate;
       const reach = Math.max(1, centre * 0.025);
       let best = -1, top = 0;
@@ -210,13 +214,15 @@ const RELATED = new Set([12, 19, 24, 28]);  // intervals a single piano note can
 // a note the score expects now (or within the next two steps)? Unexpected sounds are only called
 // wrong notes when they are unmistakable.
 export class MicFollower {
-  constructor(follower, ears, { expect = 0.4, ahead = 0.6, unknown = 0.6, settle = 3, inTune = 45, inTuneWrong = 30, keep = 0.3, fastest = 0.25 } = {}) {
+  constructor(follower, ears, { expect = 0.4, ahead = 0.6, unknown = 0.6, settle = 3, inTune = 45, inTuneWrong = 30, keep = 0.3, fastest = 0.25, aboveRoom = 2.5 } = {}) {
     this.follower = follower; this.ears = ears;
     this.expect = expect; this.ahead = ahead; this.unknown = unknown;
     this.settle = settle; this.inTune = inTune; this.inTuneWrong = inTuneWrong;  // frames, cents, cents
+    this.aboveRoom = aboveRoom;  // how far above the room's own noise a sound must be
     this.fastest = fastest;  // the shortest a written gap may be played, as a share of its written length
     this.keep = keep;  // share of its loudness the note must keep while it settles
     this.held = null;
+    this.room = Infinity;  // the level of the room without the piano
     this.strengths = [];   // how hard the recent recognised notes were struck
     this.attacks = [];     // how much sound they added
     this.lastHit = -1e9;   // ms
@@ -275,7 +281,10 @@ export class MicFollower {
     if (f.done) return [];
     if (this.held) return this._settle();
     // a quiet room is not a piano: nothing counts below a whisper, or far below the piano's own loudness
-    if (this.ears.level < Math.max(0.0015, 0.03 * this.ears.loudest)) { this.armed = true; return []; }
+    // ... or close to the room's own noise. That is measured while waiting for the first note (it
+    // creeps up, so a hum is learnt in seconds); once music sounds it can only be corrected downwards.
+    this.room = Math.min(this.ears.level, this.lastHit < 0 ? this.room * 1.003 + 1e-6 : this.room);
+    if (this.ears.level < Math.max(0.0015, 0.03 * this.ears.loudest, this.aboveRoom * this.room)) { this.armed = true; return []; }
     // is anything arriving at all? Measured against everything sounding, or against how much the recent notes added when they were struck
     const recent = [...this.attacks].sort((x, y) => x - y)[Math.floor(this.attacks.length / 2)] ?? 0;
     const arriving = frame.loud > 1e-7 && (frame.total > 0.1 * frame.loud || (recent > 0 && frame.total > 0.25 * recent));

@@ -980,8 +980,18 @@ function listenToServer() {
 async function paintShare() {
   $('#share-on').checked = S.status.sharing;
   const urls = $('#share-urls');
-  urls.replaceChildren(...(S.status.sharing ? S.status.urls.map((url) => el('a', { href: url, textContent: url.replace('http://', '') })) : []));
-  if (S.status.sharing) urls.prepend(el('p', { textContent: 'Open one of these in Safari on the iPad:' }));
+  urls.replaceChildren();
+  if (!S.status.sharing) return;
+  const links = S.status.urls.map((url) => el('a', { href: url, textContent: url.replace('http://', '') }));
+  if (S.status.qr) {
+    const code = el('div', { className: 'qr', role: 'img', ariaLabel: 'QR code with the address for the iPad' });
+    code.innerHTML = S.status.qr;  // drawn by this Mac's own server
+    urls.append(code, el('div', { className: 'urls-text' },
+      el('p', { textContent: 'Point the iPad\u2019s camera at the code and tap the link it shows.' }),
+      el('p', { className: 'hint', textContent: 'Or type one of these into Safari:' }), ...links));
+  } else {
+    urls.append(el('p', { textContent: 'Open one of these in Safari on the iPad:' }), ...links);
+  }
 }
 $('#share-open').addEventListener('click', () => { paintShare(); $('#share-dialog').showModal(); });
 $('#share-on').addEventListener('change', async (event) => {

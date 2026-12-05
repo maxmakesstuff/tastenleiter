@@ -14,6 +14,7 @@ Tastenleiter is a thin layer on the work of many people. Thank you.
 | [Poppler](https://poppler.freedesktop.org) | PDF pages and text positions | GPL |
 | [uv](https://docs.astral.sh/uv/) | Python and packages | MIT/Apache-2.0 |
 | [NumPy](https://numpy.org), [Pillow](https://python-pillow.org), [PyYAML](https://pyyaml.org) | image clean-up, audio fallback, settings | BSD, MIT-CMU, MIT |
+| [Segno](https://github.com/heuer/segno) | draws the QR code for the tablet | BSD-3-Clause |
 | [pytest](https://pytest.org), [Playwright](https://playwright.dev) | tests | MIT, Apache-2.0 |
 
 These are separate programs that Tastenleiter calls; none of their code is included here.

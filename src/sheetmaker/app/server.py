@@ -384,6 +384,19 @@ class Sharing:
         name = f"{bonjour or socket.gethostname().removesuffix('.local')}.local"
         return [f"http://{name}:{self.port}", f"http://{self.address()}:{self.port}"]
 
+    def qr(self) -> str:
+        """The address as a QR code (SVG) for the tablet's camera. It carries the numeric address:
+        that one works on every network, the .local name only where Bonjour does."""
+        if not self.server:
+            return ""
+        import io
+
+        import segno
+        out = io.BytesIO()
+        segno.make(self.urls()[-1], error="m").save(out, kind="svg", border=2, xmldecl=False, svgns=True,
+                                                    omitsize=True, dark="#1b1a17", light="#ffffff")
+        return out.getvalue().decode()
+
     def switch(self, on: bool) -> None:
         if on and not self.server:
             address = self.address()
@@ -529,6 +542,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/status":
             return self.json({"this_mac": self.on_this_mac(), "sharing": bool(SHARING and SHARING.server),
                               "urls": SHARING.urls() if SHARING and self.on_this_mac() else [],
+                              "qr": SHARING.qr() if SHARING and self.on_this_mac() else "",
                               "claude": bool(claude_path()), "max_level": ladder.MAX_LEVEL})
         if path == "/api/library":
             return self.json(library())
@@ -587,7 +601,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(403, "This works on the Mac itself, not from a shared screen.")
             if path == "/api/share":
                 SHARING.switch(bool(data.get("on")))
-                return self.json({"sharing": bool(SHARING.server), "urls": SHARING.urls()})
+                return self.json({"sharing": bool(SHARING.server), "urls": SHARING.urls(), "qr": SHARING.qr()})
             if path == "/api/ingest":
                 pdf = SOURCES / str(data.get("pdf", ""))
                 if pdf.parent != SOURCES or not pdf.exists():

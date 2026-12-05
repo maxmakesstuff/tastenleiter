@@ -68,8 +68,8 @@ piano sheets.
 
 ## A tablet as the music stand
 
-Click "iPad" on the start page and switch on sharing (or start with `--share`). Open the address
-shown there in the tablet's browser. The tablet shows the sheet, plays recordings and can start
+Click "iPad" on the start page and switch on sharing (or start with `--share`). Point the tablet's
+camera at the QR code shown there, or type the address into its browser. The tablet shows the sheet, plays recordings and can start
 play mode; the computer next to the piano does the listening and both screens stay in step.
 
 Anyone on the same Wi-Fi can open that address while sharing is on. Adding songs and the Claude

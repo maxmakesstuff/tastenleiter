@@ -73,6 +73,18 @@ def test_a_shared_screen_may_practise_but_not_change_the_library(app):
     assert json.loads(call(f"{url}/api/progress?song=the-entertainer")[1])["4"][0]["date"]
 
 
+def test_sharing_offers_a_qr_code_of_the_address(monkeypatch):
+    class Shared(server.Sharing):
+        def urls(self):
+            return ["http://piano.local:8765", "http://192.168.1.20:8765"]
+
+    sharing = Shared.__new__(Shared)
+    sharing.server = None
+    assert sharing.qr() == ""
+    sharing.server = object()
+    assert sharing.qr().startswith("<svg") and "viewBox" in sharing.qr()
+
+
 def test_what_one_screen_reports_reaches_the_others(app):
     url, _ = app
     received = []

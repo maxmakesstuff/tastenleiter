@@ -491,8 +491,46 @@ function loopTimes() {
   return from ? { start: from.s, end: after ? after.s : S.score.seconds } : null;
 }
 
+const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+const recordingLength = () => (Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : S.score?.seconds || 0);
+let scrubbing = false;
+
+function stepAt(t) {
+  let index = -1;
+  while (index + 1 < S.steps.length && S.steps[index + 1].s <= t + 0.03) index++;
+  return index;
+}
+
+function paintScrub(t = audio.currentTime) {
+  const length = recordingLength(), bar = $('#scrub');
+  bar.max = length || 1;
+  if (!scrubbing) bar.value = t;
+  bar.style.setProperty('--at', `${length ? Math.min(100, 100 * t / length) : 0}%`);
+  $('#scrub-now').textContent = clock(t);
+  $('#scrub-end').textContent = clock(length);
+  const step = S.steps[Math.max(0, stepAt(t))];
+  $('#scrub-bar').textContent = step ? `Bar ${Math.max(1, step.bar)}` : '';
+}
+
+function seek(t, scroll = true) {
+  t = Math.max(0, Math.min(t, Math.max(0, recordingLength() - 0.05)));
+  audio.currentTime = t;
+  const index = stepAt(t);
+  if (index >= 0) highlight(index, scroll);
+  else { S.current = -1; for (const page of S.pages) $('.cursor', page).hidden = true; $('#sheet').scrollTop = 0; }
+  paintScrub(t);
+}
+
+$('#scrub').addEventListener('pointerdown', () => { scrubbing = true; });
+$('#scrub').addEventListener('input', () => { scrubbing = true; seek(Number($('#scrub').value)); });
+$('#scrub').addEventListener('change', () => { scrubbing = false; });
+window.addEventListener('pointerup', () => { scrubbing = false; });
+$('#rewind').addEventListener('click', () => { if (S.mode === 'idle') seek(loopTimes()?.start ?? 0); });
+for (const name of ['timeupdate', 'loadedmetadata', 'durationchange', 'seeked']) audio.addEventListener(name, () => paintScrub());
+
 function tick() {
   if (audio.paused) return;
+  paintScrub();
   const loop = loopTimes();
   if (loop && (audio.currentTime >= loop.end - 0.02 || audio.currentTime < loop.start - 0.3)) audio.currentTime = loop.start;
   const t = audio.currentTime + 0.03;
@@ -649,6 +687,7 @@ async function startMode(source) {
 
 function showModeRow(on) {
   $('#mode-row').hidden = !on;
+  $('#scrub-row').hidden = on;
   $('#listen-row').hidden = on;
 }
 
@@ -904,6 +943,7 @@ $('#add-open').addEventListener('click', () => go('#/add'));
 window.addEventListener('hashchange', route);
 document.addEventListener('keydown', (event) => {
   if (event.target.matches('input, textarea') || $('#song').hidden || event.metaKey || event.ctrlKey) return;
+  if (event.key === 'Home' && S.mode === 'idle') { event.preventDefault(); $('#rewind').click(); }
   if (event.key === ' ') { event.preventDefault(); (S.mode === 'idle' ? $('#play') : $('#mode-restart')).click(); }
 });
 

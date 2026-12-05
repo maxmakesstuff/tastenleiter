@@ -81,7 +81,14 @@
 
     <footer class="deck" id="deck">
       <!-- listening to the recording -->
+      <div class="scrub" id="scrub-row">
+        <span id="scrub-now" class="scrub-time">0:00</span>
+        <input id="scrub" type="range" min="0" max="1" step="0.01" value="0" aria-label="Position in the recording">
+        <span id="scrub-end" class="scrub-time">0:00</span>
+        <span id="scrub-bar" class="scrub-bar"></span>
+      </div>
       <div class="deck-row" id="listen-row">
+        <button id="rewind" class="round small" aria-label="Back to the start"><span class="icon-rewind"></span></button>
         <button id="play" class="round" aria-label="Play the recording"><span class="icon-play"></span></button>
         <div class="field">
           <span class="field-name">Speed</span>

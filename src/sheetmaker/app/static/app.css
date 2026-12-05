@@ -162,6 +162,20 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.9em; }
 .deck-space { flex: 1; }
 .round { width: 3.1rem; height: 3.1rem; border-radius: 50%; background: var(--felt); display: grid; place-items: center; flex: none; }
 .round:hover { background: var(--felt-soft); }
+.round.small { width: 2.3rem; height: 2.3rem; background: none; border: 1.5px solid var(--felt); margin-right: -0.6rem; }
+.round.small:hover { background: var(--sage); }
+.icon-rewind { width: 0.85rem; height: 0.8rem; background: linear-gradient(var(--felt), var(--felt)) left / 0.16rem 100% no-repeat; position: relative; }
+.icon-rewind::after { content: ""; position: absolute; right: 0; top: 0; border-right: 0.62rem solid var(--felt); border-top: 0.4rem solid transparent; border-bottom: 0.4rem solid transparent; }
+.scrub { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.45rem; font-size: 0.8rem; font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.scrub-time { min-width: 2.4rem; }
+.scrub-time:first-child { text-align: right; }
+.scrub-bar { min-width: 4.2rem; text-align: right; }
+.scrub input { flex: 1; min-width: 0; height: 1.6rem; margin: 0; background: none; cursor: pointer; -webkit-appearance: none; appearance: none; --at: 0%; }
+.scrub input::-webkit-slider-runnable-track { height: 0.35rem; border-radius: 1rem; background: linear-gradient(to right, var(--brass) var(--at), var(--sage-deep) var(--at)); }
+.scrub input::-moz-range-track { height: 0.35rem; border-radius: 1rem; background: linear-gradient(to right, var(--brass) var(--at), var(--sage-deep) var(--at)); }
+.scrub input::-webkit-slider-thumb { -webkit-appearance: none; width: 1rem; height: 1rem; margin-top: -0.33rem; border-radius: 50%; background: var(--felt); border: 2px solid var(--paper); box-shadow: 0 0 0 1px var(--felt); }
+.scrub input::-moz-range-thumb { width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--felt); border: 2px solid var(--paper); box-shadow: 0 0 0 1px var(--felt); }
+.scrub input:focus-visible { outline: 2px solid var(--brass-bright); outline-offset: 2px; border-radius: 1rem; }
 .icon-play { width: 0; height: 0; border-left: 0.95rem solid var(--paper); border-top: 0.6rem solid transparent; border-bottom: 0.6rem solid transparent; margin-left: 0.2rem; }
 .playing .icon-play { width: 0.9rem; height: 1.05rem; border: 0; margin: 0; background: linear-gradient(to right, var(--paper) 0 35%, transparent 35% 65%, var(--paper) 65%); }
 .field { display: grid; gap: 0.15rem; }

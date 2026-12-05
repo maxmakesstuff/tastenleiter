@@ -77,16 +77,19 @@ export class Ears {
     this.loudest = Math.max(this.level, this.loudest * 0.9999);
     fft(re, im);
     const mag = new Float32Array(this.hi + 2), lin = new Float32Array(this.hi + 2);
+    const phase = new Float32Array(this.hi + 2);
     // steady background (room noise, hum) is tracked per frequency and taken off first
     if (!this.floor) this.floor = new Float32Array(this.hi + 2).fill(Infinity);
     let loud = 0;
     for (let k = this.lo; k <= this.hi; k++) {
       const v = Math.hypot(re[k], im[k]);
+      phase[k] = Math.atan2(im[k], re[k]);
       this.floor[k] = Math.min(v, this.floor[k] * 1.01 + 1e-7);
       lin[k] = Math.max(0, v - 2 * this.floor[k]);
       mag[k] = Math.log1p(40 * lin[k]);
       loud += lin[k] * lin[k];
     }
+    this.phaseBefore = this.phase; this.phase = phase;
     const prev = this.frames[this.frames.length - 1];
     let rise = 0, sum = 1e-9;
     if (prev) for (let k = this.lo; k <= this.hi; k++) { const d = mag[k] - prev[k]; if (d > 0) rise += d; sum += mag[k]; }
@@ -146,6 +149,50 @@ export class Ears {
     return Math.max(0, (comb / strike.total - chance) / (1 - chance));
   }
 
+  // The exact frequency sounding in one bin, from how far its phase turned since the last frame.
+  _exact(k) {
+    if (!this.phaseBefore) return k * this.rate / this.size;
+    const expected = 2 * Math.PI * k * this.hop / this.size;
+    let d = this.phase[k] - this.phaseBefore[k] - expected;
+    d -= 2 * Math.PI * Math.round(d / (2 * Math.PI));
+    return (k + d * this.size / (2 * Math.PI * this.hop)) * this.rate / this.size;
+  }
+
+  // How far off pitch (in cents) are the lowest harmonics of this note in what sounds now?
+  // A piano is in tune and stays there; a voice is somewhere between the keys and glides.
+  offPitch(midi, harmonics = 3) {
+    const lin = this.linear[this.linear.length - 1];
+    const f0 = hz(midi);
+    let sum = 0, weight = 0;
+    for (let h = 1; h <= harmonics; h++) {
+      const f = f0 * h;
+      if (f < LOW_HZ || f > HIGH_HZ) continue;
+      const centre = f * this.size / this.rate;
+      const reach = Math.max(1, centre * 0.025);
+      let best = -1, top = 0;
+      for (let k = Math.max(this.lo, Math.round(centre - reach)); k <= Math.min(this.hi, Math.round(centre + reach)); k++) if (lin[k] > top) { top = lin[k]; best = k; }
+      if (best < 0) continue;
+      const cents = 1200 * Math.log2(this._exact(best) / f);
+      sum += top * Math.abs(cents); weight += top;
+    }
+    return weight ? sum / weight : 99;
+  }
+
+  // How loud the lowest harmonics of this note are right now.
+  sounding(midi, harmonics = 3) {
+    const lin = this.linear[this.linear.length - 1];
+    let sum = 0;
+    for (let h = 1; h <= harmonics; h++) {
+      const f = hz(midi) * h;
+      if (f < LOW_HZ || f > HIGH_HZ) continue;
+      const centre = f * this.size / this.rate, reach = Math.max(1, centre * 0.025);
+      let top = 0;
+      for (let k = Math.max(this.lo, Math.round(centre - reach)); k <= Math.min(this.hi, Math.round(centre + reach)); k++) top = Math.max(top, lin[k]);
+      sum += top;
+    }
+    return sum;
+  }
+
   // Best guess for an unexpected note.
   identify(strike, low = 36, high = 96) {
     let best = { midi: null, share: 0 };
@@ -163,9 +210,12 @@ const RELATED = new Set([12, 19, 24, 28]);  // intervals a single piano note can
 // a note the score expects now (or within the next two steps)? Unexpected sounds are only called
 // wrong notes when they are unmistakable.
 export class MicFollower {
-  constructor(follower, ears, { expect = 0.4, ahead = 0.6, unknown = 0.6 } = {}) {
+  constructor(follower, ears, { expect = 0.4, ahead = 0.6, unknown = 0.6, settle = 3, inTune = 45, inTuneWrong = 30, keep = 0.3 } = {}) {
     this.follower = follower; this.ears = ears;
     this.expect = expect; this.ahead = ahead; this.unknown = unknown;
+    this.settle = settle; this.inTune = inTune; this.inTuneWrong = inTuneWrong;  // frames, cents, cents
+    this.keep = keep;  // share of its loudness the note must keep while it settles
+    this.held = null;
     this.strengths = [];   // how hard the recent recognised notes were struck
     this.attacks = [];     // how much sound they added
     this.lastHit = -1e9;   // ms
@@ -190,9 +240,29 @@ export class MicFollower {
     return [result];
   }
 
+  // A note is only believed once it has rung in tune for a moment (three frames, 70 ms): a piano
+  // sits on its pitch and keeps sounding, a voice is somewhere between the keys, glides and
+  // breaks off. `then` is what happens if it holds.
+  _hold(midi, frame, limit, then) {
+    this.held = { midi, frame, limit, then, off: 0, frames: 0, loud: this.ears.sounding(midi), least: Infinity };
+    return [];
+  }
+
+  _settle() {
+    const h = this.held;
+    h.off = Math.max(h.off, this.ears.offPitch(h.midi));
+    const now = this.ears.sounding(h.midi);
+    h.loud = Math.max(h.loud, now); h.least = Math.min(h.least, now);
+    if (++h.frames < this.settle) return [];
+    this.held = null;
+    if (h.off > h.limit || h.least < this.keep * h.loud) { this.armed = true; this.aheadSeen = 0; return []; }
+    return h.then();
+  }
+
   hear(frame) {
     const f = this.follower;
     if (f.done) return [];
+    if (this.held) return this._settle();
     // a quiet room is not a piano: nothing counts below a whisper, or far below the piano's own loudness
     if (this.ears.level < Math.max(0.0015, 0.03 * this.ears.loudest)) { this.armed = true; return []; }
     // is anything arriving at all? Measured against everything sounding, or against how much the recent notes added when they were struck
@@ -211,8 +281,10 @@ export class MicFollower {
       if (since < 220 && [...this.lastMidi].some((midi) => score(midi) >= open[0].share)) return [];
       const heard = open.filter((o) => o.share >= Math.max(0.25, 0.5 * open[0].share));
       const step = f.steps[f.index];
-      for (const o of heard.slice(1)) f._mark(step, o.midi, 'ok');
-      return this._accept(f.noteOn(heard[0].midi, frame.time), frame, step.notes.map((n) => n.midi));
+      return this._hold(heard[0].midi, frame, this.inTune, () => {
+        for (const o of heard.slice(1)) f._mark(step, o.midi, 'ok');
+        return this._accept(f.noteOn(heard[0].midi, frame.time), frame, step.notes.map((n) => n.midi));
+      });
     }
     if (open.length && open[0].share < 0.15) this.armed = true;
 
@@ -232,9 +304,11 @@ export class MicFollower {
           .sort((a, b) => b.share - a.share)[0];
         if (best && best.share >= this.ahead && !this.lastMidi.has(best.midi)) {
           if (++this.aheadSeen < 2) return [];
-          const notes = f.steps[j].notes.map((n) => n.midi);
-          f._skipTo(j, frame.time);
-          return this._accept(f.noteOn(best.midi, frame.time), frame, notes);
+          return this._hold(best.midi, frame, this.inTune, () => {
+            const notes = f.steps[j].notes.map((n) => n.midi);
+            f._skipTo(j, frame.time);
+            return this._accept(f.noteOn(best.midi, frame.time), frame, notes);
+          });
         }
       }
     }
@@ -252,8 +326,9 @@ export class MicFollower {
     if (nearby.includes(guess.midi)) return [];
     const expected = [...f.pending, ...this.lastMidi];
     if (expected.some((midi) => midi === guess.midi || RELATED.has(Math.abs(midi - guess.midi)))) return [];
-    const result = f.noteOn(guess.midi, frame.time);
-    this.lastHit = frame.time;
-    return [result];
+    return this._hold(guess.midi, frame, this.inTuneWrong, () => {
+      this.lastHit = frame.time;
+      return [f.noteOn(guess.midi, frame.time)];
+    });
   }
 }

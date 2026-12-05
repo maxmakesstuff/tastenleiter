@@ -68,7 +68,9 @@ through Web MIDI.
 question: is the sound that was just added explained by a note the score expects now or soon? It
 compares the added power at the harmonics of each expected note with what chance would give.
 It calls a wrong note only on a clear, strong, single pitch, and ignores anything below a
-whisper or far below the piano's recent loudness.
+whisper or far below the piano's recent loudness. Before it believes any note it waits 70 ms
+and checks that the sound stayed on the pitch of that key and kept ringing: a piano does, a
+talking voice or a thump does not.
 
 **Second screens**: the computer listens, a tablet shows. Every screen reports through one
 endpoint and hears the others over server-sent events. The shared server is a second socket that

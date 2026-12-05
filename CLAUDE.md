@@ -152,6 +152,10 @@ from the player's side. What matters when changing it:
   those steps has passed at the player's pace; without that it lost its place on the top levels. Nothing
   counts below a whisper or far below the piano's own recent loudness: a test with the Mac's real
   microphone in a silent room (`tests/browser/realmic.mjs`) showed room noise moving the cursor.
+  Every note it is about to believe is held for three frames (70 ms) and dropped unless the sound
+  stayed in tune with that key (`Ears.offPitch`, from the phase advance between frames) and kept
+  sounding: voices and thumps fail that, piano notes pass. `node tests/js/noise.mjs` counts what
+  speech and other noise still move.
   `tests/browser/` holds the browser runs (recording fed in as microphone, iPad side in WebKit);
   they need `npm i playwright` in a scratch folder and a running app. Tune it with recordings, not by
   feel: `uv run python tests/make_take.py` renders a learner's take (slower, wrong notes, stalls),

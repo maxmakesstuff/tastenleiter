@@ -69,3 +69,31 @@ test('small sounds in a quiet room (a chair, a click) move nothing', () => {
   const { follower } = follow(events, audio);
   assert.equal(follower.index, 0);
 });
+
+// A voice-like sound: harmonics on a pitch between the keys that glides, with slow syllables.
+function voice(out, at, seconds, fromMidi, toMidi, loud = 0.2) {
+  const start = Math.floor(at * RATE), n = Math.floor(seconds * RATE);
+  let phase = 0;
+  for (let i = 0; i < n && start + i < out.length; i++) {
+    const t = i / RATE, f = hz(fromMidi + (toMidi - fromMidi) * (i / n));
+    phase += 2 * Math.PI * f / RATE;
+    let v = 0;
+    for (let h = 1; h <= 6; h++) v += Math.sin(h * phase) / h;
+    out[start + i] += loud * v * Math.min(1, t / 0.03, (seconds - t) / 0.03);
+  }
+}
+
+test('a voice near the expected note moves nothing: it is not in tune and does not stay put', () => {
+  const audio = play([], 8, 0.0005);
+  // "syllables" around the first note of the tune (60), between the keys
+  [[60.5, 60.6], [59.5, 59.4], [60.6, 61.4], [59.4, 58.6], [60.5, 60.5], [61.5, 60.6]].forEach(([a, b], i) => voice(audio, 0.6 + i * 1.1, 0.35, a, b));
+  const run = (options) => {
+    const follower = new Follower(buildSteps(events), { lenient: true, targetBpm: 100 });
+    const mic = new MicFollower(follower, new Ears(RATE), options);
+    const seen = [];
+    for (let at = 0; at < audio.length; at += 2048) seen.push(...mic.feed(audio.subarray(at, at + 2048)));
+    return follower.index + seen.filter((r) => r.type === 'wrong').length;
+  };
+  assert.ok(run({ inTune: 1e9, inTuneWrong: 1e9, keep: 0 }) > 0, 'without the check this voice would be taken for notes');
+  assert.equal(run(), 0);
+});

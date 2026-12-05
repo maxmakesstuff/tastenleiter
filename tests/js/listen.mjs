@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { buildSteps, Follower } from '../../src/sheetmaker/app/static/follower.js';
 import { Ears, MicFollower } from '../../src/sheetmaker/app/static/ears.js';
 
-export function listen(scorePath, audioPath, { noise = 0, speed = 1, rate = 44100, verbose = false, hands = 'both', room = false, free = false } = {}) {
+export function listen(scorePath, audioPath, { noise = 0, speed = 1, rate = 44100, verbose = false, hands = 'both', room = false, free = false, mic: micOptions = {} } = {}) {
   const score = JSON.parse(readFileSync(scorePath, 'utf8'));
   const filters = [];
   if (speed !== 1) filters.push(`atempo=${speed}`);
@@ -16,7 +16,7 @@ export function listen(scorePath, audioPath, { noise = 0, speed = 1, rate = 4410
   if (noise) { let seed = 7; for (let i = 0; i < audio.length; i++) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; audio[i] += noise * (seed / 0x3fffffff - 1); } }
   const steps = buildSteps(score.events, hands);
   const follower = new Follower(steps, { lenient: true, targetBpm: score.bpm });
-  const mic = new MicFollower(follower, new Ears(rate));
+  const mic = new MicFollower(follower, new Ears(rate), micOptions);
   const errors = [];
   let wrongs = 0;
   const reached = new Map();

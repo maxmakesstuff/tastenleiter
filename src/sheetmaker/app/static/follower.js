@@ -221,9 +221,10 @@ export class Follower {
   }
 }
 
-// Should the app suggest the next level? Two clean, steady runs through to the end.
+// Should the app suggest the next level? Two clean, steady runs through to the end, with both
+// hands: a run with one hand says nothing about the level.
 export function readyForNextLevel(runs) {
-  const recent = runs.filter((r) => r.finished).slice(-2);
+  const recent = runs.filter((r) => r.finished && (r.hands ?? 'both') === 'both').slice(-2);
   return recent.length === 2 && recent.every((r) => r.accuracy >= 0.95 && r.steadiness >= 0.6 && r.bpm && r.bpm >= 0.8 * r.target);
 }
 

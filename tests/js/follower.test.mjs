@@ -92,5 +92,6 @@ test('next level is suggested after two clean runs, trouble bars are ranked', ()
   const poor = { ...good, accuracy: 0.8, bars: { 3: 2, 7: 1 } };
   assert.equal(readyForNextLevel([poor, good, good]), true);
   assert.equal(readyForNextLevel([good, poor]), false);
+  assert.equal(readyForNextLevel([{ ...good, hands: 'l' }, { ...good, hands: 'r' }]), false, 'one hand at a time is not the level');
   assert.deepEqual(troubleBars([poor, good])[0], { bar: 3, n: 3 });
 });

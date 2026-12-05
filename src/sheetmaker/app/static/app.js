@@ -12,6 +12,7 @@ const el = (tag, props = {}, ...children) => {
 const me = Math.random().toString(36).slice(2, 10);
 const demo = new URLSearchParams(location.search).has('demo');
 const SPEEDS = [50, 60, 70, 80, 90, 100];
+const HANDS = { both: 'Both hands', l: 'Left hand only', r: 'Right hand only' };
 const RING_OUT = 3500;  // ms between the last note and the result
 
 async function get(url) {
@@ -32,7 +33,7 @@ const S = {
   library: { songs: [], ladder: [] },
   song: null, level: null, score: null,
   steps: [], notes: new Map(), stepOfNote: new Map(), pages: [],
-  hands: 'both', speed: 1, loop: null,
+  hands: ['l', 'r'].includes(localStorage.getItem('hands')) ? localStorage.getItem('hands') : 'both', speed: 1, loop: null,
   mode: 'idle',            // idle | play (play mode on this screen) | mirror (following the Mac)
   follower: null, source: null, runs: {},
   current: -1,
@@ -397,7 +398,12 @@ async function loadLevel(level) {
 
 function setHands(hands, fresh = false) {
   S.hands = hands;
+  try { localStorage.setItem('hands', hands); } catch { /* private browsing: not remembered */ }
   for (const button of $$('#hands button')) button.setAttribute('aria-pressed', button.dataset.hands === hands);
+  // the hand that rests is printed pale
+  $('#sheet').dataset.hands = hands;
+  $('#mode-hands').textContent = HANDS[hands];
+  $('#mode-hands').hidden = hands === 'both';
   if (!S.score) return;
   S.steps = buildSteps(S.score.events, hands);
   S.stepOfNote = new Map();
@@ -836,7 +842,8 @@ function figure(value, label) { return el('div', { className: 'figure' }, el('st
 function showResult(run, remote = false) {
   const body = $('#result-body');
   body.replaceChildren();
-  $('#result-title').textContent = run.finished ? 'Played through' : `Stopped in bar ${S.steps[Math.min(run.steps, S.steps.length - 1)]?.bar ?? '?'}`;
+  const which = run.hands === 'l' ? ', left hand' : run.hands === 'r' ? ', right hand' : '';
+  $('#result-title').textContent = (run.finished ? 'Played through' : `Stopped in bar ${S.steps[Math.min(run.steps, S.steps.length - 1)]?.bar ?? '?'}`) + which;
   body.append(el('div', { className: 'figures' },
     figure(`${Math.round(100 * run.accuracy)}%`, 'notes right'),
     figure(run.bpm ?? '–', `your tempo (written: ${Math.round(run.target)})`),
@@ -855,10 +862,18 @@ function showResult(run, remote = false) {
   }
   const runs = S.runs[String(S.level)] || [];
   const next = S.song.levels.find((l) => l > S.level && !(S.song.same_as_before || []).includes(l));
-  if (!remote && !run.loop && next && readyForNextLevel(runs)) {
+  if (!remote && !run.loop && (run.hands ?? 'both') === 'both' && next && readyForNextLevel(runs)) {
     const up = el('button', { type: 'button', className: 'solid', textContent: `Go to level ${next}` });
     up.addEventListener('click', async () => { $('#result-dialog').close(); await setMyLevel(next, 'two clean runs in the app'); go(`#/song/${S.song.slug}/${next}`); });
     body.append(el('div', { className: 'suggest' }, el('span', { textContent: `Two clean, even runs in a row. Level ${next} is waiting.` }), up));
+  }
+  if (!remote && !run.loop && run.finished && (run.hands === 'l' || run.hands === 'r') && run.accuracy >= 0.9) {
+    const other = run.hands === 'l' ? 'r' : 'l';
+    const tried = runs.some((r) => r.hands === other);
+    const to = tried ? 'both' : other;
+    const on = el('button', { type: 'button', className: 'solid', textContent: to === 'both' ? 'Both hands' : to === 'r' ? 'Right hand' : 'Left hand' });
+    on.addEventListener('click', () => { $('#result-dialog').close(); setHands(to); });
+    body.append(el('div', { className: 'suggest' }, el('span', { textContent: to === 'both' ? 'Each hand has had its turn. Put them together?' : `That hand sits. Now the ${to === 'r' ? 'right' : 'left'} one?` }), on));
   }
   $('#result-dialog').showModal();
 }
@@ -902,10 +917,11 @@ $('#history-open').addEventListener('click', () => {
       body.append(el('p', { textContent: 'Bars that keep going wrong (marked with a red dot on the sheet). Choose one to repeat it:' }), list);
     }
     const table = el('table', { className: 'runs' });
-    table.append(el('tr', {}, ...['When', 'Notes right', 'Tempo', 'Pulse', 'Heard by'].map((h) => el('th', { textContent: h }))));
+    table.append(el('tr', {}, ...['When', 'Hands', 'Notes right', 'Tempo', 'Pulse', 'Heard by'].map((h) => el('th', { textContent: h }))));
     for (const run of runs) {
       const when = new Date(run.date).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
       table.append(el('tr', {}, el('td', { textContent: when + (run.finished ? '' : ' (not to the end)') }),
+        el('td', { textContent: run.hands === 'l' ? 'left' : run.hands === 'r' ? 'right' : 'both' }),
         el('td', { textContent: `${Math.round(100 * run.accuracy)}%` }), el('td', { textContent: run.bpm ? `${run.bpm} of ${Math.round(run.target)}` : '–' }),
         el('td', { textContent: run.steadiness >= 0.8 ? 'even' : run.steadiness >= 0.6 ? 'fairly even' : 'uneven' }),
         el('td', { textContent: run.source === 'midi' ? 'USB piano' : run.source === 'mic' ? 'microphone' : 'demo' })));

@@ -26,7 +26,10 @@ of the key signature in German note names, for example `fis, cis` for F sharp an
 - **Back to the start**: the small button next to it, or the Home key.
 - **Scrub bar**: drag it or click anywhere on it. Time is on the left, the bar number on the right.
 - **Speed**: 50 % to 100 %, without changing the pitch.
-- **Hands**: both, left only or right only.
+- **Hands**: both, left only or right only. The choice also holds for play mode: the app then
+  follows just that hand, prints the other hand's notes pale and notes the hand in the practice
+  log. After a clean run with one hand it offers the other one, then both together. Only runs
+  with both hands count towards the next level.
 - **Repeat bars**: enter a first and a last bar to loop them.
 - **Click a note** to continue from there.
 

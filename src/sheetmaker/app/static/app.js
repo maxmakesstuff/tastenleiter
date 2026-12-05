@@ -651,7 +651,7 @@ $('#lyrics-close').addEventListener('click', () => $('#lyrics-toggle').click());
 
 // ------------------------------------------------------------------ ears: USB piano and microphone
 
-const input = { midi: null, context: null, stream: null, tap: null, mic: null, demoTimer: null, tape: null };
+const input = { midi: null, context: null, stream: null, tap: null, mic: null, demoTimer: null, tape: null, node: null, wired: null, micName: '' };
 
 async function midiInputs() {
   if (!navigator.requestMIDIAccess) return [];
@@ -666,15 +666,38 @@ function onMidi(event) {
   if ((status & 0xf0) === 0x90 && velocity > 0 && S.mode === 'play' && S.source === 'midi') played(S.follower.noteOn(key, performance.now()));
 }
 
+// Which microphone? The one the player picked, else the computer's own: browsers like to default
+// to a phone or a headset nearby, and those hear the piano worse.
+const BUILT_IN = /built-in|macbook|imac|internal/i;
+async function microphones() {
+  const all = navigator.mediaDevices?.enumerateDevices ? await navigator.mediaDevices.enumerateDevices() : [];
+  // names are only told once the page may use a microphone
+  return all.filter((d) => d.kind === 'audioinput' && d.label && !['default', 'communications'].includes(d.deviceId));
+}
+function preferred(mics) {
+  const chosen = localStorage.getItem('mic');
+  return mics.find((d) => d.deviceId === chosen) || mics.find((d) => BUILT_IN.test(d.label)) || null;
+}
+
 async function openMic() {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser does not let the page use the microphone here. Let the Mac do the listening.');
   input.context = input.context || new AudioContext();
   await input.context.resume();
-  if (!input.stream) {
-    input.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const listen = (deviceId) => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(deviceId ? { deviceId: { exact: deviceId } } : {}) } });
+  const using = () => input.stream?.getAudioTracks()[0];
+  if (!input.stream || using().readyState !== 'live') input.stream = await listen(preferred(await microphones())?.deviceId);
+  // the first time, the names were not known yet: now they are, so switch if this is not the wanted one
+  const want = preferred(await microphones());
+  if (want && using().getSettings().deviceId !== want.deviceId) {
+    try {
+      const better = await listen(want.deviceId);
+      for (const track of input.stream.getTracks()) track.stop();
+      input.stream = better;
+    } catch { /* that microphone is gone: keep the one that works */ }
+  }
+  if (!input.tap) {
     await input.context.audioWorklet.addModule('/static/tap.js');
     input.tap = new AudioWorkletNode(input.context, 'tap');
-    input.context.createMediaStreamSource(input.stream).connect(input.tap);
     input.tap.port.onmessage = (event) => {
       if (S.mode !== 'play' || S.source !== 'mic' || !input.mic) return;
       const tape = input.tape;
@@ -685,6 +708,13 @@ async function openMic() {
       }
     };
   }
+  if (input.wired !== input.stream) {
+    input.node?.disconnect();
+    input.node = input.context.createMediaStreamSource(input.stream);
+    input.node.connect(input.tap);
+    input.wired = input.stream;
+  }
+  input.micName = using().label.replace(/\s*\((Built-in|[0-9a-f]{4}:[0-9a-f]{4})\)$/i, '');
   if (input.context.state !== 'running') throw new Error('Click once in the window on the Mac, so it may listen.');
 }
 
@@ -705,6 +735,28 @@ function startDemo() {
 
 // ------------------------------------------------------------------ play mode
 
+// The list of microphones in the dialog. Empty until the browser has been allowed to listen once.
+async function paintMicPick() {
+  const row = $('#mic-row'), pick = $('#mic-pick');
+  const mics = await microphones().catch(() => []);
+  row.hidden = false;
+  $('#mic-allow').hidden = mics.length > 0;
+  pick.hidden = !mics.length;
+  const want = preferred(mics);
+  pick.replaceChildren(...mics.map((d) => el('option', { value: d.deviceId, textContent: d.label, selected: d.deviceId === want?.deviceId })));
+  if (!want) pick.prepend(el('option', { value: '', textContent: 'Whatever the browser picks', selected: true }));
+}
+$('#mic-pick').addEventListener('change', (event) => {
+  if (event.target.value) localStorage.setItem('mic', event.target.value); else localStorage.removeItem('mic');
+  // let go of the one in use, so the next run opens the chosen one
+  for (const track of input.stream?.getTracks() ?? []) track.stop();
+  input.stream = null;
+});
+$('#mic-allow').addEventListener('click', async () => {
+  try { await openMic(); } catch (error) { toast(error.name === 'NotAllowedError' ? 'The microphone is blocked for this page. Allow it in the browser’s address bar.' : error.message, 7000); }
+  paintMicPick();
+});
+
 function chooseSource() {
   const list = $('#source-list');
   list.replaceChildren();
@@ -716,6 +768,7 @@ function chooseSource() {
   };
   const piano = add('midi', 'USB piano', 'Looking for a piano. If the browser asks whether this page may use MIDI devices, allow it.', true);
   add('mic', 'Microphone', 'Works without a cable. Follows the tune well, hears chords and the left hand less reliably, and only marks wrong notes it is sure about.');
+  paintMicPick();
   if (demo) add('demo', 'Demo player', 'The app plays by itself at 80 % with a few slips, to show how play mode looks.');
   $('#source-dialog').showModal();
   midiInputs().then((inputs) => {
@@ -751,7 +804,7 @@ async function startMode(source) {
   const start = S.loop ? Math.max(0, S.steps.findIndex((s) => s.bar >= S.loop.from)) : 0;
   jumpTo(start, true);
   showModeRow(true);
-  $('#ear-text').textContent = source === 'midi' ? 'Listening to the piano' : source === 'mic' ? 'Listening through the microphone' : 'Demo player';
+  $('#ear-text').textContent = source === 'midi' ? 'Listening to the piano' : source === 'mic' ? `Listening through ${input.micName || 'the microphone'}` : 'Demo player';
   paintHud();
   if (source === 'demo') startDemo();
   publish();

@@ -149,6 +149,11 @@
 <dialog id="source-dialog" class="sheet-dialog">
   <h3>How should I listen?</h3>
   <div id="source-list" class="choices"></div>
+  <div class="mic-row" id="mic-row" hidden>
+    <label for="mic-pick">Microphone to use</label>
+    <select id="mic-pick" hidden></select>
+    <button type="button" id="mic-allow" class="quiet small">Allow the microphone to choose one</button>
+  </div>
   <label class="check record"><input type="checkbox" id="record"> <span>Record the microphone during this run. The recording stays on this Mac (<code>work/recordings</code>) and helps to improve the listening.</span></label>
   <form method="dialog"><button class="quiet">Cancel</button></form>
 </dialog>

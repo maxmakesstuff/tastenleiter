@@ -74,5 +74,5 @@ def test_song_text_lines_are_cleaned():
     from sheetmaker import lyrics
     assert "Something is familiar," in lyrics._clean("¢ ¢ Some - thing is fa - mil - iar, __ My")
     assert lyrics._clean("Music and Lyrics by SOMEBODY") == ""
-    assert lyrics._clean("SHOW YOURSELF") == ""
+    assert lyrics._clean("MINUET IN G MAJOR") == ""
     assert lyrics._clean("@ @e @e Cd @ _ © o_o Cd") == ""

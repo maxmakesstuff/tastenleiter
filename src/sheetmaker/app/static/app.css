@@ -148,7 +148,7 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.9em; }
 .cursor.waiting { background: rgba(194, 55, 75, 0.18); box-shadow: 0 0 0 1.5px rgba(194, 55, 75, 0.5); }
 .trouble { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--slip); opacity: 0.55; transform: translate(-50%, -50%); pointer-events: none; }
 .loop-mark { position: absolute; width: 3px; background: var(--felt); border-radius: 2px; pointer-events: none; opacity: 0.6; }
-.sheet-empty { max-width: 46ch; margin: 12vh auto; text-align: center; color: var(--ink-soft); }
+.sheet-empty { max-width: 46ch; margin: 12vh auto; text-align: center; color: var(--ink-soft); display: grid; gap: 1rem; justify-items: center; }
 
 .lyrics { width: min(24rem, 38vw); overflow-y: auto; background: var(--paper); border-left: 1px solid var(--sage-deep); padding: 1.5rem 1.5rem 30vh; }
 .lyrics-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }

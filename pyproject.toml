@@ -1,13 +1,20 @@
 [project]
 name = "sheetmaker"
 version = "0.1.0"
-description = "Turn complex piano music into sight-readable arrangements on a fine-grained difficulty ladder"
+description = "Piano sheet music on a 19-level difficulty ladder: sight-readable arrangements with fingerings, recordings and a practice app that listens"
+readme = "README.md"
+license = "MIT"
+keywords = ["piano", "sheet-music", "sight-reading", "music-education", "arrangement", "lilypond", "fingering", "score-following", "omr", "web-midi"]
 requires-python = ">=3.11"
 dependencies = [
     "numpy>=2.4.6",
     "pillow>=13.0.0",
     "pyyaml>=6",
 ]
+
+[project.urls]
+Repository = "https://github.com/maxmakesstuff/tastenleiter"
+Documentation = "https://github.com/maxmakesstuff/tastenleiter/tree/main/docs"
 
 [project.scripts]
 sheet = "sheetmaker.cli:main"

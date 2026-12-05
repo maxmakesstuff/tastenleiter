@@ -32,7 +32,7 @@ def call(url, body=None, headers=None):
 
 def test_titles_become_file_names():
     assert server.slugify("Für Elise (leicht)") == "fuer-elise-leicht"
-    assert server.slugify("  Show Yourself! ") == "show-yourself"
+    assert server.slugify("  Ode to Joy! ") == "ode-to-joy"
 
 
 def test_library_and_page_are_served(app):

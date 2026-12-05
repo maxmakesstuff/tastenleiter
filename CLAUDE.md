@@ -61,7 +61,7 @@ uv run pytest -q
    those corrections. The most important correction is taking out fill notes: these arrangements
    typically have a long tune note at the start of the bar and the next phrase's pickup in the
    second half, and everything the accompaniment plays in between must go, or the tune never
-   breathes (see `songs/beauty-and-the-beast.song` for a checked example). Use the printed chord
+   breathes. Use the printed chord
    symbols from the scan instead of the inferred ones. The parser rejects bars whose note values do not add up and names the line.
 3. **Build.** `sheet build <slug>`, then open the PDF page as an image and check it before telling
    the player it is ready.
@@ -236,7 +236,10 @@ them.
   the skeleton, not in generated files.
 - Look at rendered output before calling it done; a clean LilyPond run does not mean a readable page.
 - The scans in `1_Sources/ComplexSheetMusic/` are copyrighted publications. Arrangements made from
-  them are for the player's own practice: do not publish, share or upload them. The repository
-  (private, github.com/maxmakesstuff/tastenleiter) therefore ignores `1_Sources/`, `2_Output/` and every
-  song file and song text except the public-domain demo `songs/the-entertainer.song`. Keep it that way,
-  and remember those files have no backup in git.
+  them are for the player's own practice: do not publish, share or upload them. The repository is
+  public (github.com/maxmakesstuff/tastenleiter), so it ignores `1_Sources/`, `2_Output/`,
+  `profile.yaml`, `progress.json` and every file in `songs/` that is not on the allow-list in
+  `.gitignore`. Only public-domain pieces go on that list. Never name, quote or show a copyrighted
+  song in code, tests, docs, screenshots or commit messages, and remember the ignored files have no
+  backup in git.
+- The documentation for people is `README.md` and `docs/`. Keep it in step when behaviour changes.

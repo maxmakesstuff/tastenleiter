@@ -233,8 +233,21 @@ async function openSong(slug, level) {
   const built = S.song.levels;
   if (!built.length) {
     renderLadder();
-    $('#sheet').replaceChildren(el('p', { className: 'sheet-empty', textContent: S.status.this_mac
-      ? 'This song has no levels yet. Run “uv run sheet build ' + slug + ' --all” in the project folder.' : 'This song has no levels yet. They are built on the Mac.' }));
+    const empty = el('div', { className: 'sheet-empty' });
+    if (!S.status.this_mac) empty.append(el('p', { textContent: 'This song has no levels yet. They are built on the computer that runs Tastenleiter.' }));
+    else {
+      const slot = el('div', {});
+      const button = el('button', { className: 'solid', textContent: 'Create all levels' });
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        try {
+          const job = await post('/api/build', { song: slug });
+          watchJob(job, slot, () => { if (S.song?.slug === slug && !$('#song').hidden) { S.song = null; openSong(slug, null); } });
+        } catch (error) { toast(error.message); button.disabled = false; }
+      });
+      empty.append(el('p', { textContent: 'This song has no levels yet. Creating all 19 takes a minute or two.' }), button, slot);
+    }
+    $('#sheet').replaceChildren(empty);
     return;
   }
   const wanted = level || S.level || S.song.level;

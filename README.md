@@ -1,67 +1,107 @@
 # Tastenleiter
 
-Piano music you want to play, turned into sheets you can sight-read today, on a ladder of 19
-levels from "one finger at a time" to close to the original. One song, many rungs: when a level
-gets too easy, you step up.
+**Piano sheet music that meets you where you are.** Tastenleiter takes a piece you want to play
+and arranges it on a ladder of 19 difficulty levels, from one note per hand to close to the
+original. You sight-read the level that fits today and step up a rung when it gets easy. Same
+song, all the way from beginner to the real thing.
 
-The scans, the arrangements made from them and their song files stay on this computer. They are
-copyrighted and are not part of this repository.
+*Tastenleiter* is German for "ladder of keys".
 
-## Start
+![A song open in Tastenleiter: the level ladder on top, the sheet with fingerings, playback controls below](docs/images/song.png)
 
-Double-click `Tastenleiter.command`, or in a terminal:
+## What it does
 
-```
-uv run sheet app            # opens http://localhost:8765 in the browser
-uv run sheet app --share    # also reachable from an iPad on the same Wi-Fi
-```
+- **19 levels of every song.** Each level changes exactly one thing: a new rhythm, one more sharp
+  or flat, a busier left hand, a fuller right hand. Large print and four bars per line on the
+  lower levels.
+- **Fingerings on every note that needs one**, the same every time you practise, and the black
+  keys of the key signature spelled out above each page (`fis, cis`).
+- **A recording of every level** played on a sampled grand piano with pedal. Slow it down, mute a
+  hand, loop a few bars, scrub through it, click a note to start there.
+- **Play mode.** The app listens while you play, over a USB cable from a digital piano or through
+  the microphone. It scrolls the sheet, shows where you are, marks slips and tells you whether
+  your tempo is steady.
+- **Practice log.** Bars that keep going wrong are marked on the sheet. After two clean, even
+  runs the app offers the next level.
+- **A tablet as the music stand.** An iPad on the same Wi-Fi shows the sheet and follows along
+  while the computer listens.
+- **Your own scans.** Read a scanned PDF into a song with optical music recognition, then build
+  all levels from it.
 
-Use Chrome on the Mac: it is the browser that can read a piano over USB.
+| The library | Play mode |
+|---|---|
+| ![Song library](docs/images/library.png) | ![Play mode following the player](docs/images/play-mode.png) |
 
-## What the app does
+The same four bars of Beethoven's *Ode to Joy* on level 1, level 9 and level 19:
 
-- **Your songs.** Every song with its 19 levels. The ladder across the top switches levels; the
-  dot marks your own level, and a dotted rung is a level that changes nothing for this song.
-- **Listen.** Play the recording of a level, slow it down to 50 %, mute one hand, repeat a few
-  bars. Click a note to start from there. The space bar plays and pauses.
-- **Play mode.** The app follows your playing, scrolls the sheet, shows the note you are at and
-  marks slips. It reads your tempo against your own pulse (steady, getting faster, slowing down)
-  and against the written tempo. "Wait for the right note" holds the cursor until you hit it.
-  - *USB piano* (recommended): connect the Clavinova's USB TO HOST socket to the Mac. Every key
-    of both hands is checked.
-  - *Microphone*: no cable needed. It follows the tune well, hears chords and the left hand less
-    reliably, and only marks wrong notes it is sure about. On the busiest levels it
-    keeps its place by your tempo and judges less; the cable is the exact way.
-- **Practice log.** Every run through play mode is kept: notes right, tempo, how even the pulse
-  was. Bars that keep going wrong get a red dot on the sheet and can be repeated with one click.
-  After two clean, even runs the app offers the next level.
-- **Song text.** If the scan had words, "Show song text" opens them next to the sheet. Words only,
-  no notes for the singer.
-- **Add a song.** Put a scanned PDF into `1_Sources/ComplexSheetMusic`, choose its pages in the
-  app and press "Create all levels". The result is a machine reading and is marked as not checked.
-  "Check with Claude Code" starts Claude Code in the background to compare it with the scan and
-  fix it (Claude Code must be installed on the Mac).
-- **iPad as the sheet.** Switch on "iPad" on the start page (or start with `--share`) and open
-  the address shown there in Safari on the iPad. The iPad shows the sheet, plays recordings and
-  can start play mode; the Mac next to the piano does the listening. Adding songs and the Claude
-  Code check only work on the Mac itself. Keep the Mac awake and the browser window open.
+![Level 1](docs/images/level-01.png)
+![Level 9](docs/images/level-09.png)
+![Level 19](docs/images/level-19.png)
 
-## Setting up another computer
+## Quick start
+
+Tastenleiter runs on your own computer. It was built and tested on macOS; see
+[Getting started](docs/getting-started.md) for Linux notes and the optional parts.
 
 ```
 brew install uv lilypond poppler fluid-synth ffmpeg
+git clone https://github.com/maxmakesstuff/tastenleiter.git
+cd tastenleiter
+uv run sheet build --all     # arranges the example songs on all 19 levels (a few minutes)
+uv run sheet app             # opens http://localhost:8765
 ```
 
-plus Audiveris (scan reading) and the piano samples; `CLAUDE.md` has the details. Then
-`uv sync` and `uv run sheet app`.
+Use Chrome if you want to connect a digital piano over USB.
 
-## Tests
+## Example songs
 
-```
-uv run pytest -q                       # arranger, importer, app server
-node --test tests/js/*.test.mjs        # score follower
-node tests/js/suite.mjs                # microphone listener on recordings (needs built levels)
-```
+Eight public-domain pieces are included, so there is something to play right away:
 
-The whole command line (`uv run sheet --help`) and how the arranger works are described in
-`CLAUDE.md`.
+| Song | Composer |
+|---|---|
+| Ode to Joy | Ludwig van Beethoven |
+| Für Elise (opening section) | Ludwig van Beethoven |
+| Minuet in G | Christian Petzold |
+| Lullaby (Wiegenlied) | Johannes Brahms |
+| The Entertainer (first strain) | Scott Joplin |
+| Amazing Grace | Traditional |
+| Greensleeves | Traditional |
+| Silent Night | Franz Xaver Gruber |
+
+Each one is a small text file in [`songs/`](songs): the tune and the chords, nothing about
+difficulty. Writing your own takes a few minutes, see [Song format](docs/song-format.md).
+
+## Documentation
+
+- [Getting started](docs/getting-started.md): installing, the piano samples, the scan reader
+- [Using the app](docs/using-the-app.md): listening, play mode, practice log, tablet
+- [The ladder](docs/the-ladder.md): what each of the 19 levels adds
+- [Song format](docs/song-format.md): writing a song by hand
+- [Command line](docs/command-line.md): every `sheet` command
+- [How it works](docs/how-it-works.md): arranger, fingering, engraving, score following
+- [Credits](docs/credits.md): the people and projects this stands on
+- [Contributing](CONTRIBUTING.md)
+
+## A word on copyright
+
+Tastenleiter can read scans of printed music. Most printed music is under copyright, and so is
+an arrangement made from it. Use those for your own practice and keep them to yourself. The
+repository ignores scans, generated sheets and every song file that is not explicitly listed as
+public domain, so they cannot be committed by accident.
+
+## Credits
+
+Tastenleiter is glue around excellent free software: [LilyPond](https://lilypond.org) engraves
+the sheets, [Audiveris](https://github.com/Audiveris/audiveris) reads the scans,
+[FluidSynth](https://www.fluidsynth.org) plays the
+[Salamander Grand Piano](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html) by
+Alexander Holm, and the fingering model follows Parncutt et al. (1997). The full list is in
+[Credits](docs/credits.md).
+
+Built by [maxmakesstuff](https://github.com/maxmakesstuff) together with
+[Claude Code](https://claude.com/claude-code).
+
+## License
+
+[MIT](LICENSE) for the code and the example song files. The piano samples and the other tools
+keep their own licenses, see [Credits](docs/credits.md).

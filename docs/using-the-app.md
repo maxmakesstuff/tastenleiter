@@ -1,0 +1,85 @@
+# Using the app
+
+## Your songs
+
+The start page lists every song with a small picture of its ladder: which levels exist and which
+one is yours. Click a song to open it.
+
+![Song library](images/library.png)
+
+## Reading a level
+
+The ladder across the top switches between the 19 levels. The dot marks your own level; the line
+below the ladder says what the level you are looking at adds. A dotted rung is a level that
+changes nothing for this particular song. "Make level N my level" moves your marker.
+
+The numbers above and below the notes are fingerings (1 is the thumb). They appear where you
+could not work them out yourself: at the start, after a rest, when the hand moves or stretches,
+and at the start of every fourth bar. A box above the first bar of a page spells the black keys
+of the key signature in German note names, for example `fis, cis` for F sharp and C sharp.
+
+"PDF" opens the printable sheet.
+
+## Listening
+
+- **Play / pause**: the round button or the space bar.
+- **Back to the start**: the small button next to it, or the Home key.
+- **Scrub bar**: drag it or click anywhere on it. Time is on the left, the bar number on the right.
+- **Speed**: 50 % to 100 %, without changing the pitch.
+- **Hands**: both, left only or right only.
+- **Repeat bars**: enter a first and a last bar to loop them.
+- **Click a note** to continue from there.
+
+On the last line of a page the sheet scrolls ahead so you can already read the next page.
+
+## Play mode
+
+Press "Start play mode" and choose how the app should listen.
+
+![Play mode](images/play-mode.png)
+
+- **USB piano (recommended).** Connect the piano's USB TO HOST socket to the computer and use
+  Chrome or Edge. Every key of both hands is checked exactly.
+- **Microphone.** No cable needed. It follows the tune well, hears chords and low left-hand
+  notes less reliably, and only marks a wrong note when it is sure. On the busiest levels it
+  keeps its place by your tempo and judges less.
+
+While you play:
+
+- the current note is highlighted and the sheet scrolls with you;
+- right notes turn green, slips red; a slip does not stop the piece;
+- the tempo display shows your speed and whether you are steady, rushing or slowing, measured
+  against your own pulse, not only against the written tempo;
+- "Wait for the right note" holds the cursor until you hit it;
+- "From the top" starts over, "Finish" ends the run and shows a summary.
+
+With "Repeat bars" set, play mode loops those bars.
+
+## Practice log
+
+Every finished run is kept: notes right, tempo, how even your pulse was. Bars that went wrong
+repeatedly get a red dot on the sheet; click it to loop that bar. After two clean and even runs
+on your level the app offers the next one.
+
+## Song text
+
+If a song has words, "Show song text" opens them next to the sheet. Words only: the sheets stay
+piano sheets.
+
+## A tablet as the music stand
+
+Click "iPad" on the start page and switch on sharing (or start with `--share`). Open the address
+shown there in the tablet's browser. The tablet shows the sheet, plays recordings and can start
+play mode; the computer next to the piano does the listening and both screens stay in step.
+
+Anyone on the same Wi-Fi can open that address while sharing is on. Adding songs and the Claude
+Code check only work on the computer itself.
+
+## Adding a song
+
+- **By hand**: write a `.song` file ([Song format](song-format.md)), then open the song and
+  press "Create all levels".
+- **From a scan**: "Add a song", pick the PDF, click the first and the last page of the piece,
+  fill in the title, and press "Create all levels". This needs the scan reader from
+  [Getting started](getting-started.md). The song is marked "not checked yet" until someone has
+  compared it with the scan.

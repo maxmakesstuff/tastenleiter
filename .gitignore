@@ -11,12 +11,26 @@ work/
 # and the song files and lyrics transcribed from them
 1_Sources/
 2_Output/
+
+# every song is ignored unless it is listed here. Only list public-domain pieces.
 songs/*
 !songs/the-entertainer.song
+!songs/ode-to-joy.song
+!songs/ode-to-joy.lyrics.txt
+!songs/fuer-elise.song
+!songs/minuet-in-g.song
+!songs/brahms-lullaby.song
+!songs/brahms-lullaby.lyrics.txt
+!songs/amazing-grace.song
+!songs/amazing-grace.lyrics.txt
+!songs/greensleeves.song
+!songs/silent-night.song
+!songs/silent-night.lyrics.txt
 
-# piano samples (1.2 GB, see CLAUDE.md for the download)
+# piano samples (1.2 GB, see docs/getting-started.md for the download)
 soundfonts/*.sf2
 
-# personal practice history written by the app
+# personal: practice history written by the app, and the player's levels
 progress.json
+profile.yaml
 .playwright-mcp/

@@ -156,6 +156,9 @@ from the player's side. What matters when changing it:
   stayed in tune with that key (`Ears.offPitch`, from the phase advance between frames) and kept
   sounding: voices and thumps fail that, piano notes pass. `node tests/js/noise.mjs` counts what
   speech and other noise still move.
+  A step is also refused when it would come more than four times faster than written. For trouble
+  on the player's real piano, have them tick "Record the microphone during this run": the wav and
+  the listener's log land in `work/recordings/` and replay with `node tests/js/listen.mjs`.
   `tests/browser/` holds the browser runs (recording fed in as microphone, iPad side in WebKit);
   they need `npm i playwright` in a scratch folder and a running app. Tune it with recordings, not by
   feel: `uv run python tests/make_take.py` renders a learner's take (slower, wrong notes, stalls),

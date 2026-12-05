@@ -580,7 +580,27 @@ class Handler(BaseHTTPRequestHandler):
                 return self.file(folder / name)
         self.fail(404, "Not found")
 
+    def recording(self) -> None:
+        """Keep the microphone sound of one run (a wav) and what the listener made of it (JSON), so the
+        listening can be tuned on the player's own piano. Only this Mac, only when the player asks."""
+        query = parse_qs(urlparse(self.path).query)
+        length = int(self.headers.get("Content-Length") or 0)
+        if not self.on_this_mac():
+            return self.fail(403, "This works on the Mac itself, not from a shared screen.")
+        slug, part = query.get("song", [""])[0], query.get("part", ["wav"])[0]
+        stamp = query.get("stamp", [""])[0]
+        if not re.fullmatch(r"[a-z0-9-]+", slug) or not re.fullmatch(r"[0-9-]{8,20}", stamp) or part not in ("wav", "json") \
+                or not 0 < length <= 150_000_000:
+            return self.fail(400, "Not a recording.")
+        folder = cli.WORK / "recordings"
+        folder.mkdir(parents=True, exist_ok=True)
+        target = folder / f"{slug}-{stamp}.{part}"
+        target.write_bytes(self.rfile.read(length))
+        return self.json({"file": str(target.relative_to(cli.ROOT))})
+
     def do_POST(self) -> None:
+        if urlparse(self.path).path == "/api/recording":
+            return self.recording()
         path, data = urlparse(self.path).path, self.body()
         try:
             if path == "/api/session":

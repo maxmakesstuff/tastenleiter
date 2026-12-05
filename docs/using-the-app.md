@@ -46,6 +46,9 @@ Press "Start play mode" and choose how the app should listen.
 - **Microphone.** No cable needed. It follows the tune well, hears chords and low left-hand
   notes less reliably, and only marks a wrong note when it is sure. On the busiest levels it
   keeps its place by your tempo and judges less.
+  In the dialog where you choose how the app listens, you can tick "Record the microphone during
+  this run". The sound and what the app made of it are saved in `work/recordings/` on your
+  computer and go nowhere else; they are for tuning the listening to your piano.
 
 While you play:
 

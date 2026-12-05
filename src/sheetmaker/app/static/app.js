@@ -651,7 +651,7 @@ $('#lyrics-close').addEventListener('click', () => $('#lyrics-toggle').click());
 
 // ------------------------------------------------------------------ ears: USB piano and microphone
 
-const input = { midi: null, context: null, stream: null, tap: null, mic: null, demoTimer: null };
+const input = { midi: null, context: null, stream: null, tap: null, mic: null, demoTimer: null, tape: null };
 
 async function midiInputs() {
   if (!navigator.requestMIDIAccess) return [];
@@ -677,7 +677,12 @@ async function openMic() {
     input.context.createMediaStreamSource(input.stream).connect(input.tap);
     input.tap.port.onmessage = (event) => {
       if (S.mode !== 'play' || S.source !== 'mic' || !input.mic) return;
-      for (const result of input.mic.feed(event.data)) played(result);
+      const tape = input.tape;
+      if (tape && tape.samples < 15 * 60 * tape.rate) { tape.chunks.push(event.data); tape.samples += event.data.length; }
+      for (const result of input.mic.feed(event.data)) {
+        if (tape) tape.log.push({ s: +(tape.samples / tape.rate).toFixed(3), step: S.follower.index, type: result?.type, midi: result?.midi });
+        played(result);
+      }
     };
   }
   if (input.context.state !== 'running') throw new Error('Click once in the window on the Mac, so it may listen.');
@@ -740,6 +745,7 @@ async function startMode(source) {
   S.steps = buildSteps(S.score.events, S.hands);
   S.follower = new Follower(S.steps, { wait: $('#wait').checked, lenient: source === 'mic', targetBpm: S.score.bpm });
   if (source === 'mic') input.mic = new MicFollower(S.follower, new Ears(input.context.sampleRate));
+  input.tape = source === 'mic' && $('#record').checked ? { chunks: [], samples: 0, log: [], rate: input.context.sampleRate, song: S.song.slug, level: S.level, hands: S.hands } : null;
   S.mode = 'play';
   S.waiting = false;
   const start = S.loop ? Math.max(0, S.steps.findIndex((s) => s.bar >= S.loop.from)) : 0;
@@ -811,9 +817,34 @@ function paintHud(h = hud()) {
     : h.feel === 'steady' ? `Steady${pace}` : h.feel === 'rushing' ? 'Getting faster' : 'Slowing down';
 }
 
+// The recording of a run: a wav of what the microphone heard and a note of what the app made of it.
+async function saveTape() {
+  const tape = input.tape;
+  input.tape = null;
+  if (!tape || tape.samples < tape.rate) return;
+  const wav = new DataView(new ArrayBuffer(44 + 2 * tape.samples));
+  const text = (at, word) => [...word].forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0)));
+  text(0, 'RIFF'); wav.setUint32(4, 36 + 2 * tape.samples, true); text(8, 'WAVEfmt '); wav.setUint32(16, 16, true);
+  wav.setUint16(20, 1, true); wav.setUint16(22, 1, true); wav.setUint32(24, tape.rate, true); wav.setUint32(28, 2 * tape.rate, true);
+  wav.setUint16(32, 2, true); wav.setUint16(34, 16, true); text(36, 'data'); wav.setUint32(40, 2 * tape.samples, true);
+  let at = 44;
+  for (const chunk of tape.chunks) for (const v of chunk) { wav.setInt16(at, Math.max(-1, Math.min(1, v)) * 32767, true); at += 2; }
+  const now = new Date(), two = (n) => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}${two(now.getMonth() + 1)}${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}`;
+  const url = (part) => `/api/recording?song=${tape.song}&stamp=${stamp}&part=${part}`;
+  const notes = { song: tape.song, level: tape.level, hands: tape.hands, rate: tape.rate, wait: $('#wait').checked, loop: S.loop, heard: tape.log };
+  try {
+    const saved = await fetch(url('wav'), { method: 'POST', body: wav.buffer }).then((r) => r.json());
+    await fetch(url('json'), { method: 'POST', body: JSON.stringify(notes) });
+    if (saved.error) throw new Error(saved.error);
+    toast(`Recording saved: ${saved.file}`, 6000);
+  } catch (error) { toast(`The recording could not be saved. ${error.message}`); }
+}
+
 function stopMode(report = true) {
   if (S.mode === 'idle') return;
   const wasPlay = S.mode === 'play';
+  saveTape();
   clearTimeout(input.demoTimer);
   clearTimeout(input.endTimer); input.endTimer = null;
   S.mode = 'idle';

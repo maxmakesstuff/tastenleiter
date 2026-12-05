@@ -210,10 +210,11 @@ const RELATED = new Set([12, 19, 24, 28]);  // intervals a single piano note can
 // a note the score expects now (or within the next two steps)? Unexpected sounds are only called
 // wrong notes when they are unmistakable.
 export class MicFollower {
-  constructor(follower, ears, { expect = 0.4, ahead = 0.6, unknown = 0.6, settle = 3, inTune = 45, inTuneWrong = 30, keep = 0.3 } = {}) {
+  constructor(follower, ears, { expect = 0.4, ahead = 0.6, unknown = 0.6, settle = 3, inTune = 45, inTuneWrong = 30, keep = 0.3, fastest = 0.25 } = {}) {
     this.follower = follower; this.ears = ears;
     this.expect = expect; this.ahead = ahead; this.unknown = unknown;
     this.settle = settle; this.inTune = inTune; this.inTuneWrong = inTuneWrong;  // frames, cents, cents
+    this.fastest = fastest;  // the shortest a written gap may be played, as a share of its written length
     this.keep = keep;  // share of its loudness the note must keep while it settles
     this.held = null;
     this.strengths = [];   // how hard the recent recognised notes were struck
@@ -259,6 +260,16 @@ export class MicFollower {
     return h.then();
   }
 
+  // Nobody plays several times faster than written. A step that would come sooner than that after
+  // the one before is not a new note: it is the last one still ringing (the overtones of a held
+  // low note are the pitches of other keys).
+  _tooSoon(j, time) {
+    const f = this.follower;
+    if (f.index === 0 || !f.times.has(f.index - 1)) return false;
+    const quarters = f.steps[j].t - f.steps[f.index - 1].t;
+    return time - f.times.get(f.index - 1) < this.fastest * quarters * 60000 / f.targetBpm;
+  }
+
   hear(frame) {
     const f = this.follower;
     if (f.done) return [];
@@ -275,6 +286,7 @@ export class MicFollower {
     const open = [...f.pending].map((midi) => ({ midi, share: score(midi) })).sort((a, b) => b.share - a.share);
     if (open.length && open[0].share >= this.expect) {
       // the same key again needs a fresh attack; a different key only a short pause
+      if (this._tooSoon(f.index, frame.time)) return [];
       const repeat = this.lastMidi.has(open[0].midi);
       if (since < (repeat ? 140 : 100) || (repeat && !this.armed)) return [];
       // still the attack of the step before? Its notes share harmonics with many others.
@@ -302,7 +314,7 @@ export class MicFollower {
       for (let j = f.index + 1; j <= reach; j++) {
         const best = f.steps[j].notes.map((n) => ({ midi: n.midi, share: this.ears.explains(frame, n.midi, true) }))
           .sort((a, b) => b.share - a.share)[0];
-        if (best && best.share >= this.ahead && !this.lastMidi.has(best.midi)) {
+        if (best && best.share >= this.ahead && !this.lastMidi.has(best.midi) && !this._tooSoon(j, frame.time)) {
           if (++this.aheadSeen < 2) return [];
           return this._hold(best.midi, frame, this.inTune, () => {
             const notes = f.steps[j].notes.map((n) => n.midi);

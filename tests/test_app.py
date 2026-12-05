@@ -85,6 +85,27 @@ def test_sharing_offers_a_qr_code_of_the_address(monkeypatch):
     assert sharing.qr().startswith("<svg") and "viewBox" in sharing.qr()
 
 
+def test_a_recording_of_a_run_is_kept_on_this_mac_only(app, tmp_path, monkeypatch):
+    url, running = app
+    monkeypatch.setattr(cli, "WORK", tmp_path / "work")
+    monkeypatch.setattr(cli, "ROOT", tmp_path)
+
+    def send(query, body=b"RIFFxxxx"):
+        request = urllib.request.Request(f"{url}/api/recording?{query}", data=body)
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                return response.status, json.loads(response.read())
+        except urllib.error.HTTPError as error:
+            return error.code, json.loads(error.read())
+
+    status, saved = send("song=ode-to-joy&stamp=20260101-120000&part=wav")
+    assert status == 200 and (tmp_path / saved["file"]).read_bytes() == b"RIFFxxxx"
+    assert send("song=../etc&stamp=20260101-120000&part=wav")[0] == 400
+    assert send("song=ode-to-joy&stamp=20260101-120000&part=sh")[0] == 400
+    running.shared = True
+    assert send("song=ode-to-joy&stamp=20260101-120000&part=wav")[0] == 403
+
+
 def test_what_one_screen_reports_reaches_the_others(app):
     url, _ = app
     received = []

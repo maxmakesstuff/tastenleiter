@@ -384,6 +384,7 @@ async function loadLevel(level) {
   S.current = -1;
   paintTrouble();
   paintLoop();
+  paintScrub(0);
   if (keepBar !== null) {
     const at = S.steps.findIndex((step) => step.bar >= keepBar);
     if (at > 0) { audio.currentTime = S.steps[at].s; highlight(at, true); }

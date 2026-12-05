@@ -12,6 +12,7 @@ const el = (tag, props = {}, ...children) => {
 const me = Math.random().toString(36).slice(2, 10);
 const demo = new URLSearchParams(location.search).has('demo');
 const SPEEDS = [50, 60, 70, 80, 90, 100];
+const RING_OUT = 3500;  // ms between the last note and the result
 
 async function get(url) {
   const response = await fetch(url);
@@ -752,6 +753,7 @@ function showModeRow(on) {
 
 function jumpTo(index, clear = false) {
   const f = S.follower;
+  clearTimeout(input.endTimer); input.endTimer = null;
   if (clear) f.reset(index);
   else { f.index = index; f.pending = f._pendingOf(index); f.lastWrongAdvance = null; f.strays = []; }
   paintMarks(f.marks);
@@ -776,7 +778,11 @@ function played(result) {
   if (!f.done) highlight(f.index); else highlight(-1);
   paintHud();
   publish();
-  if (f.done) finishMode();
+  // the last notes get to ring out before the result covers the sheet
+  if (f.done) {
+    $('#feel').textContent = 'Played through';
+    input.endTimer ??= setTimeout(finishMode, RING_OUT);
+  }
 }
 
 function hud() {
@@ -803,6 +809,7 @@ function stopMode(report = true) {
   if (S.mode === 'idle') return;
   const wasPlay = S.mode === 'play';
   clearTimeout(input.demoTimer);
+  clearTimeout(input.endTimer); input.endTimer = null;
   S.mode = 'idle';
   showModeRow(false);
   if (wasPlay && report) publish();

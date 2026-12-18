@@ -1,0 +1,44 @@
+title: Rondo alla Turca
+composer: Wolfgang Amadeus Mozart (1783)
+key: Am
+time: 4/4
+tempo: 200
+mood: Allegretto
+---
+# Public domain. Third movement of the Sonata in A, K. 331: the A minor theme and the A major
+# refrain, written in doubled note values (4/4 instead of 2/4). Trills and grace notes are left out.
+# chords | melody
+- | B4:e A4:e G#4:e A4:e
+Am | C5:q R:q D5:e C5:e B4:e C5:e
+Am | E5:q R:q F5:e E5:e D#5:e E5:e
+Am | B5:e A5:e G#5:e A5:e B5:e A5:e G#5:e A5:e
+Am | C6:h A5:q C6:q
+Em | B5:q A5:q G5:q A5:q
+Em | B5:q A5:q G5:q A5:q
+Em B7 | B5:q A5:q G5:q F#5:q
+Em | E5:h E5:q F5:q
+C | G5:q G5:q A5:e G5:e F5:e E5:e
+G | D5:h E5:q F5:q
+C | G5:q G5:q A5:e G5:e F5:e E5:e
+G | D5:h C5:q D5:q
+Am | E5:q E5:q F5:e E5:e D5:e C5:e
+E | B4:h C5:q D5:q
+Am | E5:q E5:q F5:e E5:e D5:e C5:e
+E | B4:h B4:e A4:e G#4:e A4:e
+Am | C5:q R:q D5:e C5:e B4:e C5:e
+Am | E5:q R:q F5:e E5:e D#5:e E5:e
+Am | B5:e A5:e G#5:e A5:e B5:e A5:e G#5:e A5:e
+Am | C6:h A5:q B5:q
+Dm | C6:q B5:q A5:q G#5:q
+Am/E | A5:q E5:q F5:q D5:q
+Am/E E7 | C5:h B4:h
+Am | A4:h A5:q B5:q
+@key A
+A | C#6:h A5:q B5:q
+A | C#6:q B5:q A5:q G#5:q
+D | F#5:q G#5:q A5:q B5:q
+E | G#5:q E5:q A5:q B5:q
+A | C#6:h A5:q B5:q
+A | C#6:q B5:q A5:q G#5:q
+D E | F#5:q B5:q G#5:q E5:q
+A | A5:w

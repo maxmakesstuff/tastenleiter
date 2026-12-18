@@ -55,7 +55,7 @@ Use Chrome if you want to connect a digital piano over USB.
 
 ## Example songs
 
-Eight public-domain pieces are included, so there is something to play right away:
+Eleven public-domain pieces are included, so there is something to play right away:
 
 | Song | Composer |
 |---|---|
@@ -67,6 +67,9 @@ Eight public-domain pieces are included, so there is something to play right awa
 | Amazing Grace | Traditional |
 | Greensleeves | Traditional |
 | Silent Night | Franz Xaver Gruber |
+| Rondo alla Turca (theme and refrain) | Wolfgang Amadeus Mozart |
+| Nocturne in E flat, Op. 9 No. 2 (theme and middle phrase) | Frédéric Chopin |
+| Adagio cantabile from the Sonata "Pathétique" (theme) | Ludwig van Beethoven |
 
 Each one is a small text file in [`songs/`](songs): the tune and the chords, nothing about
 difficulty. Writing your own takes a few minutes, see [Song format](docs/song-format.md).

@@ -41,6 +41,18 @@ const S = {
 const audio = new Audio();
 audio.preload = 'auto';
 
+// Sight reading: in play mode a cover takes the notes away at a steady tempo, like a teacher's sheet of paper.
+// pace is in percent of the written tempo; lead is how many beats before a note is due it disappears.
+const sight = { on: false, pace: 80, lead: 0, from: 0, q0: 0, t0: null, next: 0, frame: 0, pieces: null };
+try {
+  const kept = JSON.parse(localStorage.getItem('sight') || '{}');
+  sight.on = kept.on === true;
+  if (kept.pace >= 40 && kept.pace <= 130) sight.pace = kept.pace;
+  if (kept.lead >= -1 && kept.lead <= 4) sight.lead = kept.lead;
+} catch { /* nothing kept */ }
+
+if (/AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg/.test(navigator.userAgent)) document.documentElement.classList.add('webkit');
+
 let toastTimer;
 function toast(message, ms = 3800) {
   const box = $('#toast');
@@ -369,6 +381,9 @@ async function loadLevel(level) {
     root.removeAttribute('width'); root.removeAttribute('height');
     // LilyPond writes text sizes about a fifth too large for its own layout; without this, words run into each other
     for (const text of $$('text', root)) text.setAttribute('font-size', String(0.836 * Number(text.getAttribute('font-size'))));
+    // Safari does not blur single parts of a drawing with CSS alone; it needs filters inside the drawing (sight reading)
+    root.insertAdjacentHTML('afterbegin', '<defs>' + [0.12, 0.3, 0.55].map((soft, i) =>
+      `<filter id="soft${i + 1}" filterUnits="userSpaceOnUse" x="-110" y="-150" width="320" height="450"><feGaussianBlur stdDeviation="${soft}"/></filter>`).join('') + '</defs>');
     page.append(el('div', { className: 'cursor', hidden: true }));
     sheet.append(page);
     return page;
@@ -382,6 +397,7 @@ async function loadLevel(level) {
   $('#song-sub').textContent = `Level ${level}, ${score.bars.filter((b) => b.number > 0).length} bars, quarter note = ${Math.round(score.bpm)}`;
   $('#pdf-link').href = `${base}/sheet.pdf`;
   setHands(S.hands, true);
+  paintSight();
   renderLadder();
   history.replaceState(null, '', `#/song/${S.song.slug}/${level}`);
   sheet.scrollTop = 0;
@@ -445,6 +461,114 @@ function highlight(index, scroll = true) {
   cursor.classList.toggle('waiting', Boolean(S.follower?.wait && S.waiting));
   if (scroll) keepInView(top, bottom);
 }
+
+// Everything printed on the sheet that belongs to a moment of the music: note heads, stems, beams, bar lines,
+// fingerings. Each piece gets the time (in quarter notes) of the notes it stands with; staff lines and clefs stay.
+function coverPieces() {
+  if (sight.pieces?.score === S.score) return sight.pieces.list;
+  const rows = [];
+  let lastLeft = Infinity, lastPage = null;
+  for (const step of buildSteps(S.score.events, 'both')) {
+    const heads = step.notes.map((n) => S.notes.get(n.id)?.[0]).filter(Boolean);
+    if (!heads.length) continue;
+    const page = heads[0].closest('.page');
+    const boxes = heads.filter((node) => node.closest('.page') === page).map((node) => node.getBoundingClientRect());
+    const left = Math.min(...boxes.map((b) => b.left));
+    if (page !== lastPage || left < lastLeft - page.getBoundingClientRect().width * 0.25) rows.push({ page, top: Infinity, bottom: -Infinity, head: boxes[0].width, marks: [] });
+    const row = rows.at(-1);
+    row.top = Math.min(row.top, ...boxes.map((b) => b.top));
+    row.bottom = Math.max(row.bottom, ...boxes.map((b) => b.bottom));
+    row.marks.push({ x: left, t: step.t });
+    lastLeft = left; lastPage = page;
+  }
+  rows.forEach((row, i) => {
+    const before = rows[i - 1]?.page === row.page ? rows[i - 1] : null, after = rows[i + 1]?.page === row.page ? rows[i + 1] : null;
+    const room = 0.5 * Math.max(row.bottom - row.top, 6 * row.head);
+    row.from = before ? (before.bottom + row.top) / 2 : row.top - room;
+    row.to = after ? (row.bottom + after.top) / 2 : row.bottom + room;
+  });
+  const list = [];
+  for (const page of S.pages) {
+    const wide = page.getBoundingClientRect().width * 0.3;
+    for (const node of $('svg', page).children) {
+      if (node.tagName === 'style' || node.tagName === 'defs') continue;
+      const box = node.getBoundingClientRect();
+      if (box.width > wide || (!box.width && !box.height)) continue;
+      const middle = (box.top + box.bottom) / 2;
+      const row = rows.find((r) => r.page === page && middle >= r.from && middle < r.to);
+      if (!row) continue;
+      // small signs go with the note they stand at, long ones (beams, slurs) with the last note they reach
+      const x = box.width < 3 * row.head ? (box.left + box.right) / 2 : box.right - 0.5 * row.head;
+      const mark = row.marks.findLast((m) => m.x - 1.2 * row.head <= x);
+      if (mark) list.push({ node, t: mark.t });
+    }
+  }
+  list.sort((a, b) => a.t - b.t);
+  sight.pieces = { score: S.score, list };
+  return list;
+}
+
+function sightRestore() {
+  cancelAnimationFrame(sight.frame);
+  sight.t0 = null;
+  for (const node of $$('.page svg .vanish')) node.classList.remove('vanish');
+}
+
+// The cover starts with the player's first note and from then on keeps its own time.
+function sightStart(q0, t0 = performance.now()) {
+  const list = coverPieces();
+  sight.q0 = q0; sight.t0 = t0;
+  sight.next = list.findIndex((piece) => piece.t >= q0 - 1e-6);
+  if (sight.next < 0) sight.next = list.length;
+  cancelAnimationFrame(sight.frame);
+  sightTick();
+}
+
+function sightTick() {
+  if (sight.t0 === null || !S.score) return;
+  const list = coverPieces();
+  const q = sight.q0 + (performance.now() - sight.t0) / 60000 * S.score.bpm * sight.pace / 100 + sight.lead;
+  while (sight.next < list.length && list[sight.next].t <= q + 1e-6) {
+    const { node } = list[sight.next++];
+    // every piece drifts its own way, so a note falls apart instead of sliding off
+    const far = () => `${(Math.random() - 0.5) * 1.6}px`;
+    node.style.setProperty('--dx', far()); node.style.setProperty('--dy', far());
+    node.style.setProperty('--wait', `${Math.random() * 0.12}s`);
+    node.classList.add('vanish');
+  }
+  if (sight.next < list.length) sight.frame = requestAnimationFrame(sightTick);
+}
+
+function sightSays() {
+  const beats = (n) => (n === 0.25 ? 'a quarter of a beat' : n === 0.5 ? 'half a beat' : n === 1 ? '1 beat' : `${n} beats`);
+  const lead = sight.lead === 0 ? 'on the beat' : sight.lead > 0 ? `${beats(sight.lead)} early` : `${beats(-sight.lead)} late`;
+  const bpm = S.score ? Math.round(S.score.bpm * sight.pace / 100) : null;
+  return { lead, bpm, short: `Cover at ${sight.pace}%, ${lead}` };
+}
+
+function paintSight() {
+  const says = sightSays();
+  $('#sight-open').textContent = sight.on ? `${sight.pace}%, ${says.lead}` : 'Off';
+  $('#sight-open').setAttribute('aria-pressed', sight.on);
+  $('#mode-sight').textContent = says.bpm ? `Cover ${says.bpm}, ${says.lead}` : says.short;
+  $('#mode-sight').hidden = !sight.on;
+  $('#sight-on').checked = sight.on;
+  $('#sight-pace').value = sight.pace; $('#sight-lead').value = sight.lead;
+  $('#sight-pace').disabled = $('#sight-lead').disabled = !sight.on;
+  $('#sight-pace-say').textContent = `${sight.pace}% of the written tempo` + (says.bpm ? `, ${says.bpm} quarter notes a minute` : '');
+  $('#sight-lead-say').textContent = sight.lead === 0 ? 'exactly when it is due' : sight.lead > 0 ? `${says.lead.replace(' early', '')} before it is due` : `${says.lead.replace(' late', '')} after it is due`;
+}
+
+function setSight(change, keep = true) {
+  Object.assign(sight, change);
+  if (keep) { try { localStorage.setItem('sight', JSON.stringify({ on: sight.on, pace: sight.pace, lead: sight.lead })); } catch { /* not remembered */ } }
+  paintSight();
+}
+
+$('#sight-open').addEventListener('click', () => { paintSight(); $('#sight-dialog').showModal(); });
+$('#sight-on').addEventListener('change', (event) => setSight({ on: event.target.checked }));
+$('#sight-pace').addEventListener('input', (event) => setSight({ pace: Number(event.target.value) }));
+$('#sight-lead').addEventListener('input', (event) => setSight({ lead: Number(event.target.value) }));
 
 // Which line of music every step sits on: a new line starts where the notes jump back to the left or to a new page.
 function rowsOfSteps() {
@@ -819,6 +943,7 @@ function showModeRow(on) {
 function jumpTo(index, clear = false) {
   const f = S.follower;
   clearTimeout(input.endTimer); input.endTimer = null;
+  sightRestore(); sight.from = index;
   if (clear) f.reset(index);
   else { f.index = index; f.pending = f._pendingOf(index); f.lastWrongAdvance = null; f.strays = []; }
   paintMarks(f.marks);
@@ -838,7 +963,9 @@ function played(result) {
     const keep = new Map([...f.marks].filter(([id]) => { const step = f.steps[S.stepOfNote.get(id)]; return step && (step.bar < S.loop.from || step.bar > S.loop.to); }));
     f.marks = keep;
     f.index = start; f.pending = f._pendingOf(start); f.finishedAt = null;
+    sightRestore(); sight.from = start;
   }
+  if (sight.on && sight.t0 === null && !f.done && f.index > sight.from) sightStart(f.steps[sight.from].t);
   paintMarks(f.marks);
   if (!f.done) highlight(f.index); else highlight(-1);
   paintHud();
@@ -900,6 +1027,7 @@ function stopMode(report = true) {
   saveTape();
   clearTimeout(input.demoTimer);
   clearTimeout(input.endTimer); input.endTimer = null;
+  sightRestore();
   S.mode = 'idle';
   showModeRow(false);
   if (wasPlay && report) publish();
@@ -913,6 +1041,7 @@ async function finishMode() {
   stopMode(false);
   if (summary.steps < 8) { toast('Too short to count as a run.'); publish(); return; }
   const run = { ...summary, source, hands: S.hands, wait: f.wait, loop: S.loop };
+  if (sight.on) run.sight = { pace: sight.pace, lead: sight.lead };
   if (!S.loop && source !== 'demo') {
     try { S.runs = await post('/api/progress', { song: S.song.slug, level: S.level, run }); } catch { /* the run is still shown */ }
   }
@@ -933,6 +1062,10 @@ function showResult(run, remote = false) {
     figure(run.bpm ?? '–', `your tempo (written: ${Math.round(run.target)})`),
     figure(run.steadiness >= 0.8 ? 'Even' : run.steadiness >= 0.6 ? 'Fairly even' : 'Uneven', 'pulse'),
     figure(String(run.wrong + run.missed), run.source === 'mic' ? 'slips heard' : 'slips')));
+  if (run.sight) {
+    const lead = run.sight.lead === 0 ? 'on the beat' : run.sight.lead > 0 ? `${run.sight.lead} ${run.sight.lead === 1 ? 'beat' : 'beats'} early` : `${-run.sight.lead} ${run.sight.lead === -1 ? 'beat' : 'beats'} late`;
+    body.append(el('p', { className: 'hint', textContent: `Sight reading: the notes were covered at ${run.sight.pace}% of the written tempo, ${lead}.` }));
+  }
   if (run.source === 'mic') body.append(el('p', { className: 'hint', textContent: 'Through the microphone only clear wrong notes are counted; left-out notes and chords are not judged.' }));
   const bars = Object.entries(run.bars || {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([bar]) => Number(bar)).sort((a, b) => a - b);
   if (bars.length) {
@@ -1026,14 +1159,17 @@ function publish(extra = {}) {
     post('/api/session', { type: 'state', from: me, song: S.song.slug, level: S.level, hands: S.hands,
       mode: S.mode === 'play' ? 'play' : 'idle', index: S.mode === 'play' && f ? f.index : S.current,
       marks: S.mode === 'play' && f ? [...f.marks] : [], hud: S.mode === 'play' && f ? hud() : null,
-      wait: Boolean(f?.wait), source: S.source, ...extra }).catch(() => {});
+      wait: Boolean(f?.wait), source: S.source,
+      sight: S.mode === 'play' && sight.on ? { pace: sight.pace, lead: sight.lead, q0: sight.q0, ran: sight.t0 === null ? null : (performance.now() - sight.t0) / 1000 } : null,
+      ...extra }).catch(() => {});
   };
   if (extra.result || extra.error || performance.now() - lastSent > 90) { clearTimeout(sendTimer); send(); }
   else if (!sendTimer) sendTimer = setTimeout(send, 90);
 }
 
 function command(body) {
-  return post('/api/session', { type: 'command', from: me, song: S.song.slug, level: S.level, hands: S.hands, wait: $('#wait').checked, ...body })
+  return post('/api/session', { type: 'command', from: me, song: S.song.slug, level: S.level, hands: S.hands, wait: $('#wait').checked,
+    sight: { on: sight.on, pace: sight.pace, lead: sight.lead }, ...body })
     .then(() => { if (body.action === 'start') toast('Asked the Mac to listen.'); })
     .catch((error) => toast(error.message));
 }
@@ -1049,6 +1185,7 @@ async function onMessage(message) {
       }
       if (S.hands !== message.hands) setHands(message.hands);
       $('#wait').checked = Boolean(message.wait);
+      if (message.sight) setSight({ on: Boolean(message.sight.on), pace: Number(message.sight.pace) || 80, lead: Number(message.sight.lead) || 0 });
       const inputs = await midiInputs();
       startMode(demo ? 'demo' : inputs.length ? 'midi' : 'mic');
     } else if (S.mode === 'play') {
@@ -1072,8 +1209,18 @@ async function onMessage(message) {
       paintMarks(new Map(message.marks));
       highlight(message.index);
       if (message.hud) paintHud(message.hud);
+      // the cover on this screen runs on its own clock, set by the Mac's
+      const cover = message.sight;
+      $('#mode-sight').hidden = !cover;
+      if (!cover || cover.ran === null) { if (sight.t0 !== null) sightRestore(); }
+      else {
+        Object.assign(sight, { pace: cover.pace, lead: cover.lead });
+        const t0 = performance.now() - cover.ran * 1000;
+        if (sight.t0 === null || sight.q0 !== cover.q0) sightStart(cover.q0, t0); else sight.t0 = t0;
+      }
+      if (cover) $('#mode-sight').textContent = `Cover ${Math.round(S.score.bpm * cover.pace / 100)}`;
     } else if (S.mode === 'mirror') {
-      S.mode = 'idle'; showModeRow(false);
+      S.mode = 'idle'; showModeRow(false); sightRestore(); paintSight();
       if (!message.result) toast('Play mode ended on the Mac.');
       if (message.result && S.song) { try { S.runs = await get(`/api/progress?song=${S.song.slug}`); } catch { /* keep the old log */ } showResult(message.result, true); paintTrouble(); }
     }

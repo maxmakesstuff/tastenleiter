@@ -167,6 +167,13 @@ from the player's side. What matters when changing it:
   they need `npm i playwright` in a scratch folder and a running app. Tune it with recordings, not by
   feel: `uv run python tests/make_take.py` renders a learner's take (slower, wrong notes, stalls),
   `node tests/js/suite.mjs` and `node tests/js/listen.mjs` report how well it was followed.
+- **Sight reading** (`sight` in `app.js`) is a cover that takes the notes away at a set tempo once
+  the first note was played. `coverPieces` gives every top-level piece of the SVG the time of the
+  note column it stands at (long pieces like beams go with the last note they reach; staff lines
+  and everything left of a line's first note stay). Safari does not blur parts of an SVG with CSS
+  `filter: blur()`, so `loadLevel` puts blur filters into every page and `.webkit` uses those.
+  Other screens run the cover on their own clock, set from the Mac's state messages.
+  `tests/browser/sight.mjs` runs both sides.
 - **Second screens.** The Mac listens; an iPad shows. Everything one screen reports goes through
   `POST /api/session` and reaches the others over `GET /api/events` (server-sent events). Only
   requests from the Mac itself may add songs, start the Claude Code check or switch sharing; the

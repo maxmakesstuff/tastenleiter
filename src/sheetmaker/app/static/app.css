@@ -263,7 +263,32 @@ dialog::backdrop { background: rgba(20, 39, 36, 0.55); }
   .needle { width: 6rem; }
   .tempo-feel { min-width: 0; }
 }
+/* sight reading: the cover that takes the notes away */
+.sight-open[aria-pressed="true"] { background: var(--felt); color: var(--paper); border-color: var(--felt); }
+.mode-sight { background: var(--brass); }
+.dial { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 1rem; align-items: baseline; margin: 0.9rem 0; }
+.dial label { font-weight: 600; }
+.dial output { font-size: var(--step--1); color: var(--ink-soft); text-align: right; }
+.dial input { grid-column: 1 / -1; width: 100%; accent-color: var(--felt); }
+.dial:has(input:disabled) { opacity: 0.45; }
+.page svg .vanish { animation: vanish 0.85s linear var(--wait, 0s) forwards; pointer-events: none; }
+@keyframes vanish {
+  0% { filter: blur(0); opacity: 1; translate: 0 0; }
+  45% { filter: blur(0.3px); opacity: 0.8; translate: 0 0; }
+  100% { filter: blur(0.9px); opacity: 0; translate: var(--dx, 0) var(--dy, 0); }
+}
+/* the same in Safari, in steps, with the filters loadLevel puts into every page */
+.webkit .page svg .vanish { animation-name: vanish-webkit; }
+@keyframes vanish-webkit {
+  0% { opacity: 1; translate: 0 0; }
+  12% { filter: url(#soft1); opacity: 0.95; }
+  35% { filter: url(#soft2); opacity: 0.8; translate: 0 0; }
+  65% { filter: url(#soft3); opacity: 0.45; }
+  100% { filter: url(#soft3); opacity: 0; translate: var(--dx, 0) var(--dy, 0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .page svg .vanish { animation-duration: 0.01s; }
   * { transition: none !important; animation: none !important; }
   .sheet { scroll-behavior: auto; }
 }

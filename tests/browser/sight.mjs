@@ -1,0 +1,30 @@
+// Sight reading: the iPad (WebKit) switches the cover on and starts; the Mac (Chromium, demo player) plays.
+// node sight.mjs http://<lan address>:8765
+import { chromium, webkit, devices } from 'playwright';
+const LAN = process.argv[2];
+const mac = await (await chromium.launch()).newPage();
+await mac.goto('http://localhost:8765/?demo#/');
+const safari = await webkit.launch();
+const ipad = await (await safari.newContext({ ...devices['iPad (gen 7) landscape'] })).newPage();
+const errors = [];
+ipad.on('pageerror', (e) => errors.push(e.message));
+await ipad.goto(`${LAN}/#/song/ode-to-joy/6`);
+await ipad.waitForSelector('.page [data-n]');
+await ipad.click('#sight-open');
+await ipad.check('#sight-on');
+await ipad.evaluate(() => { const l = document.querySelector('#sight-lead'); l.value = 1; l.dispatchEvent(new Event('input')); });
+await ipad.click('#sight-dialog button');
+const label = await ipad.textContent('#sight-open');
+await ipad.click('#mode-start');
+await ipad.waitForTimeout(5000);
+const mid = await ipad.evaluate(() => ({ vanish: document.querySelectorAll('.vanish').length, chip: document.querySelector('#mode-sight').textContent, hidden: document.querySelector('#mode-sight').hidden, mode: !document.querySelector('#mode-row').hidden }));
+const macMid = await mac.evaluate(() => ({ vanish: document.querySelectorAll('.vanish').length, chip: document.querySelector('#mode-sight').textContent }));
+await ipad.evaluate(() => { for (const a of document.getAnimations()) if (a.animationName === 'vanish') { a.pause(); a.currentTime = 450; } });
+await ipad.click('#mode-restart');
+await ipad.waitForTimeout(700);
+const afterRestart = await ipad.evaluate(() => document.querySelectorAll('.vanish').length);
+await ipad.click('#mode-stop');
+await ipad.waitForTimeout(1200);
+const end = await ipad.evaluate(() => ({ vanish: document.querySelectorAll('.vanish').length, result: document.querySelector('#result-dialog').open, text: document.querySelector('#result-body').textContent.slice(0, 400) }));
+console.log(JSON.stringify({ label, mid, macMid, afterRestart, end, errors }, null, 1));
+process.exit(0);

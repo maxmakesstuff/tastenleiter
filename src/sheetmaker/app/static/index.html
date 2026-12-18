@@ -111,6 +111,10 @@
             <button id="loop-clear" class="quiet small" hidden>Clear</button>
           </div>
         </div>
+        <div class="field">
+          <span class="field-name">Sight reading</span>
+          <button id="sight-open" class="quiet sight-open" aria-haspopup="dialog">Off</button>
+        </div>
         <div class="deck-space"></div>
         <button id="history-open" class="quiet">Practice log</button>
         <button id="mode-start" class="solid">Start play mode</button>
@@ -120,6 +124,7 @@
       <div class="deck-row" id="mode-row" hidden>
         <div class="ear" id="ear"><span class="ear-dot"></span><span id="ear-text">Listening</span></div>
         <span id="mode-hands" class="mode-hands" hidden></span>
+        <span id="mode-sight" class="mode-hands mode-sight" hidden></span>
         <div class="tempo">
           <div class="tempo-now"><strong id="bpm">–</strong><span>your tempo</span></div>
           <div class="needle" id="needle" aria-hidden="true"><span class="needle-mid"></span><span class="needle-hand" id="needle-hand"></span></div>
@@ -156,6 +161,22 @@
   </div>
   <label class="check record"><input type="checkbox" id="record"> <span>Record the microphone during this run. The recording stays on this Mac (<code>work/recordings</code>) and helps to improve the listening.</span></label>
   <form method="dialog"><button class="quiet">Cancel</button></form>
+</dialog>
+
+<dialog id="sight-dialog" class="sheet-dialog">
+  <h3>Sight reading</h3>
+  <p>Like a sheet of paper that a teacher moves across the music at a steady tempo. After your first note in play mode, the notes blur and crumble away in time, whether you keep up or not. Your eyes learn to stay ahead of your hands.</p>
+  <label class="switch"><input type="checkbox" id="sight-on"> <span>Cover the notes in play mode</span></label>
+  <div class="dial">
+    <label for="sight-pace">Tempo of the cover</label><output id="sight-pace-say" for="sight-pace"></output>
+    <input type="range" id="sight-pace" min="40" max="130" step="5">
+  </div>
+  <div class="dial">
+    <label for="sight-lead">A note disappears</label><output id="sight-lead-say" for="sight-lead"></output>
+    <input type="range" id="sight-lead" min="-1" max="4" step="0.25">
+  </div>
+  <p class="hint">Further ahead is harder: you have to read and remember more before you play it. Start on the beat, then move the cover ahead a little at a time.</p>
+  <form method="dialog"><button class="quiet">Close</button></form>
 </dialog>
 
 <dialog id="result-dialog" class="sheet-dialog">

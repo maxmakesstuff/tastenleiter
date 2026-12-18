@@ -64,6 +64,22 @@ While you play:
 
 With "Repeat bars" set, play mode loops those bars.
 
+## Sight reading: the cover
+
+A teacher sometimes slides a sheet of paper across the music at a steady speed, so you have to
+read ahead of what you play. **Sight reading** in the bar at the bottom does the same:
+
+- Switch on **Cover the notes in play mode**, then start play mode as usual.
+- With your first note the cover starts and from then on keeps its own time, whether you keep up
+  or not. Notes, stems, bar lines and fingerings blur and crumble away; staff lines and clefs stay.
+- **Tempo of the cover**: 40 to 130 % of the written tempo.
+- **A note disappears**: exactly when it is due, up to four beats before (harder: you must have
+  read it already), or up to one beat after (gentler). It moves in quarter beats.
+- "From the top" brings every note back and waits for your first note again. On a tablet the
+  cover runs too; set it there and the Mac takes the setting over when you start.
+
+The run is listed in the practice log like any other; the result says how the cover was set.
+
 ## Practice log
 
 Every finished run is kept: notes right, tempo, how even your pulse was. Bars that went wrong

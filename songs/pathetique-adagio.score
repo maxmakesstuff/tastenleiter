@@ -1,0 +1,300 @@
+title: Adagio cantabile (Sonata "Pathétique")
+composer: Ludwig van Beethoven (1799)
+key: Ab
+time: 2/4
+tempo: 36
+mood: Adagio cantabile
+---
+# Public domain. Piano Sonata No. 8 in C minor, Op. 13, second movement, the complete piece.
+# Transcribed from the Mutopia Project edition (typeset by Chris Sawer, revised by Javier Ruiz-Alma,
+# after Peters 1910; placed in the public domain, Mutopia-2011/10/25-295).
+# a line 'chords |' opens a bar; r: and l: are the hands, r2: and l2: second voices.
+# r: is the tune, r2: the sixteenths (later triplets) the same hand plays under it.
+# The edition's 'rf' is written as sf, its 'cresc.' and 'decresc.' as hairpins to the end of the bar.
+# No repeats in this movement; fingerings of the edition are left out.
+
+Ab Eb7/Db |  # 1
+r: !bass ( C4:q Bb3:q
+r2: !p Ab3:s Eb3:s Ab3:s Eb3:s G3:s Eb3:s G3:s Eb3:s
+l: !bass ( Ab2:q Db3:q
+Ab/C Eb7/G |  # 2
+r: Eb4:q. Db4:e )
+r2: Ab3:s Eb3:s Ab3:s Eb3:s Bb3:s Eb3:s Bb3:s Eb3:s
+l: C3:q G2:q )
+Ab Eb/G Fm Bb7/F |  # 3
+r: ( C4:e Eb4:e Ab4:e Bb4:e )
+r2: Ab3:s Eb3:s Bb3:s Eb3:s C4:s Ab3:s D4:s Ab3:s
+l: ( Ab2:e G2:e F2:e F3:e )
+Eb |  # 4
+r: ( Eb4:q. E4:e
+r2: G3:s Bb3:s G3:s Bb3:s G3:s Bb3:s G3:s Bb3:s
+l: ( Eb3:q Eb2:q
+Bbm/Db |  # 5
+r: F4:q ) ( Bb3:e. C4:t Db4:t )
+r2: G3:s Bb3:s G3:s Bb3:s G3:s Eb3:s G3:s Eb3:s
+l: Db2:q Db3:q )
+Ab/C F7 |  # 6
+r: ( Eb4:q A3:q
+r2: Ab3:s Eb3:s Ab3:s Eb3:s Eb3:s C3:s Eb3:s C3:s
+l: ( C3:q F2:q
+Bbm Eb7 |  # 7
+r: Db4:q ) ( C4:s' Bb3:s' Ab3:s' G3:s' )
+r2: F3:s Db3:s F3:s Db3:s Db3:s Db3:s Db3:s Db3:s
+l: Bb1:q Eb2:q )
+Eb7/Ab Ab |  # 8
+r: ( <G3 Bb3>:q Ab3:e ) !treble S:e
+r2: ( Db3:s Eb3:s Db3:s Eb3:s ) 3{ C3:s' Eb3:s' Ab3:s' } 3{ C4:s' Eb4:s' Ab4:s' }
+l: Ab1:e Ab2:e Ab1:e R:e
+Ab Eb7/Db |  # 9
+r: ( C5:q Bb4:q
+r2: C4:s Eb4:s C4:s Eb4:s Bb3:s Eb4:s Bb3:s Eb4:s
+l: Ab3:s Eb3:s Ab3:s Eb3:s G3:s Eb3:s G3:s Eb3:s
+l2: ( Ab2:q Db3:q
+Ab/C Eb7/G |  # 10
+r: Eb5:q. Db5:e )
+r2: Eb4:s Ab4:s Eb4:s Ab4:s Eb4:s Bb4:s Eb4:s Bb4:s
+l: Ab3:s Eb3:s Ab3:s Eb3:s G3:s Eb3:s G3:s Eb3:s
+l2: C3:q G2:q )
+Ab Eb/G Fm Bb7/F |  # 11
+r: ( C5:e Eb5:e Ab5:e Bb5:e )
+r2: Eb4:s Ab4:s Eb4:s Bb4:s Ab4:s C5:s Ab4:s D5:s
+l: Ab3:s Eb3:s G3:s Eb3:s F3:s Ab2:s F3:s Ab2:s
+l2: ( Ab2:e G2:e F2:e ) F2:e
+Eb |  # 12
+r: ( Eb5:q. E5:e
+r2: G4:s Bb4:s G4:s Bb4:s G4:s Bb4:s G4:s Bb4:s
+l: ( Eb2:s G2:s Bb2:s Eb3:s G3:s Bb3:s G3:s Bb3:s )
+Bbm/Db |  # 13
+r: F5:q ) ( Bb4:e. C5:t Db5:t )
+r2: G4:s Bb4:s G4:s Bb4:s G4:s Eb4:s G4:s Eb4:s
+l: ( Db2:s G2:s Bb2:s Db3:s G3:s Bb3:s G3:s Db3:s )
+Ab/C F7 |  # 14
+r: ( Eb5:q A4:q
+r2: Ab4:s Eb4:s Ab4:s Eb4:s Eb4:s C4:s Eb4:s C4:s
+l: C3:s Eb3:s C3:s Eb3:s C3:s F3:s C3:s F3:s
+l2: C3:q ( F2:q
+Bbm Eb7 |  # 15
+r: Db5:q ) ( C5:s' Bb4:s' Ab4:s' G4:s' )
+r2: F4:s Db4:s F4:s Db4:s Db4:s Db4:s Db4:s Db4:s
+l: Db3:s F3:s Db3:s F3:s Bb2:s Eb3:s Bb2:s Eb3:s
+l2: Bb2:q Eb2:q )
+Eb7/Ab Ab |  # 16
+r: ( Bb4:q Ab4:e ) R:s. C4:t
+r2: Db4:s Eb4:s Db4:s Eb4:s C4:e S:e
+l: R:s Eb3:s G3:s Eb3:s Ab3:e R:e
+l2: Ab2:q. R:e
+Fm |  # 17
+r: C5:q~ ( C5:s Ab5:s G5:s F5:s )
+l: R:s C4:s C4:s C4:s C4:s C4:s C4:s C4:s
+C/E Fm |  # 18
+r: C6:q~ ( C6:s Ab5:s G5:s F5:s )
+l: <E3 G3 C4>:s <E3 G3 C4>:s <E3 G3 C4>:s <E3 G3 C4>:s <F3 Ab3 C4>:s <F3 Ab3 C4>:s <F3 Ab3 C4>:s <F3 Ab3 C4>:s
+C7/G Fm/Ab |  # 19
+r: C5:q~ ( C5:s Ab5:s G5:s F5:s )
+l: <G3 Bb3 E4>:s <G3 Bb3 E4>:s <G3 Bb3 E4>:s <G3 Bb3 E4>:s <Ab3 C4 F4>:s <Ab3 C4 F4>:s <Ab3 C4 F4>:s <Ab3 C4 F4>:s
+Bbm7 Bdim |  # 20
+r: ( Eb5:e D5:e~ ) !turn ( D5:e F5:s. Eb5:t )
+l: !treble <Bb3 F4 Ab4>:s <Bb3 F4 Ab4>:s <Bb3 F4 Ab4>:s <Bb3 F4 Ab4>:s <B3 F4 Ab4>:s <B3 F4 Ab4>:s <B3 D4 Ab4>:s <B3 D4 Ab4>:s
+Cm Fm/Ab |  # 21
+r: Eb5:q !turn ( F4:e. Ab4:t C5:t )
+l: <C4 Eb4 G4>:s <C4 Eb4 G4>:s <C4 Eb4 G4>:s <C4 Eb4 G4>:s <Ab3 Eb4>:s <Ab3 Eb4>:s <Ab3 Eb4>:s <Ab3 Eb4>:s
+Eb/Bb Bb7 |  # 22
+r: ( g{ B4:s C5:s D5:s } C5:t Bb4:t ( G5:s~ G5:s F5:t Eb5:t D5:t C5:t Bb4:t A4:t C5:t Bb4:t Ab4:t F4:t )
+l: R:s <Bb3 Eb4 G4>:s <Bb3 Eb4 G4>:s <Bb3 Eb4 G4>:s R:s !bass <Bb2 D3 Ab3>:s <Bb2 D3 Ab3>:s <Bb2 D3 Ab3>:s
+Eb |  # 23
+r: Eb4:e R:s !bass ( Bb3:s G3:s Bb3:s G3:s Eb3:s )
+l: <Eb3 G3>:e R:e R:q
+Bb7 |  # 24
+r: <F3 Ab3>:e <F3 Ab3>:e <F3 Ab3>:e <D3 F3 Ab3>:e
+r2: !< ( Eb3:s D3:s ) ( D3:s C3:s ) ( C3:s B2:s ) ( B2:s !! Bb2:s )
+l: Bb1:h
+Eb |  # 25
+r: <Bb2 Eb3 G3>:e R:e R:e ( Bb3:s. Eb4:t )
+l: Eb2:e R:s ( Bb2:s G2:s Bb2:s G2:s Eb2:s )
+Bb7 |  # 26
+r: ( Eb4:s D4:s ) ( D4:s C4:s ) ( C4:s Cb4:s ) ( Cb4:s Bb3:s )
+r2: !< <F3 Ab3>:q !! <F3 Ab3>:q
+l: Bb1:q Bb2:q
+Eb |  # 27
+r: <G3 Bb3>:h~
+r2: !p ( F3:s !< Fb3:s ) ( Fb3:s Eb3:s ) ( Eb3:s D3:s ) ( D3:s !! Eb3:s )
+l: Eb2:h~
+Eb7 |  # 28
+r: <G3 Bb3>:h
+r2: ( Eb3:s !> Fb3:s ) ( Fb3:s Eb3:s ) !pp ( Eb3:s D3:s ) ( D3:s !! Db3:s )
+l: Eb2:h
+Ab Eb7/Db |  # 29
+r: ( <Ab3 C4>:q Bb3:q
+r2: !p ( C3:s Eb3:s Ab3:s Eb3:s ) ( G3:s Eb3:s G3:s Eb3:s )
+l: ( <Ab1 Ab2>:q Db3:q
+Ab/C Eb7/G |  # 30
+r: Eb4:q. Db4:e )
+r2: Ab3:s Eb3:s Ab3:s Eb3:s Bb3:s Eb3:s Bb3:s Eb3:s
+l: C3:q G2:q )
+Ab Eb/G Fm Bb7/F |  # 31
+r: ( C4:e Eb4:e Ab4:e Bb4:e )
+r2: Ab3:s Eb3:s Bb3:s Eb3:s C4:s Ab3:s D4:s Ab3:s
+l: ( Ab2:e G2:e F2:e F3:e )
+Eb |  # 32
+r: ( Eb4:q. E4:e
+r2: G3:s Bb3:s G3:s Bb3:s G3:s Bb3:s G3:s Bb3:s
+l: ( Eb3:q Eb2:q
+Bbm/Db |  # 33
+r: F4:q ) ( Bb3:e. C4:t Db4:t )
+r2: G3:s Bb3:s G3:s Bb3:s G3:s Eb3:s G3:s Eb3:s
+l: Db2:q Db3:q )
+Ab/C F7 |  # 34
+r: ( Eb4:q A3:q
+r2: Ab3:s Eb3:s Ab3:s Eb3:s Eb3:s C3:s Eb3:s C3:s
+l: ( C3:q F2:q
+Bbm Eb7 |  # 35
+r: Db4:q ) ( C4:s' Bb3:s' Ab3:s' G3:s' )
+r2: F3:s Db3:s F3:s Db3:s Db3:s Db3:s Db3:s Db3:s
+l: Bb1:q Eb2:q )
+Eb7/Ab Ab |  # 36
+r: ( <G3 Bb3>:q Ab3:e ) !treble Eb4:e
+r2: Db3:s Eb3:s Db3:s Eb3:s C3:e R:e
+l: Ab1:e Ab2:e Ab1:e R:e
+Abm |  # 37
+r: ( Ab4:e Cb5:e Bb4:e Ab4:e )
+r2: 3{ !pp <Cb4 Eb4>:s <Cb4 Eb4>:s <Cb4 Eb4>:s } 3{ <Cb4 Eb4>:s <Cb4 Eb4>:s <Cb4 Eb4>:s } 3{ <Cb4 Eb4>:s <Cb4 Eb4>:s <Cb4 Eb4>:s } 3{ <Cb4 Eb4>:s <Cb4 Eb4>:s <Cb4 Eb4>:s }
+l: <Ab2 Ab3>:q R:q
+Eb7/Bb |  # 38
+r: ( G4:e Db5:e ) R:q
+r2: 3{ <Db4 Eb4>:s <Db4 Eb4>:s <Db4 Eb4>:s } 3{ <Db4 Eb4>:s <Db4 Eb4>:s <Db4 Eb4>:s } 3{ <Db4 Eb4>:s <Db4 Eb4>:s <Db4 Eb4>:s } 3{ <Db4 Eb4>:s <Db4 Eb4>:s <Db4 Eb4>:s }
+l: Bb3:e~ 3{ Bb3:s ( Bb3:s A3:s } 3{ Bb3:s' ) ( Bb3:s' Ab3:s' ) } 3{ ( G3:s' F3:s' Eb3:s' ) }
+Abm |  # 39
+r: ( Ab4:e Cb5:e Bb4:e Ab4:e )
+r2: 3{ <Cb4 Eb4>:s <Cb4 Eb4>:s <Cb4 Eb4>:s } 3{ <Cb4 Eb4>:s <Cb4 Eb4>:s <Cb4 Eb4>:s } 3{ <Cb4 Eb4>:s <Cb4 Eb4>:s <Cb4 Eb4>:s } 3{ <Cb4 Eb4>:s <Cb4 Eb4>:s <Cb4 Eb4>:s }
+l: Ab3:e R:e R:q
+Eb |  # 40
+r: ( Ab4:e G4:e ) R:q
+r2: 3{ <Bb3 Eb4>:s <Bb3 Eb4>:s <Bb3 Eb4>:s } 3{ <Bb3 Eb4>:s <Bb3 Eb4>:s <Bb3 Eb4>:s } 3{ <G3 Bb3 Eb4>:s <G3 Bb3 Eb4>:s <G3 Bb3 Eb4>:s } 3{ <G3 Bb3 Eb4>:s <G3 Bb3 Eb4>:s <G3 Bb3 Eb4>:s }
+l: Eb3:e~ 3{ Eb3:s ( Eb3:s D3:s } 3{ Eb3:s' ) ( Fb3:s' Eb3:s' ) } 3{ ( Db3:s' Cb3:s' Bb2:s' ) }
+Abm |  # 41
+r: ( Ab4:e Cb5:e Bb4:e Ab4:e )
+r2: 3{ <Cb4 Eb4>:s <Cb4 Eb4>:s <Cb4 Eb4>:s } 3{ !< <Cb4 Eb4>:s <Cb4 Eb4>:s <Cb4 Eb4>:s } 3{ <Cb4 Eb4>:s <Cb4 Eb4>:s <Cb4 Eb4>:s } 3{ <Cb4 Eb4>:s <Cb4 Eb4>:s !! <Cb4 Eb4>:s }
+l: Ab2:e R:e R:q
+B7/A E/G# |  # 42
+r: !sf <F#4 F#5~>:e 3{ F#5:s D#5:s' B4:s' } !sf <B4 B5~>:e 3{ B5:s G#5:s' E5:s' }
+l: 3{ <A2 B2 D#3 F#3>:s <A2 B2 D#3 F#3>:s <A2 B2 D#3 F#3>:s } 3{ <A2 B2 D#3 F#3>:s <A2 B2 D#3 F#3>:s <A2 B2 D#3 F#3>:s } 3{ <G#2 B2 E3 G#3>:s <G#2 B2 E3 G#3>:s <G#2 B2 E3 G#3>:s } 3{ <G#2 B2 E3 G#3>:s <G#2 B2 E3 G#3>:s <G#2 B2 E3 G#3>:s }
+F#7/C# . E/B B7 |  # 43
+r: !sf <E5 E6~>:e 3{ E6:s C#6:s' A#5:s' } <B4 B5>:e' !bass <F#3 A3 B3 D#4>:e'
+l: 3{ <C#3 E3 F#3 A#3>:s <C#3 E3 F#3 A#3>:s <C#3 E3 F#3 A#3>:s } 3{ <C#3 E3 F#3 A#3>:s <C#3 E3 F#3 A#3>:s <C#3 E3 F#3 A#3>:s } 3{ <B2 E3 G#3 B3>:s <B2 E3 G#3 B3>:s <B2 E3 G#3 B3>:s } 3{ <B1 B2>:s <B1 B2>:s <B1 B2>:s }
+E |  # 44
+r: 3{ !fp <G#3 B3 E4>:s <G#3 B3>:s <G#3 B3>:s } 3{ <G#3 B3>:s <G#3 B3>:s <G#3 B3>:s } 3{ !> <G#3 B3>:s <G#3 B3>:s <G#3 B3>:s } 3{ <G#3 B3>:s <G#3 B3>:s !! <G#3 B3>:s }
+l: <E2 E3>:e R:e R:q
+E |  # 45
+r: ( E4:e G#4:e F#4:e E4:e )
+r2: 3{ !pp <G#3 B3>:s <G#3 B3>:s <G#3 B3>:s } 3{ <G#3 B3>:s <G#3 B3>:s <G#3 B3>:s } 3{ <G#3 B3>:s <G#3 B3>:s <G#3 B3>:s } 3{ <G#3 B3>:s <G#3 B3>:s <G#3 B3>:s }
+l: <E2 E3>:q R:q
+B7/F# |  # 46
+r: ( D#4:e A4:e ) R:q
+r2: 3{ <A3 B3>:s <A3 B3>:s <A3 B3>:s } 3{ <A3 B3>:s <A3 B3>:s <A3 B3>:s } 3{ <A3 B3>:s <A3 B3>:s <A3 B3>:s } 3{ <A3 B3>:s <A3 B3>:s <A3 B3>:s }
+l: F#3:e~ 3{ F#3:s ( F#3:s E#3:s } 3{ F#3:s' ) ( F#3:s' E3:s' ) } 3{ ( D#3:s' C#3:s' B2:s' ) }
+E |  # 47
+r: ( E4:e G#4:e E4:e D#4:e )
+r2: 3{ <G#3 B3>:s <G#3 B3>:s <G#3 B3>:s } 3{ <G#3 B3>:s <G#3 B3>:s <G#3 B3>:s } 3{ <G#3 B3>:s <G#3 B3>:s <G#3 B3>:s } 3{ <G#3 B3>:s <G#3 B3>:s <G#3 B3>:s }
+l: E3:e R:e R:q
+Ddim/F |  # 48
+r: D4:q. D4:e
+r2: 3{ <D3 Ab3 Cb4>:s <D3 Ab3 Cb4>:s <D3 Ab3 Cb4>:s } 3{ <D3 Ab3 Cb4>:s <D3 Ab3 Cb4>:s <D3 Ab3 Cb4>:s } 3{ <D3 Ab3 Cb4>:s <D3 Ab3 Cb4>:s <D3 Ab3 Cb4>:s } 3{ <D3 Ab3 Cb4>:s <D3 Ab3 Cb4>:s <D3 Ab3 Cb4>:s }
+l: 3{ R:s F1:s' Ab1:s' } 3{ Cb2:s' D2:s' F2:s' } Ab2:e R:e
+Ddim/F |  # 49
+r: D4:q. D4:e
+r2: 3{ <D3 Ab3 Cb4>:s <D3 Ab3 Cb4>:s <D3 Ab3 Cb4>:s } 3{ <D3 Ab3 Cb4>:s <D3 Ab3 Cb4>:s <D3 Ab3 Cb4>:s } 3{ <D3 Ab3 Cb4>:s <D3 Ab3 Cb4>:s <D3 Ab3 Cb4>:s } 3{ <D3 Ab3 Cb4>:s <D3 Ab3 Cb4>:s <D3 Ab3 Cb4>:s }
+l: 3{ R:s F1:s' Ab1:s' } 3{ Cb2:s' D2:s' F2:s' } Ab2:e R:e
+Bbdim/Fb Eb7 |  # 50
+r: Db4:q. Db4:e
+r2: 3{ !< <Db3 Ab3 Bb3>:s <Db3 Ab3 Bb3>:s <Db3 Ab3 Bb3>:s } 3{ <Db3 Ab3 Bb3>:s <Db3 Ab3 Bb3>:s <Db3 Ab3 Bb3>:s } 3{ <Db3 G3 Bb3>:s <Db3 G3 Bb3>:s <Db3 G3 Bb3>:s } 3{ <Db3 Eb3 G3 Bb3>:s <Db3 Eb3 G3 Bb3>:s !! <Db3 Eb3 G3 Bb3>:s }
+l: 3{ R:s Fb2:s' Ab2:s' } Bb2:e' 3{ R:s Eb2:s' G2:s' } Bb2:e'
+Ab Eb7/Db |  # 51
+r: ( C4:q Bb3:q
+r2: 3{ !p ( C3:s Eb3:s' ) Eb3:s' } 3{ ( Ab3:s Eb3:s' ) Eb3:s' } 3{ ( G3:s Eb3:s' ) Eb3:s' } 3{ ( G3:s Eb3:s' ) Eb3:s' }
+l: ( <Ab1 Ab2>:q Db3:q
+Ab/C Eb7/G |  # 52
+r: Eb4:q. Db4:e )
+r2: 3{ ( Ab3:s Eb3:s' ) Eb3:s' } 3{ ( Ab3:s Eb3:s' ) Eb3:s' } 3{ ( Bb3:s Eb3:s' ) Eb3:s' } 3{ ( Bb3:s Eb3:s' ) Eb3:s' }
+l: C3:q G2:q )
+Ab Eb/G Fm Bb7/F |  # 53
+r: ( C4:e Eb4:e Ab4:e Bb4:e )
+r2: 3{ ( Ab3:s Eb3:s' ) Eb3:s' } 3{ ( Bb3:s Eb3:s' ) Eb3:s' } 3{ ( C4:s Ab3:s' ) Ab3:s' } 3{ ( D4:s Ab3:s' ) Ab3:s' }
+l: ( Ab2:e G2:e F2:e F3:e )
+Eb |  # 54
+r: ( Eb4:q. E4:e
+r2: 3{ ( G3:s Bb3:s' ) Bb3:s' } 3{ ( G3:s Bb3:s' ) Bb3:s' } 3{ ( G3:s Bb3:s' ) Bb3:s' } 3{ ( G3:s Bb3:s' ) Bb3:s' }
+l: ( Eb3:q Eb2:q
+Bbm/Db |  # 55
+r: F4:q ) ( Bb3:e. C4:t Db4:t )
+r2: 3{ ( G3:s Bb3:s ) Bb3:s } 3{ ( G3:s Bb3:s ) Bb3:s } 3{ ( G3:s Eb3:s ) Eb3:s } 3{ ( G3:s Eb3:s ) Eb3:s }
+l: Db2:q Db3:q )
+Ab/C F7 |  # 56
+r: ( Eb4:q A3:q
+r2: 3{ ( Ab3:s Eb3:s ) Eb3:s } 3{ ( Ab3:s Eb3:s ) Eb3:s } 3{ ( Eb3:s C3:s ) C3:s } 3{ ( Eb3:s C3:s ) C3:s }
+l: ( C3:q F2:q
+Bbm Eb7 |  # 57
+r: Db4:q ) 3{ ( Db4:s C4:s ) Bb3:s' } 3{ ( Bb3:s Ab3:s ) G3:s' }
+r2: 3{ ( F3:s Db3:s ) Db3:s } 3{ ( F3:s Db3:s ) Db3:s } 3{ ( G3:s Db3:s ) Db3:s } 3{ ( Db3:s Db3:s ) Db3:s }
+l: Bb1:q Eb2:q )
+Eb7/Ab Ab |  # 58
+r: ( <G3 Bb3>:q Ab3:e ) !treble S:e
+r2: 3{ ( Db3:s Eb3:s ) Eb3:s } 3{ ( Db3:s Eb3:s ) Eb3:s } 3{ C3:s' Eb3:s' Ab3:s' } 3{ C4:s' Eb4:s' Ab4:s' }
+l: Ab1:e Ab2:e Ab1:e R:e
+Ab Eb7/Db |  # 59
+r: ( C5:q Bb4:q
+r2: 3{ ( C4:s Eb4:s ) Eb4:s } 3{ ( C4:s Eb4:s ) Eb4:s } 3{ ( Bb3:s Eb4:s ) Eb4:s } 3{ ( Bb3:s Eb4:s ) Eb4:s }
+l: 3{ ( Ab3:s Eb3:s ) Eb3:s } 3{ ( Ab3:s Eb3:s ) Eb3:s } 3{ ( G3:s Eb3:s ) Eb3:s } 3{ ( G3:s Eb3:s ) Eb3:s }
+l2: ( Ab2:q Db3:q
+Ab/C Eb7/G |  # 60
+r: Eb5:q. Db5:e )
+r2: 3{ ( Eb4:s Ab4:s ) Ab4:s } 3{ ( Eb4:s Ab4:s ) Ab4:s } 3{ ( Eb4:s Bb4:s ) Bb4:s } 3{ ( Eb4:s Bb4:s ) Bb4:s }
+l: 3{ ( Ab3:s Eb3:s ) Eb3:s } 3{ ( Ab3:s Eb3:s ) Eb3:s } 3{ ( G3:s Eb3:s ) Eb3:s } 3{ ( G3:s Eb3:s ) Eb3:s }
+l2: C3:q G2:q )
+Ab Eb/G Fm Bb7/F |  # 61
+r: ( C5:e Eb5:e Ab5:e Bb5:e )
+r2: 3{ ( Eb4:s Ab4:s ) Ab4:s } 3{ ( Eb4:s Bb4:s ) Bb4:s } 3{ ( Ab4:s C5:s ) C5:s } 3{ ( Ab4:s D5:s ) D5:s }
+l: 3{ ( Ab3:s Eb3:s ) Eb3:s } 3{ ( G3:s Eb3:s ) Eb3:s } 3{ ( F3:s Ab2:s ) Ab2:s } 3{ ( F3:s Ab2:s ) Ab2:s }
+l2: ( Ab2:e G2:e F2:e ) F2:e
+Eb |  # 62
+r: ( Eb5:q. E5:e
+r2: 3{ ( G4:s Bb4:s ) Bb4:s } 3{ ( G4:s Bb4:s ) Bb4:s } 3{ ( G4:s Bb4:s ) Bb4:s } 3{ ( G4:s Bb4:s ) Bb4:s }
+l: 3{ Eb2:s' G2:s' Bb2:s' } 3{ Eb3:s' G3:s' Bb3:s' } Eb4:q
+Bbm/Db |  # 63
+r: F5:q ) ( Bb4:e. C5:t Db5:t )
+r2: 3{ ( G4:s Bb4:s ) Bb4:s } 3{ ( G4:s Bb4:s ) Bb4:s } 3{ ( G4:s Eb4:s ) Eb4:s } 3{ ( G4:s Eb4:s ) Eb4:s }
+l: 3{ Db2:s' G2:s' Bb2:s' } 3{ Db3:s' G3:s' Bb3:s' } Db4:q
+Ab/C F7 |  # 64
+r: ( Eb5:q A4:q
+r2: 3{ ( Ab4:s Eb4:s ) Eb4:s } 3{ ( Ab4:s Eb4:s ) Eb4:s } 3{ ( Eb4:s C4:s ) C4:s } 3{ ( Eb4:s C4:s ) C4:s }
+l: ( C4:q F3:q
+Bbm Eb7 |  # 65
+r: Db5:q ) 3{ ( Db5:s C5:s ) Bb4:s' } 3{ ( Bb4:s Ab4:s ) G4:s' }
+r2: 3{ ( F4:s Db4:s ) Db4:s } 3{ ( F4:s Db4:s ) Db4:s } 3{ ( G4:s Db4:s ) Db4:s } 3{ ( Db4:s Db4:s ) Db4:s }
+l: Bb2:q ) 3{ ( Bb2:s Eb3:s ) Eb3:s } 3{ ( Eb2:s Eb3:s ) Eb3:s }
+l2: S:q Eb2:e Eb2:e
+Ab |  # 66
+r: <C4 Ab4>:e R:e R:e ( Eb5:s. E5:t )
+l: 3{ Ab2:s !pp ( Eb3:s' Eb3:s' ) } 3{ ( Eb3:s' Eb3:s' Eb3:s' ) } 3{ Eb3:s Eb3:s Eb3:s } 3{ Eb3:s Eb3:s Eb3:s }
+Eb7 |  # 67
+r: !< F5:e~ 3{ ( F5:s Eb5:s ) ( Db5:s' } 3{ !! C5:s' !> Bb4:s' Ab4:s' ) } ( G4:t Db5:t Bb4:t !! G4:t )
+l: 3{ <Eb2 Db3 Eb3>:s <Eb2 Db3 Eb3>:s <Eb2 Db3 Eb3>:s } 3{ <Eb2 Db3 Eb3>:s <Eb2 Db3 Eb3>:s <Eb2 Db3 Eb3>:s } 3{ <Eb2 Db3 Eb3>:s <Eb2 Db3 Eb3>:s <Eb2 Db3 Eb3>:s } 3{ <Eb2 Db3 Eb3>:s <Eb2 Db3 Eb3>:s <Eb2 Db3 Eb3>:s }
+Ab |  # 68
+r: !turn ( Ab4:s. C5:t Eb4:e ) R:e ( <Eb5 Eb6>:s. <E5 E6>:t )
+l: 3{ <Ab2 C3 Eb3>:s ( Eb3:s' Eb3:s' ) } 3{ ( Eb3:s' Eb3:s' Eb3:s' ) } 3{ Eb3:s Eb3:s Eb3:s } 3{ Eb3:s Eb3:s Eb3:s }
+Eb7 |  # 69
+r: <F5 F6>:e~ 3{ ( <F5 F6>:s <Eb5 Eb6>:s ) ( <Db5 Db6>:s' } 3{ <C5 C6>:s' <Bb4 Bb5>:s' <Ab4 Ab5>:s' ) } 3{ ( <G4 G5>:s <Db5 Db6>:s <G4 G5>:s ) }
+l: 3{ !< <Eb2 Db3 Eb3>:s <Eb2 Db3 Eb3>:s <Eb2 Db3 Eb3>:s } 3{ <Eb2 Db3 Eb3>:s <Eb2 Db3 Eb3>:s !! <Eb2 Db3 Eb3>:s } 3{ !> <Eb2 Db3 Eb3>:s <Eb2 Db3 Eb3>:s <Eb2 Db3 Eb3>:s } 3{ <Eb2 Db3 Eb3>:s <Eb2 Db3 Eb3>:s !! <Eb2 Db3 Eb3>:s }
+Ab Eb7 |  # 70
+r: <Ab4 Ab5>:e R:e 3{ !sf ( g{ Eb5:e } Db5:s C5:s Db5:s ) } 3{ ( F5:s Eb5:s ) Db5:s' }
+l: <Ab2 C3 Eb3>:e R:e !treble ( <Eb4 G4>:q
+Ab Eb7 |  # 71
+r: C5:e R:e 3{ !sf ( g{ C5:e } Bb4:s A4:s Bb4:s ) } 3{ ( Db5:s C5:s ) Bb4:s' }
+r2: S:q G4:q
+l: <Ab3 Ab4>:e ) R:e !bass ( <Eb3 Db4>:q
+Ab Eb7 |  # 72
+r: Ab4:e R:e 3{ !bass !sf ( g{ C4:e } Bb3:s A3:s Bb3:s ) } 3{ ( Db4:s C4:s ) Bb3:s' }
+r2: S:q G3:q
+l: <Ab3 C4>:e ) R:e ( <Eb2 Db3>:q
+Ab |  # 73
+r: !pp Ab3:s R:s <C3 Eb3 Ab3>:s R:s <Ab2 C3 Ab3>:q^
+l: <Ab2 C3>:s ) R:s Ab1:s R:s Ab1:q^

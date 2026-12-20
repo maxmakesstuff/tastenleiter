@@ -146,8 +146,9 @@ def read_file(path: Path, time: tuple[int, int] | None, fifths: int | None):
         width = 0.0
         for pi, part in enumerate(parts):
             ms = part.findall("measure")
-            if index >= len(ms):
+            if index >= len(ms):  # the reader gave this part fewer bars than the others
                 per_part.append([])
+                overflow.append(F(0))
                 continue
             measure = ms[index]
             implicit = implicit or measure.get("implicit") == "yes"

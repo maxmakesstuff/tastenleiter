@@ -1,0 +1,417 @@
+title: Rondo alla Turca
+composer: Wolfgang Amadeus Mozart (1783)
+key: Am
+time: 2/4
+tempo: 120
+mood: Allegretto
+---
+# Public domain. Third movement (Alla Turca) of the Piano Sonata in A, K. 331, the complete piece
+# with its coda, in the original key and time. Transcribed from the Mutopia Project edition
+# (Mutopia-2015/08/13-108, typeset by Rune Zedeler and Chris Sawer, public domain).
+# Written out once through: no repeat is played twice. Every section ends on a quarter note and the
+# next one starts with a quarter-note pickup, so each closing bar holds the end of its section and
+# the pickup of the next. Of the two endings of the last refrain (bar 96) the second is taken; the
+# first is only the closing quarter note A before the repeat.
+# The dynamics are the edition's; its "cresc." is written as a hairpin, its fz as sf.
+# The arpeggios of the A major sections are small notes in the edition: grace groups here.
+# a line 'chords |' opens a bar; r: and l: are the hands, r2: a second voice of the right hand
+
+- |  # pickup
+r: ( !p B4:s A4:s G#4:s A4:s
+l: R:q
+Am |  # 1
+r: C5:e' ) R:e ( D5:s C5:s B4:s C5:s
+l: ( A3:e <C4 E4>:e' ) <C4 E4>:e' <C4 E4>:e'
+Am |  # 2
+r: E5:e' ) R:e ( F5:s E5:s D#5:s E5:s
+l: ( A3:e <C4 E4>:e' ) <C4 E4>:e' <C4 E4>:e'
+Am |  # 3
+r: B5:s A5:s G#5:s A5:s B5:s A5:s G#5:s A5:s
+l: A3:e' <C4 E4>:e' A3:e' <C4 E4>:e'
+Am |  # 4
+r: !accent C6:q ) A5:e' C6:e'
+l: ( A3:e <C4 E4>:e' ) <C4 E4>:e' <C4 E4>:e'
+Em |  # 5
+r: g{ G5:t A5:t } !accent B5:e' <F#5 A5>:e' <E5 G5>:e' <F#5 A5>:e'
+l: !accent E3:e' <B3 E4>:e' <B3 E4>:e' <B3 E4>:e'
+Em |  # 6
+r: g{ G5:t A5:t } !accent B5:e' <F#5 A5>:e' <E5 G5>:e' <F#5 A5>:e'
+l: !accent E3:e' <B3 E4>:e' <B3 E4>:e' <B3 E4>:e'
+Em . Em/B B |  # 7
+r: g{ G5:t A5:t } !accent B5:e' <F#5 A5>:e' <E5 G5>:e' <D#5 F#5>:e'
+l: !accent E3:e' <B3 E4>:e' B2:e' B3:e'
+Em |  # 8
+r: !ten E5:q !mp <C5 E5>:e' <D5 F5>:e'
+l: !ten E3:q R:q
+C |  # 9
+r: <E5 G5>:e' <E5 G5>:e' ( A5:s G5:s F5:s E5:s )
+l: C3:e' C4:e' E3:e' E4:e'
+G |  # 10
+r: !accent D5:q <C5 E5>:e' <D5 F5>:e'
+r2: ( B4:e G4:e ) S:q
+l: G3:q R:q
+C |  # 11
+r: <E5 G5>:e' <E5 G5>:e' ( A5:s G5:s F5:s E5:s )
+l: C3:e' C4:e' E3:e' E4:e'
+G |  # 12
+r: !accent !ten <B4 D5>:q <A4 C5>:e' <B4 D5>:e'
+l: G3:q R:q
+Am |  # 13
+r: <C5 E5>:e' <C5 E5>:e' ( F5:s E5:s D5:s C5:s )
+l: A2:e' A3:e' C3:e' C4:e'
+E |  # 14
+r: !accent B4:q <A4 C5>:e' <B4 D5>:e'
+r2: ( G#4:e E4:e ) S:q
+l: E3:q R:q
+Am |  # 15
+r: <C5 E5>:e' <C5 E5>:e' ( F5:s E5:s D5:s C5:s )
+l: A2:e' A3:e' C3:e' C4:e'
+E |  # 16
+r: !accent !ten <G#4 B4>:q ( !p B4:s A4:s G#4:s A4:s
+l: E3:q R:q
+Am |  # 17
+r: C5:e' ) R:e ( D5:s C5:s B4:s C5:s
+l: ( A3:e <C4 E4>:e' ) <C4 E4>:e' <C4 E4>:e'
+Am |  # 18
+r: E5:e' ) R:e ( F5:s E5:s D#5:s E5:s
+l: ( A3:e <C4 E4>:e' ) <C4 E4>:e' <C4 E4>:e'
+Am |  # 19
+r: !< B5:s A5:s G#5:s A5:s B5:s A5:s G#5:s A5:s
+l: A3:e' <C4 E4>:e' A3:e' <C4 E4>:e'
+F7 |  # 20
+r: !sf C6:q ) A5:e' B5:e'
+l: ( F3:e !p <A3 D#4>:e' ) <A3 D#4>:e' <A3 D#4>:e'
+Am/E . Bdim/D . |  # 21
+r: !accent C6:e' B5:e' A5:e' G#5:e'
+l: E3:e' <A3 E4>:e' D3:e' <F3 B3>:e'
+Am/C . Bdim/D . |  # 22
+r: A5:e' E5:e' F5:e' D5:e'
+l: C3:e' <E3 A3>:e' D3:e' <F3 B3>:e'
+Am/E E |  # 23
+r: !ten C5:q ( !trill B4:e. A4:t B4:t
+l: <E3 A3>:e' <E3 A3>:e' <E3 G#3>:e' <E3 G#3>:e'
+Am |  # 24
+r: !ten A4:q ) !f <A4 A5>:e' <B4 B5>:e'
+l: !ten <A2 A3>:q R:q
+@key A
+A |  # 25
+r: !accent !ten <C#5 C#6>:q <A4 A5>:e' <B4 B5>:e'
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+A |  # 26
+r: !accent <C#5 C#6>:e' <B4 B5>:e' <A4 A5>:e' <G#4 G#5>:e'
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+D D#dim |  # 27
+r: <F#4 F#5>:e' <G#4 G#5>:e' <A4 A5>:e' <B4 B5>:e'
+l: g{ D2:t F#2:t A2:t } !accent D3:e' D3:e' g{ D#2:t F#2:t A2:t } !accent D#3:e' D#3:e'
+E |  # 28
+r: ( <G#4 G#5>:e <E4 E5>:e' ) <A4 A5>:e' <B4 B5>:e'
+l: g{ E2:t G#2:t B2:t } !accent E3:e' E3:e' E3:e' E3:e'
+A |  # 29
+r: !accent !ten <C#5 C#6>:q <A4 A5>:e' <B4 B5>:e'
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+A |  # 30
+r: !accent <C#5 C#6>:e' <B4 B5>:e' <A4 A5>:e' <G#4 G#5>:e'
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+D E |  # 31
+r: <F#4 F#5>:e' <B4 B5>:e' <G#4 G#5>:e' <E4 E5>:e'
+l: g{ D2:t F#2:t A2:t } !accent D3:e' D3:e' g{ E2:t G#2:t B2:t } !accent E3:e' E3:e'
+A |  # 32
+r: !ten <A4 A5>:q ( !p C#6:s D6:s C#6:s B5:s
+l: !ten A2:q R:q
+F#m |  # 33
+r: A5:s B5:s A5:s G#5:s F#5:s A5:s G#5:s F#5:s
+l: ( F#3:e <A3 C#4>:e' ) <A3 C#4>:e' <A3 C#4>:e'
+C#7/G# |  # 34
+r: E#5:s F#5:s G#5:s E#5:s C#5:s D#5:s E#5:s C#5:s
+l: ( G#3:e <B3 C#4>:e' ) <B3 C#4>:e' <B3 C#4>:e'
+F#m |  # 35
+r: !< F#5:s E#5:s F#5:s G#5:s A5:s G#5:s A5:s B5:s
+l: ( F#3:e <A3 C#4>:e' ) <A3 C#4>:e' <A3 C#4>:e'
+C#/E# |  # 36
+r: !> C#6:s B#5:s C#6:s B#5:s C#6:s D6:s C#6:s B5:s )
+l: ( E#3:e <G#3 C#4>:e' ) <G#3 C#4>:e' <G#3 C#4>:e'
+F#m |  # 37
+r: ( !! A5:s B5:s A5:s G#5:s F#5:s A5:s G#5:s F#5:s
+l: ( F#3:e <A3 C#4>:e' ) <A3 C#4>:e' <A3 C#4>:e'
+C#m/G# |  # 38
+r: E5:s F#5:s G#5:s E5:s C#5:s D#5:s E5:s C#5:s
+l: ( G#3:e <C#4 E4>:e' ) <C#4 E4>:e' <C#4 E4>:e'
+G#7 |  # 39
+r: D#5:s E5:s F#5:s D#5:s B#4:s C#5:s D#5:s B#4:s
+l: ( G#3:e <D#4 F#4>:e' ) <D#4 F#4>:e' <D#4 F#4>:e'
+C#m |  # 40
+r: !ten C#5:q ) ( !f E5:s D5:s C#5:s B4:s
+l: !ten <C#4 E4>:q R:q
+A |  # 41
+r: A4:s B4:s C#5:s D5:s E5:s F#5:s G#5:s A5:s )
+l: ( A3:e <C#4 E4>:e' ) <C#4 E4>:e' <C#4 E4>:e'
+E7/B . E7/G# . |  # 42
+r: ( !accent A5:s G#5:s F#5:s E5:s ) ( E5:s D5:s C#5:s B4:s
+l: B3:e' <D4 E4>:e' G#3:e' <D4 E4>:e'
+A |  # 43
+r: A4:s B4:s C#5:s D5:s E5:s F#5:s G#5:s A5:s )
+l: ( A3:e <C#4 E4>:e' ) <C#4 E4>:e' <C#4 E4>:e'
+E7 |  # 44
+r: ( !accent A#5:e B5:e' ) ( E5:s D5:s C#5:s B4:s
+l: ( E3:e <G#3 D4>:e' ) <G#3 D4>:e' <G#3 D4>:e'
+A |  # 45
+r: A4:s B4:s C#5:s D5:s E5:s F#5:s G#5:s A5:s )
+l: ( A3:e <C#4 E4>:e' ) <C#4 E4>:e' <C#4 E4>:e'
+E7/B . E7/G# . |  # 46
+r: ( !accent A5:s G#5:s F#5:s E5:s ) ( E5:s D5:s C#5:s B4:s
+l: B3:e' <D4 E4>:e' G#3:e' <D4 E4>:e'
+A F#m D E |  # 47
+r: C#5:s E5:s A4:s C#5:s B4:s D5:s G#4:s B4:s
+l: A3:e' F#3:e' D3:e' E3:e'
+A |  # 48
+r: !ten A4:q ) ( !p C#6:s D6:s C#6:s B5:s
+l: A2:e' A3:e' R:q
+F#m |  # 49
+r: A5:s B5:s A5:s G#5:s F#5:s A5:s G#5:s F#5:s
+l: ( F#3:e <A3 C#4>:e' ) <A3 C#4>:e' <A3 C#4>:e'
+C#7/G# |  # 50
+r: E#5:s F#5:s G#5:s E#5:s C#5:s D#5:s E#5:s C#5:s )
+l: ( G#3:e <B3 C#4>:e' ) <B3 C#4>:e' <B3 C#4>:e'
+F#m |  # 51
+r: ( !< F#5:s E#5:s F#5:s G#5:s A5:s G#5:s A5:s B5:s
+l: ( F#3:e <A3 C#4>:e' ) <A3 C#4>:e' <A3 C#4>:e'
+C# . . F#7 |  # 52
+r: !! C#6:s B#5:s C#6:s B#5:s !< C#6:s B#5:s C#6:s A#5:s
+l: ( C#3:e <G#3 C#4>:e' ) <G3 C#4>:e' <F#3 C#4>:e'
+Bm |  # 53
+r: ( !> D6:s ) C#6:s D6:s C#6:s D6:s C#6:s D6:s C#6:s
+l: ( B2:e <F#3 B3>:e' ) <F#3 B3>:e' <F#3 B3>:e'
+E7/B |  # 54
+r: D6:s C#6:s B5:s A5:s G#5:s A5:s B5:s G#5:s
+l: ( B2:e <G#3 B3>:e' ) <G#3 B3>:e' <G#3 B3>:e'
+F#m/C# . C#7 . |  # 55
+r: !p A5:s B5:s C#6:s F#5:s E#5:s F#5:s G#5:s E#5:s
+l: C#3:e' <F#3 A3>:e' C#3:e' <G#3 B3>:e'
+F#m |  # 56
+r: !ten F#5:q ) !f <A4 A5>:e' <B4 B5>:e'
+l: !ten <F#3 A3>:q R:q
+A |  # 57
+r: !accent !ten <C#5 C#6>:q <A4 A5>:e' <B4 B5>:e'
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+A |  # 58
+r: !accent <C#5 C#6>:e' <B4 B5>:e' <A4 A5>:e' <G#4 G#5>:e'
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+D D#dim |  # 59
+r: <F#4 F#5>:e' <G#4 G#5>:e' <A4 A5>:e' <B4 B5>:e'
+l: g{ D2:t F#2:t A2:t } !accent D3:e' D3:e' g{ D#2:t F#2:t A2:t } !accent D#3:e' D#3:e'
+E |  # 60
+r: ( <G#4 G#5>:e <E4 E5>:e' ) <A4 A5>:e' <B4 B5>:e'
+l: g{ E2:t G#2:t B2:t } !accent E3:e' E3:e' E3:e' E3:e'
+A |  # 61
+r: !accent !ten <C#5 C#6>:q <A4 A5>:e' <B4 B5>:e'
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+A |  # 62
+r: !accent <C#5 C#6>:e' <B4 B5>:e' <A4 A5>:e' <G#4 G#5>:e'
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+D E |  # 63
+r: <F#4 F#5>:e' <B4 B5>:e' <G#4 G#5>:e' <E4 E5>:e'
+l: g{ D2:t F#2:t A2:t } !accent D3:e' D3:e' g{ E2:t G#2:t B2:t } !accent E3:e' E3:e'
+A |  # 64
+r: !ten <A4 A5>:q ( !p B4:s A4:s G#4:s A4:s
+l: !ten A2:q R:q
+@key Am
+Am |  # 65
+r: C5:e' ) R:e ( D5:s C5:s B4:s C5:s
+l: ( A3:e <C4 E4>:e' ) <C4 E4>:e' <C4 E4>:e'
+Am |  # 66
+r: E5:e' ) R:e ( F5:s E5:s D#5:s E5:s
+l: ( A3:e <C4 E4>:e' ) <C4 E4>:e' <C4 E4>:e'
+Am |  # 67
+r: B5:s A5:s G#5:s A5:s B5:s A5:s G#5:s A5:s
+l: A3:e' <C4 E4>:e' A3:e' <C4 E4>:e'
+Am |  # 68
+r: !accent C6:q ) A5:e' C6:e'
+l: ( A3:e <C4 E4>:e' ) <C4 E4>:e' <C4 E4>:e'
+Em |  # 69
+r: g{ G5:t A5:t } !accent B5:e' <F#5 A5>:e' <E5 G5>:e' <F#5 A5>:e'
+l: !accent E3:e' <B3 E4>:e' <B3 E4>:e' <B3 E4>:e'
+Em |  # 70
+r: g{ G5:t A5:t } !accent B5:e' <F#5 A5>:e' <E5 G5>:e' <F#5 A5>:e'
+l: !accent E3:e' <B3 E4>:e' <B3 E4>:e' <B3 E4>:e'
+Em . Em/B B |  # 71
+r: g{ G5:t A5:t } !accent B5:e' <F#5 A5>:e' <E5 G5>:e' <D#5 F#5>:e'
+l: !accent E3:e' <B3 E4>:e' B2:e' B3:e'
+Em |  # 72
+r: !ten E5:q !mp <C5 E5>:e' <D5 F5>:e'
+l: !ten E3:q R:q
+C |  # 73
+r: <E5 G5>:e' <E5 G5>:e' ( A5:s G5:s F5:s E5:s )
+l: C3:e' C4:e' E3:e' E4:e'
+G |  # 74
+r: !accent D5:q <C5 E5>:e' <D5 F5>:e'
+r2: ( B4:e G4:e ) S:q
+l: G3:q R:q
+C |  # 75
+r: <E5 G5>:e' <E5 G5>:e' ( A5:s G5:s F5:s E5:s )
+l: C3:e' C4:e' E3:e' E4:e'
+G |  # 76
+r: !accent !ten <B4 D5>:q <A4 C5>:e' <B4 D5>:e'
+l: G3:q R:q
+Am |  # 77
+r: <C5 E5>:e' <C5 E5>:e' ( F5:s E5:s D5:s C5:s )
+l: A2:e' A3:e' C3:e' C4:e'
+E |  # 78
+r: !accent B4:q <A4 C5>:e' <B4 D5>:e'
+r2: ( G#4:e E4:e ) S:q
+l: E3:q R:q
+Am |  # 79
+r: <C5 E5>:e' <C5 E5>:e' ( F5:s E5:s D5:s C5:s )
+l: A2:e' A3:e' C3:e' C4:e'
+E |  # 80
+r: !accent !ten <G#4 B4>:q ( !p B4:s A4:s G#4:s A4:s
+l: E3:q R:q
+Am |  # 81
+r: C5:e' ) R:e ( D5:s C5:s B4:s C5:s
+l: ( A3:e <C4 E4>:e' ) <C4 E4>:e' <C4 E4>:e'
+Am |  # 82
+r: E5:e' ) R:e ( F5:s E5:s D#5:s E5:s
+l: ( A3:e <C4 E4>:e' ) <C4 E4>:e' <C4 E4>:e'
+Am |  # 83
+r: !< B5:s A5:s G#5:s A5:s B5:s A5:s G#5:s A5:s
+l: A3:e' <C4 E4>:e' A3:e' <C4 E4>:e'
+F7 |  # 84
+r: !sf C6:q ) A5:e' B5:e'
+l: ( F3:e !p <A3 D#4>:e' ) <A3 D#4>:e' <A3 D#4>:e'
+Am/E . Bdim/D . |  # 85
+r: !accent C6:e' B5:e' A5:e' G#5:e'
+l: E3:e' <A3 E4>:e' D3:e' <F3 B3>:e'
+Am/C . Bdim/D . |  # 86
+r: A5:e' E5:e' F5:e' D5:e'
+l: C3:e' <E3 A3>:e' D3:e' <F3 B3>:e'
+Am/E E |  # 87
+r: !ten C5:q ( !trill B4:e. A4:t B4:t
+l: <E3 A3>:e' <E3 A3>:e' <E3 G#3>:e' <E3 G#3>:e'
+Am |  # 88
+r: !ten A4:q ) ( !f A4:s A5:s B4:s B5:s
+l: !ten <A2 A3>:q R:q
+@key A
+A |  # 89
+r: !accent C#5:s C#6:s ) R:e ( A4:s A5:s B4:s B5:s
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+A |  # 90
+r: C#5:s C#6:s B4:s B5:s A4:s A5:s G#4:s G#5:s )
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+D D#dim |  # 91
+r: ( F#4:s F#5:s G#4:s G#5:s A4:s A5:s B4:s B5:s
+l: g{ D2:t F#2:t A2:t } !accent D3:e' D3:e' g{ D#2:t F#2:t A2:t } !accent D#3:e' D#3:e'
+E |  # 92
+r: G#4:s G#5:s E4:s E5:s ) ( A4:s A5:s B4:s B5:s
+l: g{ E2:t G#2:t B2:t } !accent E3:e' E3:e' E3:e' E3:e'
+A |  # 93
+r: !accent C#5:s C#6:s ) R:e ( A4:s A5:s B4:s B5:s
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+A |  # 94
+r: C#5:s C#6:s B4:s B5:s A4:s A5:s G#4:s G#5:s )
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+D E |  # 95
+r: ( F#4:s F#5:s B4:s B5:s G#4:s G#5:s E4:s E5:s
+l: g{ D2:t F#2:t A2:t } !accent D3:e' D3:e' g{ E2:t G#2:t B2:t } !accent E3:e' E3:e'
+A |  # second ending
+r: !ten <A4 A5>:q ) C#6:e. C#6:s
+r2: S:q C#5:q
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+A |  # 97
+r: !accent !f C#6:h
+r2: !arp <C#5 E5 A5>:q S:q
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+A |  # 98
+r: !accent C#6:h
+r2: !arp <C#5 E5 A5>:q S:q
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+A |  # 99
+r: ( D6:s C#6:s' ) B5:s' C#6:s' ( D6:s C#6:s' ) B5:s' C#6:s
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+D |  # 100
+r: !accent <F#5 A5 D6>:h
+l: g{ D2:t F#2:t A2:t } !accent D3:e' D3:e' D3:e' D3:e'
+A |  # 101
+r: g{ D6:e } <E5 A5 C#6>:e' g{ D6:e } <E5 A5 C#6>:e' g{ D6:e } <E5 A5 C#6>:e' g{ D6:e } <E5 A5 C#6>:e'
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+E |  # 102
+r: ( B5:q. E6:e' )
+r2: <E5 G#5>:h
+l: g{ E2:t G#2:t B2:t } !accent E3:e' E3:e' E3:e' E3:e'
+A |  # 103
+r: !accent !f C#6:h
+r2: !arp <C#5 E5 A5>:q S:q
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+A |  # 104
+r: !accent C#6:h
+r2: !arp <C#5 E5 A5>:q S:q
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+A |  # 105
+r: ( D6:s C#6:s' ) B5:s' C#6:s' ( D6:s C#6:s' ) B5:s' C#6:s
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+D |  # 106
+r: !accent <F#5 A5 D6>:h
+l: g{ D2:t F#2:t A2:t } !accent D3:e' D3:e' D3:e' D3:e'
+A |  # 107
+r: g{ D6:e } <E5 A5 C#6>:h'
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+E |  # 108
+r: g{ C#6:e } <E5 G#5 B5>:e' g{ C#6:e } <E5 G#5 B5>:e' g{ C#6:e } <E5 G#5 B5>:e' g{ C#6:e } <E5 G#5 B5>:e'
+l: g{ E2:t G#2:t B2:t } !accent E3:e' E3:e' E3:e' E3:e'
+A |  # 109
+r: !ten !p A5:q g{ E5:t A5:t } C#6:e.' C#6:s
+l: ( A3:s E4:s C#4:s E4:s A3:s E4:s C#4:s E4:s )
+A |  # 110
+r: g{ E5:t A5:t } !accent C#6:h
+l: A3:s E4:s C#4:s E4:s A3:s E4:s C#4:s E4:s
+A |  # 111
+r: g{ E5:t A5:t } !accent C#6:h
+l: A3:s E4:s C#4:s E4:s A3:s E4:s C#4:s E4:s
+A |  # 112
+r: ( D6:s C#6:s' ) B5:s' C#6:s' ( D6:s C#6:s' ) B5:s' C#6:s
+l: A3:s E4:s C#4:s E4:s A3:s E4:s C#4:s E4:s
+D/A |  # 113
+r: !accent D6:h
+l: A3:s F#4:s D4:s F#4:s A3:s F#4:s D4:s F#4:s
+A |  # 114
+r: g{ D6:e } C#6:e' g{ D6:e } C#6:e' g{ D6:e } C#6:e' g{ D6:e } C#6:e'
+l: A3:s E4:s C#4:s E4:s A3:s E4:s C#4:s E4:s
+E |  # 115
+r: ( B5:q. E6:e' )
+l: E3:s E4:s G#3:s E4:s E3:s E4:s G#3:s E4:s
+A |  # 116
+r: !accent !f C#6:h
+r2: !arp <C#5 E5 A5>:q S:q
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+A |  # 117
+r: !accent C#6:h
+r2: !arp <C#5 E5 A5>:q S:q
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+A |  # 118
+r: ( D6:s C#6:s' ) B5:s' C#6:s' ( D6:s C#6:s' ) B5:s' C#6:s
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+D |  # 119
+r: !accent <F#5 A5 D6>:h
+l: g{ D2:t F#2:t A2:t } !accent D3:e' D3:e' D3:e' D3:e'
+A |  # 120
+r: g{ D6:e } <E5 A5 C#6>:h'
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+E |  # 121
+r: g{ C#6:e } <E5 G#5 B5>:e' g{ C#6:e } <E5 G#5 B5>:e' g{ C#6:e } <E5 G#5 B5>:e' g{ C#6:e } <E5 G#5 B5>:e'
+l: g{ E2:t G#2:t B2:t } !accent E3:e' E3:e' E3:e' E3:e'
+A |  # 122
+r: !ten <A4 C#5 E5 A5>:q. <C#5 C#6>:e'
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+A |  # 123
+r: !ten <A4 A5>:q. <E5 E6>:e'
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+A |  # 124
+r: !ten <A4 A5>:q. <C#5 C#6>:e'
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' A3:e' A3:e'
+A |  # 125
+r: !f <A4 A5>:e' <C#5 C#6>:e' <A4 A5>:e' <E5 E6>:e'
+l: g{ A2:t C#3:t E3:t } !accent A3:e' A3:e' g{ A2:t C#3:t E3:t } !accent A3:e' A3:e'
+A |  # 126
+r: <A4 A5>:q' ( !ff <A4 C#5 E5 A5>:q'
+l: A2:q' ( <A2 C#3 E3 A3>:q'
+A |  # 127
+r: <A4 C#5 E5 A5>:q' ) R:q
+l: <A2 C#3 E3 A3>:q' ) R:q

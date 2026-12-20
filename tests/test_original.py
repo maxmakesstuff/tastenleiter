@@ -147,3 +147,23 @@ def test_a_notation_file_becomes_a_score(tmp_path):
     assert len(warnings) == 2 and "bar 1" in warnings[0]
     (tmp_path / "piece.score").write_text(text)
     assert len(fullscore.load(tmp_path / "piece.score").bars) == 2
+
+
+def test_ottava_pedal_and_touch_marks_reach_the_page(tmp_path):
+    song = load(tmp_path, """C |
+r: !8va C7:q !ped D7:q !loco !accent E5:q !ped-up !arp <C5 E5 G5>:q
+l: !8vb C1:h !loco !ten !fz C3:h
+""")
+    assert [e[2][0].midi for e in fullscore.played(song, "r")][:2] == [96, 98]   # written at sounding pitch
+    text = engrave.to_lilypond_full(song, subtitle="", tagline=[], size=20)
+    for mark in ("\\ottava #1 c''''4", "\\ottava #0 e''4->", "\\sustainOn", "\\sustainOff", "\\arpeggio", "\\ottava #-1 c,,2", "c2--\\fz"):
+        assert mark in text, mark
+    with pytest.raises(ValueError, match="unknown mark"):
+        load(tmp_path, "C |\nr: !loud C5:w\nl: C3:w\n")
+
+
+def test_compound_time_prints_the_dotted_quarter_count(tmp_path):
+    path = tmp_path / "c.score"
+    path.write_text("title: T\nkey: C\ntime: 6/8\ntempo: 90\n---\nC |\nr: C5:h.\nl: C3:h.\n")
+    text = engrave.to_lilypond_full(fullscore.load(path), subtitle="", tagline=[], size=20)
+    assert "4. = 60" in text    # the tempo is quarter notes a minute; a dotted quarter is three halves of one

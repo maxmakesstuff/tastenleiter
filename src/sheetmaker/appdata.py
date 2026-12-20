@@ -17,28 +17,28 @@ def folder(work: Path, slug: str, level: int, version: str = "simple") -> Path:
     return work / "app" / slug / f"level-{level:02d}"
 
 
-def export_original(work: Path, slug: str, level: int, song, bpm: float, page: dict, pages: set) -> Path:
+def export_original(work: Path, slug: str, level: int, song, bpm: float, page: dict, pages: set, texts: dict | None = None) -> Path:
     """The complete transcription for the app: the follower gets, per hand, the notes that start
     together; the recordings keep every note's own length."""
     from . import fullscore
     steps = {hand: fullscore.steps(song, hand) for hand in ("r", "l")}
     text = engrave.to_lilypond_full(song, **page, pages=pages, tags={h: steps[h][1] for h in steps})
     sound = (fullscore.played(song, "r"), fullscore.played(song, "l"))
-    from . import explain
-    about = explain.about_original(song, steps["r"][0], steps["l"][0])
-    return _write(work, slug, level, "simple", song, steps["r"][0], steps["l"][0], bpm, text, sound, about)
+    from . import explain, words
+    about = {lang: explain.about_original(song, steps["r"][0], steps["l"][0], lang) for lang in words.LANGS}
+    return _write(work, slug, level, "simple", song, steps["r"][0], steps["l"][0], bpm, text, sound, about, texts)
 
 
 def export(work: Path, slug: str, level: int, song, rh, lh, bpm: float, page: dict, pages: set,
-           version: str = "simple", about: list | None = None) -> Path:
+           version: str = "simple", about: dict | None = None, texts: dict | None = None) -> Path:
     rh, lh = sorted(rh, key=lambda e: e[0]), sorted(lh, key=lambda e: e[0])
     # the same page as the PDF (page breaks pinned), every note head tagged r<event>-<k> / l<event>-<k>
     text = engrave.to_lilypond(song, rh, lh, **page, fingered=True, pages=pages, ids=True)
-    return _write(work, slug, level, version, song, rh, lh, bpm, text, (rh, lh), about)
+    return _write(work, slug, level, version, song, rh, lh, bpm, text, (rh, lh), about, texts)
 
 
 def _write(work: Path, slug: str, level: int, version: str, song, rh, lh, bpm: float, text: str, sound: tuple,
-           about: list | None = None) -> Path:
+           about: dict | None = None, texts: dict | None = None) -> Path:
     out = folder(work, slug, level, version)
     if out.exists():
         shutil.rmtree(out)
@@ -68,7 +68,8 @@ def _write(work: Path, slug: str, level: int, version: str, song, rh, lh, bpm: f
                   "beat": float(b.beat), "s": round(clock(b.start), 4)} for b in song.bars],
         "seconds": round(clock(song.end), 4),
         "events": events,
-        "about": about or [],
+        "about": about or {},   # per language: the explanation of this level as headed paragraphs
+        "print": texts or {},   # per language: the words printed on the page, so the app can show them in the other one
     }
     (out / "score.json").write_text(json.dumps(score, separators=(",", ":")), encoding="utf-8")
 

@@ -14,6 +14,7 @@ from sheetmaker.app import server
 @pytest.fixture
 def app(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "PROGRESS", tmp_path / "progress.json")
+    monkeypatch.setattr(server, "language", lambda: "en")
     running = server.Server(("127.0.0.1", 0), server.Handler)
     threading.Thread(target=running.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{running.server_address[1]}", running

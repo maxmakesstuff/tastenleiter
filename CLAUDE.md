@@ -37,6 +37,7 @@ Run everything with `uv run`. LilyPond (`brew install lilypond`) and poppler mus
 ```
 uv run sheet list                      # songs and their current level
 uv run sheet ladder                    # all 19 levels, one change per step
+uv run sheet words [song]              # rewrite explanations and page words of built levels (both languages), no engraving
 uv run sheet build [song]              # engrave at the current level -> 2_Output
 uv run sheet build song --level 7      # a specific level
 uv run sheet build song --all          # the whole ladder: every version the song has, and the original
@@ -210,7 +211,7 @@ composer's accompaniment, and the top of the ladder was not the piece. So a song
   here; ornaments, grace notes and second voices come only with the original.
 - **The original** (level 20, `cli.ORIGINAL`): the `.score` engraved as it stands
   (`engrave.to_lilypond_full`), every voice, tuplets, grace notes, ornaments. It belongs to both
-  ladders. Not carried yet: repeats (write the piece out once through), pedal marks, 8va signs.
+  ladders. Not carried yet: repeats (write the piece out the way it is played, once through).
 
 Which versions a song has follows from its files. The player picks the one to see in the app (a
 switch on the song and in the song list); the choice is kept per song in `profile.yaml`
@@ -252,6 +253,9 @@ l: D4:q D3:e C4:e B3:e A3:e
 - Marks before a note: `!p !mf !f !< !> !!` (dynamics, hairpins and their end), `!mordent !prall
   !trill !turn`, `!bass !treble` (clef change), `(` opens a slur; after a note `)` closes it,
   `'` is staccato, `^` a fermata (`C5:q'`, `G4:h^`).
+- Also before a note: `!sf !fz !sfp !rfz`, `!accent`, `!ten`, `!arp` (rolled chord), `!ped` / `!ped-up`,
+  and `!8va` / `!8vb` ... `!loco`: an ottava sign from that note to the note marked `!loco`. Notes
+  are always written at sounding pitch; the sign only changes the print.
 - `@key` and `@time` between bars as in `.song`.
 - The chord line is the analysis the levels and the explanations are built on: use slash chords
   where the bass is not the root (`G/B`), so the bass notes of the low levels are the real ones.
@@ -316,8 +320,23 @@ stray melody notes by octaves into B3-A5 (a bar that is mostly out of range move
 (F flat in G major becomes E); chromatic neighbours like D sharp in C major keep their name.
 
 Not supported yet: triplets (the importer snaps them to sixteenths), two-voice melodies,
-repeats/voltas, 8va signs, grace notes, dynamics and slurs. Add them when a song needs
-them.
+repeats/voltas, grace notes, dynamics and slurs (the original, level 20, has all but repeats). Add
+them when a song needs them.
+
+## Two languages
+
+German is the default, English the other one; `profile.yaml` `language` holds the choice for the
+app, the printed pages and the server's messages (`POST /api/language`, a switch on the start
+page; every screen reloads). English is written where it is used; the German lives in two lists:
+`src/sheetmaker/words.py` (ladder steps, explanations, page words, server messages, and German
+names for notes, chords and keys: H, B, Fis, Es, `fis-Moll`) and `app/static/i18n.js` (everything
+the page says: `t('English sentence {value}', {value})` in `app.js`, and the text and labels of
+`index.html`, which `translatePage` swaps at the start). Tests fail when a sentence has no German
+(`tests/js/i18n.test.mjs`, `tests/test_words.py`). `score.json` carries the explanation (`about`)
+and the words printed on the page (`print`) in both languages; the page itself is engraved in the
+language of the build, and `printedWords` in `app.js` swaps those lines in the SVG. After changing
+wording run `uv run sheet words`. A tempo is always quarter notes a minute; in compound time the
+page prints the dotted-quarter count. Do not name a local variable `t` in `app.js`.
 
 ## Rules
 

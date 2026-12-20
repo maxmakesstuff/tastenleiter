@@ -24,7 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from .. import appdata, cli, ladder, skeleton
+from .. import appdata, cli, ladder, skeleton, words
 
 STATIC = Path(__file__).parent / "static"
 SOURCES = cli.ROOT / "1_Sources" / "ComplexSheetMusic"
@@ -109,6 +109,18 @@ class Job:
 JOBS: dict[str, Job] = {}
 
 
+def language() -> str:
+    """The language of the app and of the printed pages: one setting for all screens, kept in profile.yaml."""
+    chosen = cli.load_profile().get("language")
+    return chosen if chosen in words.LANGS else words.DEFAULT
+
+
+def T(text: str, **values) -> str:
+    """A sentence of the server in the chosen language."""
+    text = words.tr(text, language())
+    return text.format(**values) if values else text
+
+
 def start(job: Job, work) -> Job:
     JOBS[job.id] = job
 
@@ -118,7 +130,7 @@ def start(job: Job, work) -> Job:
             if job.status == "running":
                 job.status = "done"
         except Exception as error:  # the job log is the place the user sees it
-            job.say(f"Stopped: {error}")
+            job.say(T("Stopped: {error}", error=T(str(error))))
             job.status = "failed"
         # kept on disk as well: a log that scrolled away in the browser can still be read
         folder = cli.WORK / "jobs"
@@ -149,7 +161,8 @@ def build_levels(job: Job, slug: str, levels: list[int]) -> None:
         done = subprocess.run(sheet("build", slug, "--level", str(level)), cwd=cli.ROOT, capture_output=True, text=True)
         with LOCK:
             job.done += 1
-            job.say(f"Level {level} ready" if done.returncode == 0 else f"Level {level} failed: {(done.stderr or done.stdout)[-300:]}")
+            job.say(T("Level {level} ready", level=level) if done.returncode == 0
+                    else T("Level {level} failed: {why}", level=level, why=(done.stderr or done.stdout)[-300:]))
         if done.returncode != 0:
             job.result["failed"] = job.result.get("failed", []) + [level]
 
@@ -166,8 +179,8 @@ def ingest(job: Job, pdf: Path, first: int, last: int, title: str, composer: str
     if versions not in ("simple", "arranged", "both"):
         raise ValueError("Unknown choice of versions.")
     if slug in cli.slugs():
-        raise ValueError(f"There is already a song called '{title}'. Give this one another title or remove its files in songs/.")
-    job.say(f"Reading pages {first} to {last} of {pdf.name}. This takes about 15 seconds per page.")
+        raise ValueError(T("There is already a song called '{title}'. Give this one another title or remove its files in songs/.", title=title))
+    job.say(T("Reading pages {first} to {last} of {name}. This takes about 15 seconds per page.", first=first, last=last, name=pdf.name))
     command = sheet("import", str(pdf), str(first), str(last), "--slug", slug, "--title", title, "--versions", versions)
     if composer:
         command += ["--composer", composer]
@@ -180,9 +193,9 @@ def ingest(job: Job, pdf: Path, first: int, last: int, title: str, composer: str
         profile = cli.load_profile()
         profile["songs"].setdefault(slug, {}).update({"checked": False, "to_check": flagged})
         cli.save_profile(profile)
-    job.say("Building all levels.")
+    job.say(T("Building all levels."))
     build_levels(job, slug, list(range(1, cli.top_level(slug) + 1)))
-    job.say("Done. The song is a machine reading and has not been checked against the scan yet.")
+    job.say(T("Done. The song is a machine reading and has not been checked against the scan yet."))
 
 
 def claude_path() -> str | None:
@@ -245,7 +258,7 @@ def check_with_claude(job: Job, slug: str, notes: str) -> None:
     binary = claude_path()
     if not binary:
         raise ValueError("Claude Code is not installed on this computer.")
-    job.say("Claude Code is checking the song against the scan. This can take a while.")
+    job.say(T("Claude Code is checking the song against the scan. This can take a while."))
     process = subprocess.Popen(
         [binary, "-p", briefing(slug, notes), "--permission-mode", "acceptEdits", "--output-format", "stream-json", "--verbose",
          "--allowedTools", "Read", "Edit", "Write", "Glob", "Grep", "Bash(uv run sheet:*)", "Bash(uv run pytest:*)",
@@ -328,19 +341,21 @@ def song_info(slug: str, profile: dict, full: bool = False) -> dict:
 
 def library() -> dict:
     profile = cli.load_profile()
+    lang = language()
     ladders = {}
     for version in cli.VERSIONS:
         steps, previous = [], None
-        names = ladder.labels(version)
+        names = ladder.labels(version, lang)
         for number, dims in enumerate(ladder.LADDER, start=1):
             changed = [n for n in names if previous and getattr(previous, n) != getattr(dims, n)]
             steps.append({"level": number, "adds": "; ".join(names[n][getattr(dims, n)] for n in (changed or names)),
-                          "all": dims.describe(version)})
+                          "all": dims.describe(version, lang)})
             previous = dims
-        steps.append({"level": cli.ORIGINAL, "adds": "the original: the piece as the composer wrote it, both hands complete",
-                      "all": ["the original, nothing left out"]})
+        steps.append({"level": cli.ORIGINAL, "adds": T("the original: the piece as written"),
+                      "all": [T("the original: the piece as written")]})
         ladders[version] = steps
-    return {"songs": [song_info(slug, profile) for slug in cli.slugs()], "ladder": ladders["simple"], "ladders": ladders}
+    return {"songs": [song_info(slug, profile) for slug in cli.slugs()], "ladder": ladders["simple"], "ladders": ladders,
+            "language": lang}
 
 
 def sources() -> list[dict]:
@@ -401,6 +416,13 @@ def set_version(slug: str, version: str) -> None:
     with LOCK:
         profile = cli.load_profile()
         profile["songs"].setdefault(slug, {})["version"] = version
+        cli.save_profile(profile)
+
+
+def set_language(lang: str) -> None:
+    with LOCK:
+        profile = cli.load_profile()
+        profile["language"] = lang
         cli.save_profile(profile)
 
 
@@ -500,7 +522,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def fail(self, status: int, message: str) -> None:
-        self.json({"error": message}, status)
+        self.json({"error": T(message)}, status)
 
     def body(self) -> dict:
         length = int(self.headers.get("Content-Length") or 0)
@@ -601,7 +623,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({"this_mac": self.on_this_mac(), "sharing": bool(SHARING and SHARING.server),
                               "urls": SHARING.urls() if SHARING and self.on_this_mac() else [],
                               "qr": SHARING.qr() if SHARING and self.on_this_mac() else "",
-                              "claude": bool(claude_path()), "max_level": ladder.MAX_LEVEL})
+                              "claude": bool(claude_path()), "max_level": ladder.MAX_LEVEL, "language": language()})
         if path == "/api/library":
             return self.json(library())
         if path == "/api/sources":
@@ -687,6 +709,13 @@ class Handler(BaseHTTPRequestHandler):
                 set_version(slug, version)
                 HUB.send({"type": "library"})
                 return self.json({"ok": True})
+            if path == "/api/language":
+                lang = str(data.get("language", ""))
+                if lang not in words.LANGS:
+                    return self.fail(400, "Unknown language")
+                set_language(lang)
+                HUB.send({"type": "language", "language": lang})
+                return self.json({"language": lang})
             if not self.on_this_mac():
                 return self.fail(403, "This works on the Mac itself, not from a shared screen.")
             if path == "/api/share":
@@ -698,7 +727,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.fail(400, "Unknown scan")
                 first, last = int(data["first"]), int(data["last"])
                 title = str(data.get("title", "")).strip()
-                job = Job("ingest", f"Adding {title}")
+                job = Job("ingest", T("Adding {title}", title=title))
                 start(job, lambda j: ingest(j, pdf, first, last, title, str(data.get("composer", "")).strip(),
                                             str(data.get("tempo", "")).strip(), str(data.get("versions") or "simple")))
                 return self.json(job.view())
@@ -706,7 +735,7 @@ class Handler(BaseHTTPRequestHandler):
                 slug = str(data.get("song", ""))
                 if slug not in cli.slugs():
                     return self.fail(400, "Unknown song")
-                job = Job("build", f"Building all levels of {slug}")
+                job = Job("build", T("Building all levels of {title}", title=slug))
                 start(job, lambda j: build_levels(j, slug, list(range(1, cli.top_level(slug) + 1))))
                 return self.json(job.view())
             if path == "/api/check":
@@ -715,7 +744,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.fail(400, "Unknown song")
                 if not claude_path():
                     return self.fail(409, "Claude Code is not installed on this computer. Install it from claude.com/claude-code, then try again.")
-                job = Job("check", f"Claude Code checks {slug}")
+                job = Job("check", T("Claude Code checks {title}", title=slug))
                 start(job, lambda j: check_with_claude(j, slug, str(data.get("notes", ""))))
                 return self.json(job.view())
         except (KeyError, ValueError, TypeError) as error:

@@ -14,9 +14,11 @@ from .skeleton import SongError
 
 BASE = {"w": (F(4), "1"), "h": (F(2), "2"), "q": (F(1), "4"), "e": (F(1, 2), "8"), "s": (F(1, 4), "16"),
         "t": (F(1, 8), "32"), "x": (F(1, 16), "64")}
-DYNAMICS = {"ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "sf", "sfz", "fp", "<", ">", "!"}
+DYNAMICS = {"ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "sf", "sfz", "fz", "sfp", "rfz", "fp", "<", ">", "!"}
 ORNAMENTS = {"mordent", "prall", "trill", "turn"}
 CLEFS = {"treble", "bass"}
+OTTAVA = {"8va", "8vb", "loco"}  # written at sounding pitch; the sign only changes how it is printed
+TOUCH = {"ped", "ped-up", "accent", "ten", "arp"}
 HANDS = ("r", "l")
 
 
@@ -62,7 +64,7 @@ def _voice(text: str, start: F, bar_length: F) -> tuple[list[Item], F]:
             word = tok[1:]
             if word in CLEFS:
                 clef = word
-            elif word in DYNAMICS or word in ORNAMENTS:
+            elif word in DYNAMICS or word in ORNAMENTS or word in OTTAVA or word in TOUCH:
                 pending.append(word)
             else:
                 raise ValueError(f"unknown mark {tok!r}")

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from . import appdata, audio, engrave, explain, fullimport, fullscore, importer, ladder, lefthand, lyrics, reduce, scan, simplify, skeleton
+from . import appdata, audio, engrave, explain, fullimport, fullscore, importer, ladder, lefthand, lyrics, reduce, scan, simplify, skeleton, words
 
 ROOT = Path(__file__).resolve().parents[2]
 SONGS = ROOT / "songs"
@@ -31,6 +31,24 @@ def load_profile() -> dict:
 
 def save_profile(profile: dict) -> None:
     PROFILE.write_text(yaml.safe_dump(profile, sort_keys=False, allow_unicode=True))
+
+
+def language(profile: dict) -> str:
+    """The language of the printed pages and the app (profile.yaml `language`, German unless set)."""
+    chosen = profile.get("language")
+    return chosen if chosen in words.LANGS else words.DEFAULT
+
+
+def page_texts(level: int, version: str, dims: ladder.Dims | None) -> dict:
+    """What a page says in words, per language: the line under the title and the footer lines."""
+    out = {}
+    for lang in words.LANGS:
+        if dims is None:
+            out[lang] = [words.page_words(None, version, lang), words.tr("the piece as written: both hands complete", lang)]
+        else:
+            d = dims.describe(version, lang)
+            out[lang] = [words.page_words(level, version, lang), "   |   ".join(d[:2]), "   |   ".join(d[2:])]
+    return out
 
 
 VERSIONS = ("simple", "arranged")
@@ -110,8 +128,9 @@ def build_original(slug: str, *, preview: bool = False) -> Path:
     """The .score as it stands: every voice of both hands, nothing left out."""
     song = fullscore.load(SONGS / f"{slug}.score")
     title = song.meta["title"]
-    page = dict(subtitle="Preview of the transcription" if preview else "Original",
-                tagline=["the piece as written: both hands complete"], size=19)
+    texts = page_texts(ORIGINAL, "simple", None)
+    mine = texts[language(load_profile())]
+    page = dict(subtitle="Preview of the transcription" if preview else mine[0], tagline=mine[1:], size=19)
     folder = WORK / slug
     folder.mkdir(parents=True, exist_ok=True)
     if preview:
@@ -133,7 +152,7 @@ def build_original(slug: str, *, preview: bool = False) -> Path:
     bpm = float(song.meta.get("tempo") or 90)
     rh, inner, lh = fullscore.played(song, "r", slice(0, 1)), fullscore.played(song, "r", slice(1, None)), fullscore.played(song, "l")
     recording = audio.write(base, rh, lh, bpm, song, inner=inner)
-    appdata.export_original(WORK, slug, ORIGINAL, song, bpm, page, pages)
+    appdata.export_original(WORK, slug, ORIGINAL, song, bpm, page, pages, texts)
     print(f"{title}, the original: {base.with_suffix('.pdf').relative_to(ROOT)}")
     print(f"    {stats(rh + inner, lh)}")
     print(f"    listen: {recording.relative_to(ROOT)}")
@@ -161,11 +180,13 @@ def build(slug: str, level: int, profile: dict, *, preview: bool = False, versio
     else:
         pins = {**profile["pins"], **profile["songs"].get(slug, {}).get("pins", {})}
         dims = ladder.dims_for(level).with_pins(pins)
-        subtitle = f"Level {level}, arranged from the original" if arranged_from else f"Level {level}"
         size, per_line = ladder.staff_size(level), ladder.bars_per_line(level)
     arranged, rh, lh = arrange(song, dims)
-    d = dims.describe(version)
-    tagline = ["   |   ".join(d[:2]), "   |   ".join(d[2:])]
+    texts = page_texts(level, version, dims)
+    mine = texts[language(profile)]
+    tagline = mine[1:]
+    if not preview:
+        subtitle = mine[0]
     page = dict(subtitle=subtitle, tagline=tagline, size=size, line_every=per_line)
     text = engrave.to_lilypond(arranged, rh, lh, **page)
 
@@ -191,8 +212,8 @@ def build(slug: str, level: int, profile: dict, *, preview: bool = False, versio
         midi.rename(out_base.with_suffix(".mid"))
     bpm = float(song.meta.get("tempo") or 90)
     recording = audio.write(out_base, rh, lh, bpm, arranged)
-    about = explain.about(arranged, rh, lh, level, version, song.bars[0].key.name)
-    appdata.export(WORK, slug, level, arranged, rh, lh, bpm, page, pages, version=version, about=about)
+    about = {lang: explain.about(arranged, rh, lh, level, version, song.bars[0].key.name, lang) for lang in words.LANGS}
+    appdata.export(WORK, slug, level, arranged, rh, lh, bpm, page, pages, version=version, about=about, texts=texts)
     print(f"{title}, level {level}{' (arranged)' if arranged_from else ''}: {out_base.with_suffix('.pdf').relative_to(ROOT)}")
     for line in dims.describe(version):
         print(f"    {line}")
@@ -256,6 +277,39 @@ def cmd_step(args) -> None:
         if getattr(before, name) != getattr(after, name) and max(old, new) < ORIGINAL:
             print(f"Changed {name}: {ladder.DIMS[name][getattr(before, name)]}  ->  {ladder.DIMS[name][getattr(after, name)]}")
     build(args.song, new, profile, version=version)
+
+
+def cmd_words(args) -> None:
+    """Write the explanations and page words of every built level again (both languages), without
+    engraving anything: for levels built before the wording changed."""
+    import json
+    profile = load_profile()
+    for slug in ([args.song] if args.song else slugs()):
+        count = 0
+        for version in versions(slug):
+            song = load(slug, version)
+            pins = {**profile["pins"], **profile["songs"].get(slug, {}).get("pins", {})}
+            for level in range(1, ladder.MAX_LEVEL + 1):
+                target = appdata.folder(WORK, slug, level, version) / "score.json"
+                if not target.exists():
+                    continue
+                dims = ladder.dims_for(level).with_pins(pins)
+                arranged, rh, lh = arrange(song, dims)
+                data = json.loads(target.read_text(encoding="utf-8"))
+                data["about"] = {lang: explain.about(arranged, rh, lh, level, version, song.bars[0].key.name, lang) for lang in words.LANGS}
+                data["print"] = page_texts(level, version, dims)
+                target.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+                count += 1
+        target = appdata.folder(WORK, slug, ORIGINAL) / "score.json"
+        if has_original(slug) and target.exists():
+            song = fullscore.load(SONGS / f"{slug}.score")
+            steps = {hand: fullscore.steps(song, hand)[0] for hand in ("r", "l")}
+            data = json.loads(target.read_text(encoding="utf-8"))
+            data["about"] = {lang: explain.about_original(song, steps["r"], steps["l"], lang) for lang in words.LANGS}
+            data["print"] = page_texts(ORIGINAL, "simple", None)
+            target.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+            count += 1
+        print(f"{slug}: {count} levels")
 
 
 def cmd_pin(args) -> None:
@@ -423,6 +477,9 @@ def main() -> None:
     p.set_defaults(func=cmd_pin)
 
     sub.add_parser("ladder", help="show all levels").set_defaults(func=cmd_ladder)
+    p = sub.add_parser("words", help="write the explanations and page words of built levels again, without engraving")
+    p.add_argument("song", nargs="?")
+    p.set_defaults(func=cmd_words)
     sub.add_parser("list", help="show songs and their levels").set_defaults(func=cmd_list)
 
     p = sub.add_parser("preview", help="render the raw skeleton to PNG for checking against the source")

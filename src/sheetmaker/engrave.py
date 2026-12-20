@@ -187,7 +187,9 @@ lh = {
 """
 
 
-MARKS = {"(": "(", ")": ")", "stacc": "-.", "fermata": "\\fermata", "<": "\\<", ">": "\\>", "!": "\\!"}
+MARKS = {"(": "(", ")": ")", "stacc": "-.", "fermata": "\\fermata", "<": "\\<", ">": "\\>", "!": "\\!",
+         "ped": "\\sustainOn", "ped-up": "\\sustainOff", "accent": "->", "ten": "--", "arp": "\\arpeggio"}
+OTTAVA = {"8va": "\\ottava #1", "8vb": "\\ottava #-1", "loco": "\\ottava #0"}
 VOICE_STYLE = ["\\voiceOne", "\\voiceTwo", "\\voiceThree", "\\voiceFour"]
 
 
@@ -234,6 +236,7 @@ def full_voice(song: Song, hand: str, v: int, tags: dict | None = None, pages: s
             for index, item in inside:
                 if item.clef:
                     tokens.append(f"\\clef {item.clef}")
+                tokens.extend(OTTAVA[m] for m in item.marks if m in OTTAVA)
                 if item.grace:
                     small = " ".join(_pitches(ps) + value for ps, value in item.grace)
                     tokens.append(f"\\grace {{ {small} }}")
@@ -255,7 +258,7 @@ def full_voice(song: Song, hand: str, v: int, tags: dict | None = None, pages: s
                     text += (names[0] if len(names) == 1 else "<" + " ".join(names) + ">") + item.value
                     if all(item.ties):
                         text += "~"
-                    text += "".join(MARKS.get(m, "\\" + m) for m in item.marks)
+                    text += "".join(MARKS.get(m, "\\" + m) for m in item.marks if m not in OTTAVA)
                 tokens.append(text + " }" * item.closes)
         last = i == len(song.bars) - 1
         lines.append("  " + " ".join(tokens) + (' \\bar "|."' if last else " |"))
@@ -273,9 +276,10 @@ def to_lilypond_full(song: Song, *, subtitle: str, tagline: list[str], size: int
     meta = song.meta
     tempo = ""
     if meta.get("tempo"):
-        unit = "4." if song.bars[0].compound else "4"
+        # the tempo of a song is quarter notes a minute; compound time counts dotted quarters
+        unit, count = ("4.", round(float(meta["tempo"]) * 2 / 3)) if song.bars[0].compound else ("4", int(meta["tempo"]))
         mood = f'"{_esc(meta["mood"])}" ' if meta.get("mood") else ""
-        tempo = f"\\tempo {mood}{unit} = {int(meta['tempo'])}"
+        tempo = f"\\tempo {mood}{unit} = {count}"
     staves = []
     for hand, name, clef in (("r", "rh", "treble"), ("l", "lh", "bass")):
         voices = []
@@ -302,9 +306,10 @@ def to_lilypond(song: Song, rh: list[Event], lh: list[Event], *, subtitle: str, 
     meta = song.meta
     tempo = ""
     if meta.get("tempo"):
-        unit = "4." if song.bars[0].compound else "4"
+        # the tempo of a song is quarter notes a minute; compound time counts dotted quarters
+        unit, count = ("4.", round(float(meta["tempo"]) * 2 / 3)) if song.bars[0].compound else ("4", int(meta["tempo"]))
         mood = f'"{_esc(meta["mood"])}" ' if meta.get("mood") else ""
-        tempo = f"\\tempo {mood}{unit} = {int(meta['tempo'])}"
+        tempo = f"\\tempo {mood}{unit} = {count}"
     return TEMPLATE % {
         "size": size,
         "system_gap": 16 if size >= 24 else 14,

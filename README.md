@@ -30,6 +30,8 @@ song, all the way from beginner to the real thing.
   runs the app offers the next level.
 - **A tablet as the music stand.** An iPad on the same Wi-Fi shows the sheet and follows along
   while the computer listens.
+- **German and English.** The app, the explanations and the words on the sheets come in both
+  languages; German is the default, a switch on the start page changes it.
 - **Your own scans.** Read a scanned PDF into a song with optical music recognition, then build
   all levels from it.
 
@@ -72,9 +74,9 @@ Eleven public-domain pieces are included, so there is something to play right aw
 | Amazing Grace | Traditional |
 | Greensleeves | Traditional |
 | Silent Night | Franz Xaver Gruber |
-| Rondo alla Turca (theme and refrain) | Wolfgang Amadeus Mozart |
+| Rondo alla Turca (theme and refrain; also complete, with the original and the arranged ladder) | Wolfgang Amadeus Mozart |
 | Nocturne in E flat, Op. 9 No. 2 (theme and middle phrase) | Frédéric Chopin |
-| Adagio cantabile from the Sonata "Pathétique" (theme) | Ludwig van Beethoven |
+| Adagio cantabile from the Sonata "Pathétique" (theme; also complete, with the original and the arranged ladder) | Ludwig van Beethoven |
 
 Each one is a small text file in [`songs/`](songs): the tune and the chords, nothing about
 difficulty. Writing your own takes a few minutes, see [Song format](docs/song-format.md).

@@ -93,5 +93,5 @@ the tablet side in WebKit). Tune the listener with recordings, not by feel.
 ## Not supported yet
 
 In the levels below the original: triplets (snapped to sixteenths), two-voice writing, grace
-notes, dynamics and slurs. The original (level 20) has them. Nowhere yet: repeats and voltas, 8va
-signs, pedal marks.
+notes, dynamics and slurs. The original (level 20) has them, and 8va signs and pedal marks too.
+Nowhere yet: repeats and voltas (a piece is written out the way it is played).

@@ -34,7 +34,7 @@ Where a complete copy exists, the ladder has one more rung, marked "Original". I
 written: both hands, second voices, triplets, grace notes, ornaments. Everything else works as on
 the other levels: the recording, play mode, the cover for sight reading, the practice log.
 
-Not written yet: repeats (a piece is written out once through), pedal marks and 8va signs.
+Not written yet: repeats. A piece is written out once through, the way it is played.
 
 ## "Explain this level"
 
@@ -81,9 +81,13 @@ l: B3:h.
 - Ties: `C4:q~` (the whole chord) or `<C4~ E4>:q` (one note of it).
 - Triplets: `3{ C4:e D4:e E4:e }`; other groups as `5:4{ ... }`.
 - Grace notes: `g{ B4:e } A4:h.`
-- Before a note: `!p !mf !f !< !> !!` for dynamics and hairpins, `!mordent !prall !trill !turn`,
+- Before a note: `!p !mf !f !sf !fz !< !> !!` for dynamics and hairpins, `!mordent !prall !trill
+  !turn`, `!accent`, `!ten` (tenuto), `!arp` (rolled chord), `!ped` and `!ped-up` for the pedal,
   `!bass` or `!treble` for a clef change, `(` to open a slur. After a note: `)` closes the slur,
   `'` is staccato, `^` a fermata.
+- 8va: write the notes at the pitch they sound, put `!8va` before the first one and `!loco`
+  before the first note after the passage (`!8vb` for an octave lower). The sign only changes
+  how the notes are printed.
 - The chord line is your analysis of the harmony. The low levels and the explanations are built
   on it, so use slash chords where the bass is not the root (`G/B`).
 

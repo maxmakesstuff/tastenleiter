@@ -1,6 +1,7 @@
 // Tastenleiter: library, sheet viewer, playback, play mode, iPad link.
 import { buildSteps, Follower, readyForNextLevel, troubleBars } from './follower.js';
 import { Ears, MicFollower } from './ears.js';
+import { t, setLanguage, language, translatePage } from './i18n.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -12,19 +13,19 @@ const el = (tag, props = {}, ...children) => {
 const me = Math.random().toString(36).slice(2, 10);
 const demo = new URLSearchParams(location.search).has('demo');
 const SPEEDS = [50, 60, 70, 80, 90, 100];
-const HANDS = { both: 'Both hands', l: 'Left hand only', r: 'Right hand only' };
+const HANDS = { both: 'Both hands', l: 'Left hand only', r: 'Right hand only' };  // said through t()
 const RING_OUT = 3500;  // ms between the last note and the result
 
 async function get(url) {
   const response = await fetch(url);
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'That did not work.');
+  if (!response.ok) throw new Error(data.error || t('That did not work.'));
   return data;
 }
 async function post(url, body) {
   const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'That did not work.');
+  if (!response.ok) throw new Error(data.error || t('That did not work.'));
   return data;
 }
 
@@ -52,6 +53,33 @@ try {
 } catch { /* nothing kept */ }
 
 if (/AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg/.test(navigator.userAgent)) document.documentElement.classList.add('webkit');
+
+const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+// 1.5 is written 1,5 in German
+const number = (n) => n.toLocaleString(language());
+
+// The page was engraved in one language. Its words (the line under the title, the footer) are known in both,
+// so they are shown in the language of the app; each line stays centred where it was.
+function printedWords() {
+  const words = S.score?.print;
+  if (!words || !words[language()]) return;
+  const mine = words[language()];
+  for (const page of S.pages) for (const span of $$('svg text tspan', page)) {
+    const now = span.textContent.trim();
+    if (!now) continue;
+    for (const list of Object.values(words)) {
+      const i = list.indexOf(now);
+      if (i < 0 || mine[i] === undefined || mine[i] === now) continue;
+      const group = span.closest('g');
+      const before = group.getBBox();
+      span.textContent = mine[i];
+      const after = group.getBBox();
+      const move = /translate\(([-\d.]+),\s*([-\d.]+)\)/.exec(group.getAttribute('transform') || '');
+      if (move) group.setAttribute('transform', `translate(${Number(move[1]) + (before.width - after.width) / 2}, ${move[2]})`);
+      break;
+    }
+  }
+}
 
 let toastTimer;
 function toast(message, ms = 3800) {
@@ -92,9 +120,9 @@ async function setVersion(slug, version) {
   try { await post('/api/version', { song: slug, version }); } catch (error) { toast(error.message); }
 }
 function versionSwitch(song, className) {
-  const group = el('div', { className, role: 'group', ariaLabel: `Version of ${song.title}` });
+  const group = el('div', { className, role: 'group', ariaLabel: t('Version of {title}', { title: song.title }) });
   for (const version of song.versions) {
-    const button = el('button', { textContent: VERSION_NAMES[version] });
+    const button = el('button', { textContent: t(VERSION_NAMES[version]) });
     button.setAttribute('aria-pressed', String(version === song.version));
     button.addEventListener('click', (event) => { event.stopPropagation(); if (version !== song.version) setVersion(song.slug, version); });
     group.append(button);
@@ -120,14 +148,14 @@ function renderHome() {
       mini.append(bar);
     }
     const built = song.levels.length;
-    const where = song.level > S.status.max_level ? 'You are on the original' : `You are on level ${song.level} of ${top}`;
-    const kinds = [song.versions?.length === 1 && song.versions[0] === 'arranged' ? 'arranged from the original' : '',
-      song.original ? 'with the original' : ''].filter(Boolean).join(', ');
+    const where = song.level > S.status.max_level ? t('You are on the original') : t('You are on level {level} of {top}', { level: song.level, top });
+    const kinds = [song.versions?.length === 1 && song.versions[0] === 'arranged' ? t('arranged from the original') : '',
+      song.original ? t('with the original') : ''].filter(Boolean).join(', ');
     const row = el('button', { className: 'song-row' },
       el('div', {},
-        el('div', { className: 'song-name' }, song.title, song.checked === false ? el('span', { className: 'badge', textContent: 'not checked yet' }) : null),
-        el('div', { className: 'song-meta', textContent: [song.composer, song.broken ? 'The song file has an error' : `${song.bars} bars`, kinds].filter(Boolean).join(', ') })),
-      el('div', {}, mini, el('div', { className: 'mini-says', textContent: built ? where : 'No levels built yet' })));
+        el('div', { className: 'song-name' }, song.title, song.checked === false ? el('span', { className: 'badge', textContent: t('not checked yet') }) : null),
+        el('div', { className: 'song-meta', textContent: [song.composer, song.broken ? t('The song file has an error') : t('{n} bars', { n: song.bars }), kinds].filter(Boolean).join(', ') })),
+      el('div', {}, mini, el('div', { className: 'mini-says', textContent: built ? where : t('No levels built yet') })));
     row.addEventListener('click', () => go(`#/song/${song.slug}`));
     const item = el('li', {}, row);
     if ((song.versions || []).length > 1) item.append(versionSwitch(song, 'versions small'));
@@ -139,7 +167,7 @@ function renderHome() {
 
 function jobView(job, lines = 12) {
   const share = job.total ? Math.round(100 * job.done / job.total) : (job.status === 'running' ? 8 : 100);
-  const state = job.status === 'running' ? (job.total ? `${job.done} of ${job.total}` : 'working') : job.status === 'done' ? 'finished' : 'stopped';
+  const state = job.status === 'running' ? (job.total ? t('{done} of {total}', { done: job.done, total: job.total }) : t('working')) : job.status === 'done' ? t('finished') : t('stopped');
   const bar = el('span'); bar.style.width = `${share}%`;
   const log = el('div', { className: 'job-log', textContent: job.log.slice(-lines).join('\n') });
   queueMicrotask(() => { log.scrollTop = log.scrollHeight; });
@@ -169,12 +197,12 @@ async function openAdd() {
   const tabs = $('#pdfs');
   tabs.replaceChildren();
   if (!sources.length) {
-    $('#pages-hint').textContent = 'There are no scans yet. Put a PDF into the folder 1_Sources/ComplexSheetMusic and open this page again.';
+    $('#pages-hint').textContent = t('There are no scans yet. Put a PDF into the folder 1_Sources/ComplexSheetMusic and open this page again.');
     $('#thumbs').replaceChildren();
     return;
   }
   for (const source of sources) {
-    const tab = el('button', { type: 'button', textContent: `${source.name.replace(/\.pdf$/i, '')} (${source.pages} pages)`, role: 'tab' });
+    const tab = el('button', { type: 'button', textContent: t('{name} ({n} pages)', { name: source.name.replace(/\.pdf$/i, ''), n: source.pages }), role: 'tab' });
     tab.addEventListener('click', () => choosePdf(source, tab));
     tabs.append(tab);
   }
@@ -188,9 +216,9 @@ function choosePdf(source, tab) {
   grid.replaceChildren();
   for (let page = 1; page <= source.pages; page++) {
     const url = `/api/sources/page?pdf=${encodeURIComponent(source.name)}&page=${page}`;
-    const zoom = el('button', { type: 'button', className: 'zoom', textContent: '⤢', title: 'Look closer', ariaLabel: `Look closer at page ${page}` });
+    const zoom = el('button', { type: 'button', className: 'zoom', textContent: '⤢', title: t('Look closer'), ariaLabel: t('Look closer at page {page}', { page }) });
     zoom.addEventListener('click', (event) => { event.stopPropagation(); $('#page-large').src = `${url}&large=1`; $('#page-dialog').showModal(); });
-    const thumb = el('div', { className: 'thumb', tabIndex: 0, role: 'button', ariaLabel: `Page ${page}` },
+    const thumb = el('div', { className: 'thumb', tabIndex: 0, role: 'button', ariaLabel: t('Page {page}', { page }) },
       el('img', { loading: 'lazy', src: url, alt: '' }), el('span', { className: 'num', textContent: String(page) }), zoom);
     thumb.dataset.page = page;
     const choose = () => choosePage(page);
@@ -214,9 +242,9 @@ function paintPick() {
     const page = Number(thumb.dataset.page);
     thumb.classList.toggle('chosen', pick.first !== null && page >= pick.first && page <= last);
   }
-  $('#selection').textContent = pick.first === null ? 'No pages chosen yet.'
-    : pick.last === null ? `Page ${pick.first}. Click the last page of the song, or go on if it is a single page.`
-      : pick.first === pick.last ? `Page ${pick.first}` : `Pages ${pick.first} to ${pick.last}`;
+  $('#selection').textContent = pick.first === null ? t('No pages chosen yet.')
+    : pick.last === null ? t('Page {page}. Click the last page of the song, or go on if it is a single page.', { page: pick.first })
+      : pick.first === pick.last ? t('Page {page}', { page: pick.first }) : t('Pages {first} to {last}', { first: pick.first, last: pick.last });
   $('#add-go').disabled = pick.first === null;
 }
 
@@ -231,7 +259,7 @@ $('#add-form').addEventListener('submit', async (event) => {
     watchJob(job, $('#add-job'), (finished) => {
       button.disabled = false;
       if (finished.status === 'done' && finished.result.slug) {
-        const open = el('button', { type: 'button', className: 'solid', textContent: 'Open the song' });
+        const open = el('button', { type: 'button', className: 'solid', textContent: t('Open the song') });
         open.addEventListener('click', () => go(`#/song/${finished.result.slug}`));
         $('#add-job').append(open);
       }
@@ -249,7 +277,7 @@ async function openSong(slug, level) {
     // clear the song shown before, so a slow load never looks like the wrong song
     S.song = null; S.level = null;
     $('#song-title').textContent = S.library.songs.find((s) => s.slug === slug)?.title || '';
-    $('#song-sub').textContent = 'Loading';
+    $('#song-sub').textContent = t('Loading');
     $('#sheet').replaceChildren(); $('#ladder').replaceChildren(); $('#ladder-says').replaceChildren();
     $('#lyrics-toggle').hidden = true; $('#lyrics').hidden = true; $('#unchecked').hidden = true;
     let song, runs;
@@ -261,7 +289,7 @@ async function openSong(slug, level) {
     $('#lyrics-toggle').hidden = !S.song.lyrics;
     $('#lyrics').hidden = true;
     $('#lyrics-toggle').setAttribute('aria-pressed', 'false');
-    $('#lyrics-toggle').textContent = 'Show song text';
+    $('#lyrics-toggle').textContent = t('Show song text');
     const paragraphs = (S.song.lyrics_text || '').split(/\n\s*\n/).filter((p) => p.trim());
     $('#lyrics-text').replaceChildren(...paragraphs.map((text) => (text.trim().startsWith('#')
       ? el('p', { className: 'hint', textContent: text.trim().replace(/^#\s*/, '') }) : el('p', { textContent: text.trim() }))));
@@ -272,10 +300,10 @@ async function openSong(slug, level) {
   if (!built.length) {
     renderLadder();
     const empty = el('div', { className: 'sheet-empty' });
-    if (!S.status.this_mac) empty.append(el('p', { textContent: 'This song has no levels yet. They are built on the computer that runs Tastenleiter.' }));
+    if (!S.status.this_mac) empty.append(el('p', { textContent: t('This song has no levels yet. They are built on the computer that runs Tastenleiter.') }));
     else {
       const slot = el('div', {});
-      const button = el('button', { className: 'solid', textContent: 'Create all levels' });
+      const button = el('button', { className: 'solid', textContent: t('Create all levels') });
       button.addEventListener('click', async () => {
         button.disabled = true;
         try {
@@ -283,7 +311,7 @@ async function openSong(slug, level) {
           watchJob(job, slot, () => { if (S.song?.slug === slug && !$('#song').hidden) { S.song = null; openSong(slug, null); } });
         } catch (error) { toast(error.message); button.disabled = false; }
       });
-      empty.append(el('p', { textContent: 'This song has no levels yet. Creating them all takes a minute or two.' }), button, slot);
+      empty.append(el('p', { textContent: t('This song has no levels yet. Creating them all takes a minute or two.') }), button, slot);
     }
     $('#sheet').replaceChildren(empty);
     return;
@@ -301,18 +329,18 @@ function renderNotice() {
   box.hidden = S.song.checked !== false && !report;
   if (box.hidden) return;
   if (S.song.checked !== false) {
-    const close = el('button', { className: 'quiet small', textContent: 'Hide' });
+    const close = el('button', { className: 'quiet small', textContent: t('Hide') });
     close.addEventListener('click', () => { lastCheck.delete(S.song.slug); renderNotice(); });
-    box.replaceChildren(el('div', { className: 'notice-line' }, el('span', { textContent: 'Claude Code has checked this song against the scan. Its report:' }), close), jobView(report, 40));
+    box.replaceChildren(el('div', { className: 'notice-line' }, el('span', { textContent: t('Claude Code has checked this song against the scan. Its report:') }), close), jobView(report, 40));
     return;
   }
-  const flagged = S.song.to_check?.length ? ` The reader was unsure about ${S.song.to_check.length} bars.` : '';
-  const line = el('div', { className: 'notice-line' }, el('span', { textContent: `This song was read from the scan by machine and has not been checked.${flagged} Expect wrong notes and filler from the accompaniment.` }));
+  const flagged = S.song.to_check?.length ? t(' The reader was unsure about {n} bars.', { n: S.song.to_check.length }) : '';
+  const line = el('div', { className: 'notice-line' }, el('span', { textContent: t('This song was read from the scan by machine and has not been checked.{flagged} Expect wrong notes and filler from the accompaniment.', { flagged }) }));
   box.replaceChildren(line);
   if (!S.status.this_mac) return;
-  const notes = el('textarea', { placeholder: 'Anything you noticed? For example: “bar 12 sounds wrong”, “the intro is missing”. Optional.' });
+  const notes = el('textarea', { placeholder: t('Anything you noticed? For example: “bar 12 sounds wrong”, “the intro is missing”. Optional.') });
   const slot = el('div');
-  const button = el('button', { className: 'solid', textContent: 'Check with Claude Code' });
+  const button = el('button', { className: 'solid', textContent: t('Check with Claude Code') });
   button.addEventListener('click', async () => {
     button.disabled = true;
     try {
@@ -325,15 +353,17 @@ function renderNotice() {
     } catch (error) { slot.replaceChildren(el('p', { textContent: error.message })); button.disabled = false; }
   });
   if (!S.status.claude) {
-    line.append(el('span', { textContent: 'To have it checked on this computer, install Claude Code first (claude.com/claude-code).' }));
+    line.append(el('span', { textContent: t('To have it checked on this computer, install Claude Code first (claude.com/claude-code).') }));
     return;
   }
   line.append(button);
   box.append(notes, slot);
-  if (report) slot.replaceChildren(el('p', { textContent: 'The last check ended without marking the song as checked. Its report:' }), jobView(report, 40));
+  if (report) slot.replaceChildren(el('p', { textContent: t('The last check ended without marking the song as checked. Its report:') }), jobView(report, 40));
 }
 
-const levelName = (level) => (level > S.status.max_level ? 'The original' : `Level ${level}`);
+const levelName = (level) => (level > S.status.max_level ? t('The original') : t('Level {level}', { level }));
+// the same inside a sentence: German keeps its capital letters
+const levelInText = (level) => (level > S.status.max_level ? t('the original') : t('level {level}', { level }));
 
 function renderLadder(hover = null) {
   const rail = $('#ladder');
@@ -345,7 +375,7 @@ function renderLadder(hover = null) {
     rail.replaceChildren();
     for (let level = 1; level <= top; level++) {
       const original = level > S.status.max_level;
-      const rung = el('button', { className: original ? 'rung original' : 'rung', textContent: original ? 'Original' : String(level) });
+      const rung = el('button', { className: original ? 'rung original' : 'rung', textContent: original ? t('Original') : String(level) });
       rung.dataset.level = level;
       rung.addEventListener('click', () => go(`#/song/${S.song.slug}/${level}`));
       // the preview is for a mouse or the keyboard only: when a tap changes the page, iPad Safari
@@ -362,21 +392,21 @@ function renderLadder(hover = null) {
     rung.setAttribute('aria-current', level === S.level);
     rung.classList.toggle('mine', level === S.song.level);
     rung.classList.toggle('same', (S.song.same_as_before || []).includes(level));
-    rung.setAttribute('aria-label', `${levelName(level)}${level === S.song.level ? ', your level' : ''}`);
+    rung.setAttribute('aria-label', `${levelName(level)}${level === S.song.level ? t(', your level') : ''}`);
   }
   const says = $('#ladder-says');
   const level = hover || S.level;
   const step = (S.library.ladders?.[S.song.version] || S.library.ladder)[level - 1];
   if (!step) return says.replaceChildren();
   const same = (S.song.same_as_before || []).includes(level);
-  const text = level > S.status.max_level ? `Level ${level} is ${step.adds}` : level === 1 ? `Level 1: ${step.adds}`
-    : `Level ${level} adds: ${step.adds}${same ? ' (changes nothing in this song)' : ''}`;
+  const text = level > S.status.max_level ? t('Level {level} is {what}', { level, what: step.adds }) : level === 1 ? t('Level 1: {what}', { what: step.adds })
+    : t('Level {level} adds: {what}', { level, what: step.adds }) + (same ? t(' (changes nothing in this song)') : '');
   says.replaceChildren(el('span', { textContent: text }));
   if (!hover && S.level && S.level !== S.song.level) {
-    const mine = el('button', { textContent: `Make ${levelName(S.level).toLowerCase()} my level` });
+    const mine = el('button', { textContent: capital(t('Make {level} my level', { level: levelInText(S.level) })) });
     mine.addEventListener('click', () => setMyLevel(S.level, 'chosen in the app'));
-    says.append(el('span', { textContent: `Your level is ${S.song.level}.` }), mine);
-  } else if (!hover && S.level === S.song.level) says.append(el('span', { textContent: 'This is your level.' }));
+    says.append(el('span', { textContent: t('Your level is {level}.', { level: S.song.level > S.status.max_level ? t('the original') : S.song.level }) }), mine);
+  } else if (!hover && S.level === S.song.level) says.append(el('span', { textContent: t('This is your level.') }));
 }
 
 async function setMyLevel(level, note) {
@@ -385,7 +415,7 @@ async function setMyLevel(level, note) {
     S.song.level = level;
     renderLadder();
     refreshLibrary();
-    toast(`${levelName(level)} is now your level for this song.`);
+    toast(t('{level} is now your level for this song.', { level: levelName(level) }));
   } catch (error) { toast(error.message); }
 }
 
@@ -400,7 +430,7 @@ async function loadLevel(level) {
   try {
     score = await get(`${base}/score.json`);
     pages = await Promise.all(Array.from({ length: score.pages }, (_, i) => fetch(`${base}/page-${i + 1}.svg`).then((r) => r.text())));
-  } catch (error) { if (ticket === opening) toast('This level could not be loaded. Build it again on the Mac.'); return; }
+  } catch (error) { if (ticket === opening) toast(t('This level could not be loaded. Build it again on the Mac.')); return; }
   if (ticket !== opening) return;
   S.level = level;
   S.score = score;
@@ -426,8 +456,9 @@ async function loadLevel(level) {
     if (!S.notes.has(id)) S.notes.set(id, []);
     S.notes.get(id).push(node);
   }
-  const kind = level > S.status.max_level ? 'The original' : `Level ${level}${S.song.version === 'arranged' ? ', arranged from the original' : ''}`;
-  $('#song-sub').textContent = `${kind}, ${score.bars.filter((b) => b.number > 0).length} bars, quarter note = ${Math.round(score.bpm)}`;
+  const kind = level > S.status.max_level ? t('The original') : S.song.version === 'arranged' ? t('Level {level}, arranged from the original', { level }) : t('Level {level}', { level });
+  $('#song-sub').textContent = `${kind}, ${t('{n} bars', { n: score.bars.filter((b) => b.number > 0).length })}, ${t('quarter note = {bpm}', { bpm: Math.round(score.bpm) })}`;
+  printedWords();
   paintAbout();
   $('#pdf-link').href = `${base}/sheet.pdf`;
   setHands(S.hands, true);
@@ -452,7 +483,7 @@ function setHands(hands, fresh = false) {
   for (const button of $$('#hands button')) button.setAttribute('aria-pressed', button.dataset.hands === hands);
   // the hand that rests is printed pale
   $('#sheet').dataset.hands = hands;
-  $('#mode-hands').textContent = HANDS[hands];
+  $('#mode-hands').textContent = t(HANDS[hands]);
   $('#mode-hands').hidden = hands === 'both';
   if (!S.score) return;
   S.steps = buildSteps(S.score.events, hands);
@@ -574,23 +605,24 @@ function sightTick() {
 }
 
 function sightSays() {
-  const beats = (n) => (n === 0.25 ? 'a quarter of a beat' : n === 0.5 ? 'half a beat' : n === 1 ? '1 beat' : `${n} beats`);
-  const lead = sight.lead === 0 ? 'on the beat' : sight.lead > 0 ? `${beats(sight.lead)} early` : `${beats(-sight.lead)} late`;
+  const beats = (n) => (n === 0.25 ? t('a quarter of a beat') : n === 0.5 ? t('half a beat') : n === 1 ? t('1 beat') : t('{n} beats', { n: number(n) }));
+  const size = beats(Math.abs(sight.lead));
+  const lead = sight.lead === 0 ? t('on the beat') : sight.lead > 0 ? t('{beats} early', { beats: size }) : t('{beats} late', { beats: size });
   const bpm = S.score ? Math.round(S.score.bpm * sight.pace / 100) : null;
-  return { lead, bpm, short: `Cover at ${sight.pace}%, ${lead}` };
+  return { lead, bpm, size, short: t('Cover at {pace}%, {lead}', { pace: sight.pace, lead }) };
 }
 
 function paintSight() {
   const says = sightSays();
-  $('#sight-open').textContent = sight.on ? `${sight.pace}%, ${says.lead}` : 'Off';
+  $('#sight-open').textContent = sight.on ? `${sight.pace}%, ${says.lead}` : t('Off');
   $('#sight-open').setAttribute('aria-pressed', sight.on);
-  $('#mode-sight').textContent = says.bpm ? `Cover ${says.bpm}, ${says.lead}` : says.short;
+  $('#mode-sight').textContent = says.bpm ? t('Cover {bpm}, {lead}', { bpm: says.bpm, lead: says.lead }) : says.short;
   $('#mode-sight').hidden = !sight.on;
   $('#sight-on').checked = sight.on;
   $('#sight-pace').value = sight.pace; $('#sight-lead').value = sight.lead;
   $('#sight-pace').disabled = $('#sight-lead').disabled = !sight.on;
-  $('#sight-pace-say').textContent = `${sight.pace}% of the written tempo` + (says.bpm ? `, ${says.bpm} quarter notes a minute` : '');
-  $('#sight-lead-say').textContent = sight.lead === 0 ? 'exactly when it is due' : sight.lead > 0 ? `${says.lead.replace(' early', '')} before it is due` : `${says.lead.replace(' late', '')} after it is due`;
+  $('#sight-pace-say').textContent = t('{pace}% of the written tempo', { pace: sight.pace }) + (says.bpm ? t(', {bpm} quarter notes a minute', { bpm: says.bpm }) : '');
+  $('#sight-lead-say').textContent = sight.lead === 0 ? t('exactly when it is due') : sight.lead > 0 ? t('{beats} before it is due', { beats: says.size }) : t('{beats} after it is due', { beats: says.size });
 }
 
 function setSight(change, keep = true) {
@@ -675,7 +707,7 @@ function paintTrouble() {
     if (!node) continue;
     const page = node.closest('.page');
     const frame = page.getBoundingClientRect(), box = node.getBoundingClientRect();
-    const dot = el('div', { className: 'trouble', title: `Bar ${bar} went wrong ${Math.round(n)} times in your last runs` });
+    const dot = el('div', { className: 'trouble', title: t('Bar {bar} went wrong {n} times in your last runs', { bar, n: Math.round(n) }) });
     Object.assign(dot.style, { left: `${box.left - frame.left - frame.width * 0.012}px`, top: `${box.top - frame.top - frame.width * 0.035}px` });
     page.append(dot);
   }
@@ -725,15 +757,15 @@ function stepAt(t) {
   return index;
 }
 
-function paintScrub(t = audio.currentTime) {
+function paintScrub(now = audio.currentTime) {
   const length = recordingLength(), bar = $('#scrub');
   bar.max = length || 1;
-  if (!scrubbing) bar.value = t;
-  bar.style.setProperty('--at', `${length ? Math.min(100, 100 * t / length) : 0}%`);
-  $('#scrub-now').textContent = clock(t);
+  if (!scrubbing) bar.value = now;
+  bar.style.setProperty('--at', `${length ? Math.min(100, 100 * now / length) : 0}%`);
+  $('#scrub-now').textContent = clock(now);
   $('#scrub-end').textContent = clock(length);
-  const step = S.steps[Math.max(0, stepAt(t))];
-  $('#scrub-bar').textContent = step ? `Bar ${Math.max(1, step.bar)}` : '';
+  const step = S.steps[Math.max(0, stepAt(now))];
+  $('#scrub-bar').textContent = step ? t('Bar {bar}', { bar: Math.max(1, step.bar) }) : '';
 }
 
 function seek(t, scroll = true) {
@@ -769,11 +801,11 @@ $('#play').addEventListener('click', async () => {
   if (audio.paused) {
     const loop = loopTimes();
     if (loop && (audio.currentTime < loop.start || audio.currentTime >= loop.end)) audio.currentTime = loop.start;
-    try { await audio.play(); } catch { toast('The recording for this level is missing. Build the level again on the Mac.'); }
+    try { await audio.play(); } catch { toast(t('The recording for this level is missing. Build the level again on the Mac.')); }
   } else audio.pause();
 });
-audio.addEventListener('play', () => { $('#play').classList.add('playing'); $('#play').setAttribute('aria-label', 'Pause'); requestAnimationFrame(tick); });
-audio.addEventListener('pause', () => { $('#play').classList.remove('playing'); $('#play').setAttribute('aria-label', 'Play the recording'); });
+audio.addEventListener('play', () => { $('#play').classList.add('playing'); $('#play').setAttribute('aria-label', t('Pause')); requestAnimationFrame(tick); });
+audio.addEventListener('pause', () => { $('#play').classList.remove('playing'); $('#play').setAttribute('aria-label', t('Play the recording')); });
 audio.addEventListener('ended', () => { audio.currentTime = 0; });
 
 for (const percent of SPEEDS) {
@@ -802,7 +834,7 @@ $('#lyrics-toggle').addEventListener('click', () => {
   panel.hidden = !panel.hidden;
   if (!panel.hidden && !$('#about').hidden) $('#about-toggle').click();
   $('#lyrics-toggle').setAttribute('aria-pressed', String(!panel.hidden));
-  $('#lyrics-toggle').textContent = panel.hidden ? 'Show song text' : 'Hide song text';
+  $('#lyrics-toggle').textContent = panel.hidden ? t('Show song text') : t('Hide song text');
   if (S.current >= 0) requestAnimationFrame(() => highlight(S.current, false));
 });
 
@@ -810,11 +842,12 @@ $('#lyrics-close').addEventListener('click', () => $('#lyrics-toggle').click());
 
 // What this level is, in words: the harmony, what the left hand does with it and why (written at build time).
 function paintAbout() {
-  const about = S.score?.about || [];
+  const all = S.score?.about || [];
+  const about = Array.isArray(all) ? all : all[language()] || all.en || [];   // levels built before the app spoke German carry one list
   $('#about-toggle').hidden = !about.length;
   if (!about.length) $('#about').hidden = true;
   $('#about-toggle').setAttribute('aria-pressed', String(!$('#about').hidden));
-  $('#about-title').textContent = S.level ? levelName(S.level) : 'This level';
+  $('#about-title').textContent = S.level ? levelName(S.level) : t('This level');
   $('#about-text').replaceChildren(...about.flatMap((part) => [el('h4', { textContent: part.head }), el('p', { textContent: part.text })]));
 }
 $('#about-toggle').addEventListener('click', () => {
@@ -822,7 +855,7 @@ $('#about-toggle').addEventListener('click', () => {
   panel.hidden = !panel.hidden;
   if (!panel.hidden && !$('#lyrics').hidden) $('#lyrics-toggle').click();
   $('#about-toggle').setAttribute('aria-pressed', String(!panel.hidden));
-  $('#about-toggle').textContent = panel.hidden ? 'Explain this level' : 'Hide the explanation';
+  $('#about-toggle').textContent = panel.hidden ? t('Explain this level') : t('Hide the explanation');
   if (S.current >= 0) requestAnimationFrame(() => highlight(S.current, false));
 });
 $('#about-close').addEventListener('click', () => $('#about-toggle').click());
@@ -861,7 +894,7 @@ function preferred(mics) {
 }
 
 async function openMic() {
-  if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser does not let the page use the microphone here. Let the Mac do the listening.');
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error(t('This browser does not let the page use the microphone here. Let the Mac do the listening.'));
   input.context = input.context || new AudioContext();
   await input.context.resume();
   const listen = (deviceId) => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(deviceId ? { deviceId: { exact: deviceId } } : {}) } });
@@ -896,7 +929,7 @@ async function openMic() {
     input.wired = input.stream;
   }
   input.micName = using().label.replace(/\s*\((Built-in|[0-9a-f]{4}:[0-9a-f]{4})\)$/i, '');
-  if (input.context.state !== 'running') throw new Error('Click once in the window on the Mac, so it may listen.');
+  if (input.context.state !== 'running') throw new Error(t('Click once in the window on the Mac, so it may listen.'));
 }
 
 // A stand-in player for trying the app without a piano: plays at 80 % with a slip now and then.
@@ -925,7 +958,7 @@ async function paintMicPick() {
   pick.hidden = !mics.length;
   const want = preferred(mics);
   pick.replaceChildren(...mics.map((d) => el('option', { value: d.deviceId, textContent: d.label, selected: d.deviceId === want?.deviceId })));
-  if (!want) pick.prepend(el('option', { value: '', textContent: 'Whatever the browser picks', selected: true }));
+  if (!want) pick.prepend(el('option', { value: '', textContent: t('Whatever the browser picks'), selected: true }));
 }
 $('#mic-pick').addEventListener('change', (event) => {
   if (event.target.value) localStorage.setItem('mic', event.target.value); else localStorage.removeItem('mic');
@@ -934,7 +967,7 @@ $('#mic-pick').addEventListener('change', (event) => {
   input.stream = null;
 });
 $('#mic-allow').addEventListener('click', async () => {
-  try { await openMic(); } catch (error) { toast(error.name === 'NotAllowedError' ? 'The microphone is blocked for this page. Allow it in the browser’s address bar.' : error.message, 7000); }
+  try { await openMic(); } catch (error) { toast(error.name === 'NotAllowedError' ? t('The microphone is blocked for this page. Allow it in the browser’s address bar.') : error.message, 7000); }
   paintMicPick();
 });
 
@@ -947,16 +980,16 @@ function chooseSource() {
     list.append(button);
     return button;
   };
-  const piano = add('midi', 'USB piano', 'Looking for a piano. If the browser asks whether this page may use MIDI devices, allow it.', true);
-  add('mic', 'Microphone', 'Works without a cable. Follows the tune well, hears chords and the left hand less reliably, and only marks wrong notes it is sure about.');
+  const piano = add('midi', t('USB piano'), t('Looking for a piano. If the browser asks whether this page may use MIDI devices, allow it.'), true);
+  add('mic', t('Microphone'), t('Works without a cable. Follows the tune well, hears chords and the left hand less reliably, and only marks wrong notes it is sure about.'));
   paintMicPick();
-  if (demo) add('demo', 'Demo player', 'The app plays by itself at 80 % with a few slips, to show how play mode looks.');
+  if (demo) add('demo', t('Demo player'), t('The app plays by itself at 80 % with a few slips, to show how play mode looks.'));
   $('#source-dialog').showModal();
   midiInputs().then((inputs) => {
     piano.disabled = !inputs.length;
-    $('strong', piano).textContent = inputs.length ? `USB piano: ${inputs[0].name}` : 'USB piano';
-    $('span', piano).textContent = inputs.length ? 'Exact: every key of both hands is checked.'
-      : 'No piano found. Connect the Clavinova with a USB cable (the socket marked USB TO HOST), switch it on, then open this again.';
+    $('strong', piano).textContent = inputs.length ? t('USB piano: {name}', { name: inputs[0].name }) : t('USB piano');
+    $('span', piano).textContent = inputs.length ? t('Exact: every key of both hands is checked.')
+      : t('No piano found. Connect the Clavinova with a USB cable (the socket marked USB TO HOST), switch it on, then open this again.');
   });
 }
 
@@ -966,12 +999,12 @@ async function startMode(source) {
   try {
     if (source === 'midi') {
       const inputs = await midiInputs();
-      if (!inputs.length) throw new Error('No USB piano found.');
+      if (!inputs.length) throw new Error(t('No USB piano found.'));
       for (const device of inputs) device.onmidimessage = onMidi;
     }
     if (source === 'mic') await openMic();
   } catch (error) {
-    toast(error.name === 'NotAllowedError' ? 'The microphone is blocked for this page. Allow it in the browser’s address bar, then start again.' : error.message, 7000);
+    toast(error.name === 'NotAllowedError' ? t('The microphone is blocked for this page. Allow it in the browser’s address bar, then start again.') : error.message, 7000);
     publish({ error: error.message });
     return;
   }
@@ -985,7 +1018,7 @@ async function startMode(source) {
   const start = S.loop ? Math.max(0, S.steps.findIndex((s) => s.bar >= S.loop.from)) : 0;
   jumpTo(start, true);
   showModeRow(true);
-  $('#ear-text').textContent = source === 'midi' ? 'Listening to the piano' : source === 'mic' ? `Listening through ${input.micName || 'the microphone'}` : 'Demo player';
+  $('#ear-text').textContent = source === 'midi' ? t('Listening to the piano') : source === 'mic' ? t('Listening through {mic}', { mic: input.micName || t('the microphone') }) : t('Demo player');
   paintHud();
   if (source === 'demo') startDemo();
   publish();
@@ -1029,7 +1062,7 @@ function played(result) {
   publish();
   // the last notes get to ring out before the result covers the sheet
   if (f.done) {
-    $('#feel').textContent = 'Played through';
+    $('#feel').textContent = t('Played through');
     input.endTimer ??= setTimeout(finishMode, RING_OUT);
   }
 }
@@ -1049,9 +1082,9 @@ function paintHud(h = hud()) {
   $('#tally-bad').textContent = h.bad;
   const offset = Math.max(-1, Math.min(1, (h.drift - 1) / 0.3));
   $('#needle-hand').style.left = `${50 + 46 * offset}%`;
-  const pace = h.ofTarget === null ? '' : ` at ${Math.round(100 * h.ofTarget)}% of the written tempo`;
-  $('#feel').textContent = h.waiting ? 'Waiting for the right note' : h.feel === null ? 'Play the first note'
-    : h.feel === 'steady' ? `Steady${pace}` : h.feel === 'rushing' ? 'Getting faster' : 'Slowing down';
+  const pace = h.ofTarget === null ? '' : t(' at {percent}% of the written tempo', { percent: Math.round(100 * h.ofTarget) });
+  $('#feel').textContent = h.waiting ? t('Waiting for the right note') : h.feel === null ? t('Play the first note')
+    : h.feel === 'steady' ? t('Steady') + pace : h.feel === 'rushing' ? t('Getting faster') : t('Slowing down');
 }
 
 // The recording of a run: a wav of what the microphone heard and a note of what the app made of it.
@@ -1074,8 +1107,8 @@ async function saveTape() {
     const saved = await fetch(url('wav'), { method: 'POST', body: wav.buffer }).then((r) => r.json());
     await fetch(url('json'), { method: 'POST', body: JSON.stringify(notes) });
     if (saved.error) throw new Error(saved.error);
-    toast(`Recording saved: ${saved.file}`, 6000);
-  } catch (error) { toast(`The recording could not be saved. ${error.message}`); }
+    toast(t('Recording saved: {file}', { file: saved.file }), 6000);
+  } catch (error) { toast(t('The recording could not be saved. {why}', { why: error.message })); }
 }
 
 function stopMode(report = true) {
@@ -1096,7 +1129,7 @@ async function finishMode() {
   const summary = f.summary();
   const source = S.source;
   stopMode(false);
-  if (summary.steps < 8) { toast('Too short to count as a run.'); publish(); return; }
+  if (summary.steps < 8) { toast(t('Too short to count as a run.')); publish(); return; }
   const run = { ...summary, source, hands: S.hands, wait: f.wait, loop: S.loop };
   if (sight.on) run.sight = { pace: sight.pace, lead: sight.lead };
   if (!S.loop && source !== 'demo') {
@@ -1112,42 +1145,43 @@ function figure(value, label) { return el('div', { className: 'figure' }, el('st
 function showResult(run, remote = false) {
   const body = $('#result-body');
   body.replaceChildren();
-  const which = run.hands === 'l' ? ', left hand' : run.hands === 'r' ? ', right hand' : '';
-  $('#result-title').textContent = (run.finished ? 'Played through' : `Stopped in bar ${S.steps[Math.min(run.steps, S.steps.length - 1)]?.bar ?? '?'}`) + which;
+  const which = run.hands === 'l' ? t(', left hand') : run.hands === 'r' ? t(', right hand') : '';
+  $('#result-title').textContent = (run.finished ? t('Played through') : t('Stopped in bar {bar}', { bar: S.steps[Math.min(run.steps, S.steps.length - 1)]?.bar ?? '?' })) + which;
   body.append(el('div', { className: 'figures' },
-    figure(`${Math.round(100 * run.accuracy)}%`, 'notes right'),
-    figure(run.bpm ?? '–', `your tempo (written: ${Math.round(run.target)})`),
-    figure(run.steadiness >= 0.8 ? 'Even' : run.steadiness >= 0.6 ? 'Fairly even' : 'Uneven', 'pulse'),
-    figure(String(run.wrong + run.missed), run.source === 'mic' ? 'slips heard' : 'slips')));
+    figure(`${Math.round(100 * run.accuracy)}%`, t('notes right')),
+    figure(run.bpm ?? '–', t('your tempo (written: {bpm})', { bpm: Math.round(run.target) })),
+    figure(run.steadiness >= 0.8 ? t('Even') : run.steadiness >= 0.6 ? t('Fairly even') : t('Uneven'), t('pulse')),
+    figure(String(run.wrong + run.missed), run.source === 'mic' ? t('slips heard') : t('slips'))));
   if (run.sight) {
-    const lead = run.sight.lead === 0 ? 'on the beat' : run.sight.lead > 0 ? `${run.sight.lead} ${run.sight.lead === 1 ? 'beat' : 'beats'} early` : `${-run.sight.lead} ${run.sight.lead === -1 ? 'beat' : 'beats'} late`;
-    body.append(el('p', { className: 'hint', textContent: `Sight reading: the notes were covered at ${run.sight.pace}% of the written tempo, ${lead}.` }));
+    const size = Math.abs(run.sight.lead) === 1 ? t('1 beat') : t('{n} beats', { n: number(Math.abs(run.sight.lead)) });
+    const lead = run.sight.lead === 0 ? t('on the beat') : run.sight.lead > 0 ? t('{beats} early', { beats: size }) : t('{beats} late', { beats: size });
+    body.append(el('p', { className: 'hint', textContent: t('Sight reading: the notes were covered at {pace}% of the written tempo, {lead}.', { pace: run.sight.pace, lead }) }));
   }
-  if (run.source === 'mic') body.append(el('p', { className: 'hint', textContent: 'Through the microphone only clear wrong notes are counted; left-out notes and chords are not judged.' }));
+  if (run.source === 'mic') body.append(el('p', { className: 'hint', textContent: t('Through the microphone only clear wrong notes are counted; left-out notes and chords are not judged.') }));
   const bars = Object.entries(run.bars || {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([bar]) => Number(bar)).sort((a, b) => a - b);
   if (bars.length) {
     const list = el('div', { className: 'bars-list' });
     for (const bar of bars) {
-      const button = el('button', { type: 'button', textContent: `Bar ${bar}` });
-      button.addEventListener('click', () => { setLoop(Math.max(1, bar - 1), bar + 1); $('#result-dialog').close(); toast(`Repeating bars ${Math.max(1, bar - 1)} to ${bar + 1}. Play the recording or start play mode.`); });
+      const button = el('button', { type: 'button', textContent: t('Bar {bar}', { bar }) });
+      button.addEventListener('click', () => { setLoop(Math.max(1, bar - 1), bar + 1); $('#result-dialog').close(); toast(t('Repeating bars {from} to {to}. Play the recording or start play mode.', { from: Math.max(1, bar - 1), to: bar + 1 })); });
       list.append(button);
     }
-    body.append(el('p', { textContent: 'Where it went wrong. Choose a bar to repeat it with its neighbours:' }), list);
+    body.append(el('p', { textContent: t('Where it went wrong. Choose a bar to repeat it with its neighbours:') }), list);
   }
   const runs = S.runs[String(S.level)] || [];
   const next = S.song.levels.find((l) => l > S.level && !(S.song.same_as_before || []).includes(l));
   if (!remote && !run.loop && (run.hands ?? 'both') === 'both' && next && readyForNextLevel(runs)) {
-    const up = el('button', { type: 'button', className: 'solid', textContent: `Go to ${levelName(next).toLowerCase()}` });
+    const up = el('button', { type: 'button', className: 'solid', textContent: t('Go to {level}', { level: levelInText(next) }) });
     up.addEventListener('click', async () => { $('#result-dialog').close(); await setMyLevel(next, 'two clean runs in the app'); go(`#/song/${S.song.slug}/${next}`); });
-    body.append(el('div', { className: 'suggest' }, el('span', { textContent: `Two clean, even runs in a row. Level ${next} is waiting.` }), up));
+    body.append(el('div', { className: 'suggest' }, el('span', { textContent: t('Two clean, even runs in a row. {level} is waiting.', { level: levelName(next) }) }), up));
   }
   if (!remote && !run.loop && run.finished && (run.hands === 'l' || run.hands === 'r') && run.accuracy >= 0.9) {
     const other = run.hands === 'l' ? 'r' : 'l';
     const tried = runs.some((r) => r.hands === other);
     const to = tried ? 'both' : other;
-    const on = el('button', { type: 'button', className: 'solid', textContent: to === 'both' ? 'Both hands' : to === 'r' ? 'Right hand' : 'Left hand' });
+    const on = el('button', { type: 'button', className: 'solid', textContent: to === 'both' ? t('Both hands') : to === 'r' ? t('Right hand') : t('Left hand') });
     on.addEventListener('click', () => { $('#result-dialog').close(); setHands(to); });
-    body.append(el('div', { className: 'suggest' }, el('span', { textContent: to === 'both' ? 'Each hand has had its turn. Put them together?' : `That hand sits. Now the ${to === 'r' ? 'right' : 'left'} one?` }), on));
+    body.append(el('div', { className: 'suggest' }, el('span', { textContent: to === 'both' ? t('Each hand has had its turn. Put them together?') : to === 'r' ? t('That hand sits. Now the right one?') : t('That hand sits. Now the left one?') }), on));
   }
   $('#result-dialog').showModal();
 }
@@ -1178,27 +1212,27 @@ $('#history-open').addEventListener('click', () => {
   const body = $('#history-body');
   body.replaceChildren();
   const runs = (S.runs[String(S.level)] || []).slice(-12).reverse();
-  if (!runs.length) body.append(el('p', { textContent: `No runs on ${levelName(S.level).toLowerCase()} yet. Start play mode and play it through; every run is kept here.` }));
+  if (!runs.length) body.append(el('p', { textContent: t('No runs on {level} yet. Start play mode and play it through; every run is kept here.', { level: levelInText(S.level) }) }));
   else {
     const trouble = troubleBars(S.runs[String(S.level)] || []).filter((t) => t.n >= 2).slice(0, 6);
     if (trouble.length) {
       const list = el('div', { className: 'bars-list' });
       for (const { bar } of trouble) {
-        const button = el('button', { type: 'button', textContent: `Bar ${bar}` });
+        const button = el('button', { type: 'button', textContent: t('Bar {bar}', { bar }) });
         button.addEventListener('click', () => { setLoop(Math.max(1, bar - 1), bar + 1); $('#history-dialog').close(); });
         list.append(button);
       }
-      body.append(el('p', { textContent: 'Bars that keep going wrong (marked with a red dot on the sheet). Choose one to repeat it:' }), list);
+      body.append(el('p', { textContent: t('Bars that keep going wrong (marked with a red dot on the sheet). Choose one to repeat it:') }), list);
     }
     const table = el('table', { className: 'runs' });
-    table.append(el('tr', {}, ...['When', 'Hands', 'Notes right', 'Tempo', 'Pulse', 'Heard by'].map((h) => el('th', { textContent: h }))));
+    table.append(el('tr', {}, ...['When', 'Hands', 'Notes right', 'Tempo', 'Pulse', 'Heard by'].map((h) => el('th', { textContent: t(h) }))));
     for (const run of runs) {
-      const when = new Date(run.date).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-      table.append(el('tr', {}, el('td', { textContent: when + (run.finished ? '' : ' (not to the end)') }),
-        el('td', { textContent: run.hands === 'l' ? 'left' : run.hands === 'r' ? 'right' : 'both' }),
-        el('td', { textContent: `${Math.round(100 * run.accuracy)}%` }), el('td', { textContent: run.bpm ? `${run.bpm} of ${Math.round(run.target)}` : '–' }),
-        el('td', { textContent: run.steadiness >= 0.8 ? 'even' : run.steadiness >= 0.6 ? 'fairly even' : 'uneven' }),
-        el('td', { textContent: run.source === 'midi' ? 'USB piano' : run.source === 'mic' ? 'microphone' : 'demo' })));
+      const when = new Date(run.date).toLocaleString(language(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      table.append(el('tr', {}, el('td', { textContent: when + (run.finished ? '' : t(' (not to the end)')) }),
+        el('td', { textContent: run.hands === 'l' ? t('left') : run.hands === 'r' ? t('right') : t('both') }),
+        el('td', { textContent: `${Math.round(100 * run.accuracy)}%` }), el('td', { textContent: run.bpm ? t('{done} of {total}', { done: run.bpm, total: Math.round(run.target) }) : '–' }),
+        el('td', { textContent: run.steadiness >= 0.8 ? t('even') : run.steadiness >= 0.6 ? t('fairly even') : t('uneven') }),
+        el('td', { textContent: run.source === 'midi' ? t('USB piano') : run.source === 'mic' ? t('microphone') : t('demo') })));
     }
     body.append(table);
   }
@@ -1227,12 +1261,13 @@ function publish(extra = {}) {
 function command(body) {
   return post('/api/session', { type: 'command', from: me, song: S.song.slug, level: S.level, hands: S.hands, wait: $('#wait').checked,
     sight: { on: sight.on, pace: sight.pace, lead: sight.lead }, ...body })
-    .then(() => { if (body.action === 'start') toast('Asked the Mac to listen.'); })
+    .then(() => { if (body.action === 'start') toast(t('Asked the Mac to listen.')); })
     .catch((error) => toast(error.message));
 }
 
 async function onMessage(message) {
   if (message.from === me) return;
+  if (message.type === 'language') { if (message.language !== language()) location.reload(); return; }
   if (message.type === 'library') { await refreshLibrary(); if (S.song && !$('#song').hidden) { const slug = S.song.slug, level = S.level; S.song = null; openSong(slug, level); } return; }
   if (message.type === 'command' && S.status.this_mac) {
     if (message.action === 'start') {
@@ -1253,7 +1288,7 @@ async function onMessage(message) {
     return;
   }
   if (message.type === 'state' && !S.status.this_mac) {
-    if (message.error) return toast(`The Mac says: ${message.error}`, 7000);
+    if (message.error) return toast(t('The Mac says: {error}', { error: message.error }), 7000);
     if (message.mode === 'play') {
       if (!S.song || S.song.slug !== message.song || S.level !== message.level || $('#song').hidden) {
         history.replaceState(null, '', `#/song/${message.song}/${message.level}`);
@@ -1261,7 +1296,7 @@ async function onMessage(message) {
       }
       if (S.hands !== message.hands) setHands(message.hands);
       if (S.mode !== 'mirror') { audio.pause(); S.mode = 'mirror'; showModeRow(true); }
-      $('#ear-text').textContent = message.source === 'midi' ? 'The Mac hears the piano' : 'The Mac listens through its microphone';
+      $('#ear-text').textContent = message.source === 'midi' ? t('The Mac hears the piano') : t('The Mac listens through its microphone');
       $('#wait').checked = Boolean(message.wait);
       paintMarks(new Map(message.marks));
       highlight(message.index);
@@ -1275,10 +1310,10 @@ async function onMessage(message) {
         const t0 = performance.now() - cover.ran * 1000;
         if (sight.t0 === null || sight.q0 !== cover.q0) sightStart(cover.q0, t0); else sight.t0 = t0;
       }
-      if (cover) $('#mode-sight').textContent = `Cover ${Math.round(S.score.bpm * cover.pace / 100)}`;
+      if (cover) $('#mode-sight').textContent = t('Cover {bpm}', { bpm: Math.round(S.score.bpm * cover.pace / 100) });
     } else if (S.mode === 'mirror') {
       S.mode = 'idle'; showModeRow(false); sightRestore(); paintSight();
-      if (!message.result) toast('Play mode ended on the Mac.');
+      if (!message.result) toast(t('Play mode ended on the Mac.'));
       if (message.result && S.song) { try { S.runs = await get(`/api/progress?song=${S.song.slug}`); } catch { /* keep the old log */ } showResult(message.result, true); paintTrouble(); }
     }
   }
@@ -1297,13 +1332,13 @@ async function paintShare() {
   if (!S.status.sharing) return;
   const links = S.status.urls.map((url) => el('a', { href: url, textContent: url.replace('http://', '') }));
   if (S.status.qr) {
-    const code = el('div', { className: 'qr', role: 'img', ariaLabel: 'QR code with the address for the iPad' });
+    const code = el('div', { className: 'qr', role: 'img', ariaLabel: t('QR code with the address for the iPad') });
     code.innerHTML = S.status.qr;  // drawn by this Mac's own server
     urls.append(code, el('div', { className: 'urls-text' },
-      el('p', { textContent: 'Point the iPad\u2019s camera at the code and tap the link it shows.' }),
-      el('p', { className: 'hint', textContent: 'Or type one of these into Safari:' }), ...links));
+      el('p', { textContent: t('Point the iPad’s camera at the code and tap the link it shows.') }),
+      el('p', { className: 'hint', textContent: t('Or type one of these into Safari:') }), ...links));
   } else {
-    urls.append(el('p', { textContent: 'Open one of these in Safari on the iPad:' }), ...links);
+    urls.append(el('p', { textContent: t('Open one of these in Safari on the iPad:') }), ...links);
   }
 }
 $('#share-open').addEventListener('click', () => { paintShare(); $('#share-dialog').showModal(); });
@@ -1331,7 +1366,17 @@ document.addEventListener('keydown', (event) => {
   try {
     S.status = await get('/api/status');
     S.library = await get('/api/library');
-  } catch { document.body.textContent = 'Tastenleiter is not running. Start it with “uv run sheet app”.'; return; }
+  } catch { document.body.textContent = t('Tastenleiter is not running. Start it with “uv run sheet app”.'); return; }
+  setLanguage(S.status.language);
+  translatePage();
+  for (const button of $$('#language button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.language === language()));
+    button.addEventListener('click', async () => {
+      if (button.dataset.language === language()) return;
+      try { await post('/api/language', { language: button.dataset.language }); location.reload(); } catch (error) { toast(error.message); }
+    });
+  }
+  document.documentElement.classList.remove('loading');
   listenToServer();
   route();
 })();

@@ -8,6 +8,14 @@ its name: "Simple" or "Arranged from the original" ([what that means](the-origin
 
 ![Song library](images/library.png)
 
+## Language
+
+The app speaks German and English. "DE | EN" at the top of the start page switches; the choice
+is kept on the computer that runs Tastenleiter and holds for every screen, the iPad included.
+It covers the app, the explanations of the levels (in German with German note names: H, B, Fis,
+Es) and the words printed on the sheets. A PDF keeps the language it was built in until the
+level is built again. German is the default; the pictures in this guide show the English app.
+
 ## Reading a level
 
 The ladder across the top switches between the 19 levels. The dot marks your own level; the line

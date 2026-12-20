@@ -6,6 +6,7 @@ Everything the app does, and a little more, is available as `uv run sheet <comma
 |---|---|
 | `sheet list` | songs and their current level |
 | `sheet ladder` | all 19 levels |
+| `sheet words [song]` | write the explanations and the words on the pages of all built levels again, in both languages, without engraving (after the wording changed) |
 | `sheet build` | engrave every song at its current level into `2_Output/` |
 | `sheet build <song>` | one song at its current level |
 | `sheet build <song> --level 7` | one specific level |

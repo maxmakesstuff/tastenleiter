@@ -51,8 +51,12 @@ RH_ARRANGED = [
 ARRANGED = {"rhythm": RHYTHM, "key": KEY, "lh": LH_ARRANGED, "rh": RH_ARRANGED}
 
 
-def labels(version: str = "simple") -> dict:
-    return ARRANGED if version == "arranged" else DIMS
+def labels(version: str = "simple", lang: str = "en") -> dict:
+    tables = ARRANGED if version == "arranged" else DIMS
+    if lang == "en":
+        return tables
+    from . import words
+    return {name: [words.tr(text, lang) for text in table] for name, table in tables.items()}
 
 
 @dataclass(frozen=True)
@@ -62,8 +66,9 @@ class Dims:
     lh: int
     rh: int
 
-    def describe(self, version: str = "simple") -> list[str]:
-        return [f"{name}: {table[getattr(self, name)]}" for name, table in labels(version).items()]
+    def describe(self, version: str = "simple", lang: str = "en") -> list[str]:
+        from . import words
+        return [f"{words.tr(name, lang)}: {table[getattr(self, name)]}" for name, table in labels(version, lang).items()]
 
     def with_pins(self, pins: dict) -> "Dims":
         clean = {}

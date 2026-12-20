@@ -3,7 +3,8 @@
 ## Your songs
 
 The start page lists every song with a small picture of its ladder: which levels exist and which
-one is yours. Click a song to open it.
+one is yours. Click a song to open it. A song that exists in two versions has a switch under
+its name: "Simple" or "Arranged from the original" ([what that means](the-original.md)).
 
 ![Song library](images/library.png)
 
@@ -17,6 +18,12 @@ The numbers above and below the notes are fingerings (1 is the thumb). They appe
 could not work them out yourself: at the start, after a rest, when the hand moves or stretches,
 and at the start of every fourth bar. A box above the first bar of a page spells the black keys
 of the key signature in German note names, for example `fis, cis` for F sharp and C sharp.
+
+A song with a complete copy has one more rung, "Original": the piece as written. The switch above
+the ladder chooses between the simple and the arranged ladder; all screens follow it.
+
+"Explain this level" opens a short text next to the sheet: the chords of the piece, what the left
+hand does with them at this level and why, and where its pattern comes back.
 
 "PDF" opens the printable sheet.
 
@@ -105,6 +112,8 @@ Code check only work on the computer itself.
 - **By hand**: write a `.song` file ([Song format](song-format.md)), then open the song and
   press "Create all levels".
 - **From a scan**: "Add a song", pick the PDF, click the first and the last page of the piece,
-  fill in the title, and press "Create all levels". This needs the scan reader from
+  fill in the title, choose what to make of it, and press "Create all levels". "Simple" reads
+  the tune and the chords, "Arranged from the original" copies the whole piano part (for the
+  arranged ladder and level 20), "Both" does both. This needs the scan reader from
   [Getting started](getting-started.md). The song is marked "not checked yet" until someone has
-  compared it with the scan.
+  compared it with the scan; a copy of the whole piano part needs that check more than a tune.

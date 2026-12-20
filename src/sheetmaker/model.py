@@ -184,6 +184,28 @@ class Note:
     onset: F
     dur: F
     pitch: Pitch
+    under: tuple = ()  # what the original puts below this melody note: (steps, semitones) down from it
+
+    @property
+    def end(self) -> F:
+        return self.onset + self.dur
+
+
+@dataclass(frozen=True)
+class Item:
+    """One written symbol of a complete transcription (`songs/*.score`): a note, a chord or a rest."""
+
+    onset: F
+    dur: F  # how long it sounds, tuplets counted in
+    pitches: tuple = ()  # low to high; empty = rest
+    value: str = "4"  # the written value in LilyPond terms: "8", "4.", ...
+    ties: tuple = ()  # per pitch: tied to the same pitch in the next symbol
+    tuplet: tuple | None = None  # (3, 2) on the first symbol of a triplet group
+    closes: int = 0  # tuplet groups that end after this symbol
+    grace: tuple = ()  # small notes before it: ((pitches, value), ...)
+    marks: tuple = ()  # "(", ")", "p", "mf", "stacc", "fermata" ...
+    hidden: bool = False  # a rest that takes time but is not printed
+    clef: str = ""  # clef change in front of it
 
     @property
     def end(self) -> F:
@@ -203,6 +225,8 @@ class Song:
     bars: list[Bar] = field(default_factory=list)
     notes: list[Note] = field(default_factory=list)
     chords: list[ChordEvent] = field(default_factory=list)
+    full: dict | None = None  # complete transcription: hand ("r", "l") -> voices -> Items
+    hands: dict = field(default_factory=dict)  # the same as sounding notes per hand, ties joined
 
     def bar_at(self, t: F) -> Bar:
         for bar in self.bars:

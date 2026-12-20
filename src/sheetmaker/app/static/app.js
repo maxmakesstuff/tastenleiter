@@ -85,6 +85,23 @@ async function refreshLibrary() {
   if (!$('#home').hidden) renderHome();
 }
 
+// Simple (accompaniment built from the chords) or arranged (thinned out from the original): the choice
+// is kept per song on the Mac, so every screen shows the same one.
+const VERSION_NAMES = { simple: 'Simple', arranged: 'Arranged from the original' };
+async function setVersion(slug, version) {
+  try { await post('/api/version', { song: slug, version }); } catch (error) { toast(error.message); }
+}
+function versionSwitch(song, className) {
+  const group = el('div', { className, role: 'group', ariaLabel: `Version of ${song.title}` });
+  for (const version of song.versions) {
+    const button = el('button', { textContent: VERSION_NAMES[version] });
+    button.setAttribute('aria-pressed', String(version === song.version));
+    button.addEventListener('click', (event) => { event.stopPropagation(); if (version !== song.version) setVersion(song.slug, version); });
+    group.append(button);
+  }
+  return group;
+}
+
 function renderHome() {
   const list = $('#songs');
   list.replaceChildren();
@@ -93,21 +110,28 @@ function renderHome() {
   $('#share-open').hidden = !S.status.this_mac;
   for (const song of S.library.songs) {
     const mini = el('div', { className: 'mini' });
-    for (let level = 1; level <= S.status.max_level; level++) {
+    const top = song.top || S.status.max_level;
+    for (let level = 1; level <= top; level++) {
       const bar = el('i');
-      bar.style.height = `${22 + 78 * level / S.status.max_level}%`;
+      bar.style.height = `${22 + 78 * level / top}%`;
       if (song.levels.includes(level)) bar.className = 'built';
       if (level === song.level) bar.className = 'here';
+      if (level > S.status.max_level) bar.classList.add('original');
       mini.append(bar);
     }
     const built = song.levels.length;
+    const where = song.level > S.status.max_level ? 'You are on the original' : `You are on level ${song.level} of ${top}`;
+    const kinds = [song.versions?.length === 1 && song.versions[0] === 'arranged' ? 'arranged from the original' : '',
+      song.original ? 'with the original' : ''].filter(Boolean).join(', ');
     const row = el('button', { className: 'song-row' },
       el('div', {},
         el('div', { className: 'song-name' }, song.title, song.checked === false ? el('span', { className: 'badge', textContent: 'not checked yet' }) : null),
-        el('div', { className: 'song-meta', textContent: [song.composer, song.broken ? 'The song file has an error' : `${song.bars} bars`].filter(Boolean).join(', ') })),
-      el('div', {}, mini, el('div', { className: 'mini-says', textContent: built ? `You are on level ${song.level} of ${S.status.max_level}` : 'No levels built yet' })));
+        el('div', { className: 'song-meta', textContent: [song.composer, song.broken ? 'The song file has an error' : `${song.bars} bars`, kinds].filter(Boolean).join(', ') })),
+      el('div', {}, mini, el('div', { className: 'mini-says', textContent: built ? where : 'No levels built yet' })));
     row.addEventListener('click', () => go(`#/song/${song.slug}`));
-    list.append(el('li', {}, row));
+    const item = el('li', {}, row);
+    if ((song.versions || []).length > 1) item.append(versionSwitch(song, 'versions small'));
+    list.append(item);
   }
 }
 
@@ -203,7 +227,7 @@ $('#add-form').addEventListener('submit', async (event) => {
   button.disabled = true;
   try {
     const job = await post('/api/ingest', { pdf: pick.pdf, first: pick.first, last: pick.last ?? pick.first,
-      title: form.get('title'), composer: form.get('composer'), tempo: form.get('tempo') });
+      title: form.get('title'), composer: form.get('composer'), tempo: form.get('tempo'), versions: form.get('versions') || 'simple' });
     watchJob(job, $('#add-job'), (finished) => {
       button.disabled = false;
       if (finished.status === 'done' && finished.result.slug) {
@@ -259,7 +283,7 @@ async function openSong(slug, level) {
           watchJob(job, slot, () => { if (S.song?.slug === slug && !$('#song').hidden) { S.song = null; openSong(slug, null); } });
         } catch (error) { toast(error.message); button.disabled = false; }
       });
-      empty.append(el('p', { textContent: 'This song has no levels yet. Creating all 19 takes a minute or two.' }), button, slot);
+      empty.append(el('p', { textContent: 'This song has no levels yet. Creating them all takes a minute or two.' }), button, slot);
     }
     $('#sheet').replaceChildren(empty);
     return;
@@ -309,12 +333,19 @@ function renderNotice() {
   if (report) slot.replaceChildren(el('p', { textContent: 'The last check ended without marking the song as checked. Its report:' }), jobView(report, 40));
 }
 
+const levelName = (level) => (level > S.status.max_level ? 'The original' : `Level ${level}`);
+
 function renderLadder(hover = null) {
   const rail = $('#ladder');
-  if (rail.children.length !== S.status.max_level) {
+  const top = S.song.top || S.status.max_level;
+  const switcher = $('#versions');
+  switcher.hidden = (S.song.versions || []).length < 2;
+  for (const button of switcher.children) button.setAttribute('aria-pressed', String(button.dataset.version === S.song.version));
+  if (rail.children.length !== top) {
     rail.replaceChildren();
-    for (let level = 1; level <= S.status.max_level; level++) {
-      const rung = el('button', { className: 'rung', textContent: String(level) });
+    for (let level = 1; level <= top; level++) {
+      const original = level > S.status.max_level;
+      const rung = el('button', { className: original ? 'rung original' : 'rung', textContent: original ? 'Original' : String(level) });
       rung.dataset.level = level;
       rung.addEventListener('click', () => go(`#/song/${S.song.slug}/${level}`));
       // the preview is for a mouse or the keyboard only: when a tap changes the page, iPad Safari
@@ -331,17 +362,18 @@ function renderLadder(hover = null) {
     rung.setAttribute('aria-current', level === S.level);
     rung.classList.toggle('mine', level === S.song.level);
     rung.classList.toggle('same', (S.song.same_as_before || []).includes(level));
-    rung.setAttribute('aria-label', `Level ${level}${level === S.song.level ? ', your level' : ''}`);
+    rung.setAttribute('aria-label', `${levelName(level)}${level === S.song.level ? ', your level' : ''}`);
   }
   const says = $('#ladder-says');
   const level = hover || S.level;
-  const step = S.library.ladder[level - 1];
+  const step = (S.library.ladders?.[S.song.version] || S.library.ladder)[level - 1];
   if (!step) return says.replaceChildren();
   const same = (S.song.same_as_before || []).includes(level);
-  const text = level === 1 ? `Level 1: ${step.adds}` : `Level ${level} adds: ${step.adds}${same ? ' (changes nothing in this song)' : ''}`;
+  const text = level > S.status.max_level ? `Level ${level} is ${step.adds}` : level === 1 ? `Level 1: ${step.adds}`
+    : `Level ${level} adds: ${step.adds}${same ? ' (changes nothing in this song)' : ''}`;
   says.replaceChildren(el('span', { textContent: text }));
   if (!hover && S.level && S.level !== S.song.level) {
-    const mine = el('button', { textContent: `Make level ${S.level} my level` });
+    const mine = el('button', { textContent: `Make ${levelName(S.level).toLowerCase()} my level` });
     mine.addEventListener('click', () => setMyLevel(S.level, 'chosen in the app'));
     says.append(el('span', { textContent: `Your level is ${S.song.level}.` }), mine);
   } else if (!hover && S.level === S.song.level) says.append(el('span', { textContent: 'This is your level.' }));
@@ -353,7 +385,7 @@ async function setMyLevel(level, note) {
     S.song.level = level;
     renderLadder();
     refreshLibrary();
-    toast(`Level ${level} is now your level for this song.`);
+    toast(`${levelName(level)} is now your level for this song.`);
   } catch (error) { toast(error.message); }
 }
 
@@ -394,7 +426,9 @@ async function loadLevel(level) {
     if (!S.notes.has(id)) S.notes.set(id, []);
     S.notes.get(id).push(node);
   }
-  $('#song-sub').textContent = `Level ${level}, ${score.bars.filter((b) => b.number > 0).length} bars, quarter note = ${Math.round(score.bpm)}`;
+  const kind = level > S.status.max_level ? 'The original' : `Level ${level}${S.song.version === 'arranged' ? ', arranged from the original' : ''}`;
+  $('#song-sub').textContent = `${kind}, ${score.bars.filter((b) => b.number > 0).length} bars, quarter note = ${Math.round(score.bpm)}`;
+  paintAbout();
   $('#pdf-link').href = `${base}/sheet.pdf`;
   setHands(S.hands, true);
   paintSight();
@@ -766,12 +800,35 @@ function setLoop(from, to) { $('#loop-from').value = from; $('#loop-to').value =
 $('#lyrics-toggle').addEventListener('click', () => {
   const panel = $('#lyrics');
   panel.hidden = !panel.hidden;
+  if (!panel.hidden && !$('#about').hidden) $('#about-toggle').click();
   $('#lyrics-toggle').setAttribute('aria-pressed', String(!panel.hidden));
   $('#lyrics-toggle').textContent = panel.hidden ? 'Show song text' : 'Hide song text';
   if (S.current >= 0) requestAnimationFrame(() => highlight(S.current, false));
 });
 
 $('#lyrics-close').addEventListener('click', () => $('#lyrics-toggle').click());
+
+// What this level is, in words: the harmony, what the left hand does with it and why (written at build time).
+function paintAbout() {
+  const about = S.score?.about || [];
+  $('#about-toggle').hidden = !about.length;
+  if (!about.length) $('#about').hidden = true;
+  $('#about-toggle').setAttribute('aria-pressed', String(!$('#about').hidden));
+  $('#about-title').textContent = S.level ? levelName(S.level) : 'This level';
+  $('#about-text').replaceChildren(...about.flatMap((part) => [el('h4', { textContent: part.head }), el('p', { textContent: part.text })]));
+}
+$('#about-toggle').addEventListener('click', () => {
+  const panel = $('#about');
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden && !$('#lyrics').hidden) $('#lyrics-toggle').click();
+  $('#about-toggle').setAttribute('aria-pressed', String(!panel.hidden));
+  $('#about-toggle').textContent = panel.hidden ? 'Explain this level' : 'Hide the explanation';
+  if (S.current >= 0) requestAnimationFrame(() => highlight(S.current, false));
+});
+$('#about-close').addEventListener('click', () => $('#about-toggle').click());
+for (const button of $('#versions').children) {
+  button.addEventListener('click', () => { if (S.song && button.dataset.version !== S.song.version) setVersion(S.song.slug, button.dataset.version); });
+}
 
 // ------------------------------------------------------------------ ears: USB piano and microphone
 
@@ -1080,7 +1137,7 @@ function showResult(run, remote = false) {
   const runs = S.runs[String(S.level)] || [];
   const next = S.song.levels.find((l) => l > S.level && !(S.song.same_as_before || []).includes(l));
   if (!remote && !run.loop && (run.hands ?? 'both') === 'both' && next && readyForNextLevel(runs)) {
-    const up = el('button', { type: 'button', className: 'solid', textContent: `Go to level ${next}` });
+    const up = el('button', { type: 'button', className: 'solid', textContent: `Go to ${levelName(next).toLowerCase()}` });
     up.addEventListener('click', async () => { $('#result-dialog').close(); await setMyLevel(next, 'two clean runs in the app'); go(`#/song/${S.song.slug}/${next}`); });
     body.append(el('div', { className: 'suggest' }, el('span', { textContent: `Two clean, even runs in a row. Level ${next} is waiting.` }), up));
   }
@@ -1121,7 +1178,7 @@ $('#history-open').addEventListener('click', () => {
   const body = $('#history-body');
   body.replaceChildren();
   const runs = (S.runs[String(S.level)] || []).slice(-12).reverse();
-  if (!runs.length) body.append(el('p', { textContent: `No runs on level ${S.level} yet. Start play mode and play it through; every run is kept here.` }));
+  if (!runs.length) body.append(el('p', { textContent: `No runs on ${levelName(S.level).toLowerCase()} yet. Start play mode and play it through; every run is kept here.` }));
   else {
     const trouble = troubleBars(S.runs[String(S.level)] || []).filter((t) => t.n >= 2).slice(0, 6);
     if (trouble.length) {

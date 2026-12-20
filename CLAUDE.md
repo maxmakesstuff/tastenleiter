@@ -20,7 +20,8 @@ levels: the same piece carries the player from beginner to the original.
 |---|---|
 | `1_Sources/CurrentSkill/` | What the player can read now. Calibration only. |
 | `1_Sources/ComplexSheetMusic/` | Music the player wants to play (scans). Read-only. |
-| `songs/*.song` | One skeleton per song: melody + chord symbols. The single source of truth. |
+| `songs/*.song` | One skeleton per song: melody + chord symbols. The source of the simple ladder. |
+| `songs/*.score` | The complete piece, both hands with all voices. The source of the original (level 20) and of the arranged ladder. |
 | `2_Output/<Title>/` | Finished PDFs, one per level, each with an `.m4a` to listen to (`audio.py`: a sampled grand piano played with pedal) and a `.mid` for notation apps. Generated, never edit. |
 | `profile.yaml` | Current level per song, pins, feedback history. Written by the CLI. |
 | `soundfonts/` | Piano samples for the listening copy (1.2 GB, git-ignored, see Listening copy). |
@@ -38,13 +39,18 @@ uv run sheet list                      # songs and their current level
 uv run sheet ladder                    # all 19 levels, one change per step
 uv run sheet build [song]              # engrave at the current level -> 2_Output
 uv run sheet build song --level 7      # a specific level
-uv run sheet build song --all          # the whole ladder
+uv run sheet build song --all          # the whole ladder: every version the song has, and the original
+uv run sheet build song --level 7 --version arranged   # one level of the arranged ladder
+uv run sheet build song --level 20     # the original (needs songs/song.score)
 uv run sheet harder song [steps]       # player said "too easy": step up, log it, rebuild
 uv run sheet easier song [steps]       # player said "too hard"
 uv run sheet pin lh=2 [--song song]    # freeze one dimension; `lh=off` releases it
 uv run sheet import <pdf> 1 3 --slug my-song --title "My Song" [--composer X --tempo 66]
                                        # read scan pages 1-3 into songs/my-song.song
+uv run sheet import <pdf> 1 3 --slug my-song --versions both   # also the complete piano part -> songs/my-song.score
+uv run sheet import piece.musicxml --slug my-song --versions arranged   # from a notation file instead of a scan
 uv run sheet preview song              # skeleton as PNG in work/<song>/ to check against the source
+uv run sheet preview song --original   # the complete transcription (.score) as PNG
 uv run sheet pages <pdf> 5 7           # scan pages 5-7 -> PNG in work/scans/ for reading
 uv run sheet app [--share]             # Tastenleiter in the browser; --share lets an iPad join
 uv run pytest -q
@@ -190,6 +196,69 @@ from the player's side. What matters when changing it:
 - The practice history is `progress.json` (git-ignored). The player's level per song stays in
   `profile.yaml`.
 
+## Two ladders and the original
+
+A piano teacher's verdict on the first version: the left hand of the ladder was a scheme, not the
+composer's accompaniment, and the top of the ladder was not the piece. So a song can now have:
+
+- **Simple** (`.song`): the ladder below, its left hand built from the chord symbols (`lefthand.py`).
+- **Arranged** (`.score`): the same 19 steps, but both hands are thinned out from the original
+  (`reduce.py`). Left hand: bass notes as in the simple ladder (levels 1-6), then the original's
+  bass with the note it most uses above it, bass then chord, the original figure on the beats, on
+  the half beats, and all of it in one voice. Right hand: the tune (the top note of the first
+  right-hand voice), then the notes the original puts under it. Tuplets are snapped to sixteenths
+  here; ornaments, grace notes and second voices come only with the original.
+- **The original** (level 20, `cli.ORIGINAL`): the `.score` engraved as it stands
+  (`engrave.to_lilypond_full`), every voice, tuplets, grace notes, ornaments. It belongs to both
+  ladders. Not carried yet: repeats (write the piece out once through), pedal marks, 8va signs.
+
+Which versions a song has follows from its files. The player picks the one to see in the app (a
+switch on the song and in the song list); the choice is kept per song in `profile.yaml`
+(`version`), so every screen shows the same one, and `progress.json` keeps the arranged ladder's
+runs apart (`arranged` inside the song). Generated files: `2_Output/<Title>/<Title> - Arranged
+NN.pdf` and `... - Original.pdf`, app data in `work/app/<slug>/arranged/level-NN/` and
+`work/app/<slug>/level-20/`.
+
+Every level carries an explanation for the learner (`explain.py`, in `score.json` as `about`, in
+the app under "Explain this level"): the chords of the piece and where they come back, what the
+left hand does with them at this level and why, where its pattern repeats, what changed since the
+level below. It is generated from the notes, never written by hand.
+
+## Complete transcription format (`songs/*.score`)
+
+```
+title: Minuet in G
+composer: Christian Petzold (c. 1725)
+key: G
+time: 3/4
+tempo: 112
+---
+G |                                  # a line "chords |" opens a bar (chords as in .song)
+r: D5:q G4:e A4:e B4:e C5:e          # right hand
+l: <B3 D4>:h A3:q                    # left hand; <...> is a chord
+l2: G3:h S:q                         # a second voice of that hand (r2, r3, l2 ...)
+D |
+r: g{ B4:e } A4:h.                   # g{ } = grace notes before the next note
+l: D4:q D3:e C4:e B3:e A3:e
+```
+
+- Notes and durations as in `.song`, plus `x` (sixty-fourth). `R` is a rest, `S` a silent filler
+  (takes time, prints nothing: for a voice that enters late or leaves early), `R:bar` a rest for
+  the whole bar.
+- Every voice line must fill its bar exactly; the parser names the line that does not. The first
+  bar may be short (pickup) if all its voices agree.
+- Ties: `C4:q~` ties the note or the whole chord to the next symbol, `<C4~ E4>:q` only that note.
+- Tuplets: `3{ C4:e D4:e E4:e }` (three in the time of two), `5:4{ ... }` for others.
+- Marks before a note: `!p !mf !f !< !> !!` (dynamics, hairpins and their end), `!mordent !prall
+  !trill !turn`, `!bass !treble` (clef change), `(` opens a slur; after a note `)` closes it,
+  `'` is staccato, `^` a fermata (`C5:q'`, `G4:h^`).
+- `@key` and `@time` between bars as in `.song`.
+- The chord line is the analysis the levels and the explanations are built on: use slash chords
+  where the bass is not the root (`G/B`), so the bass notes of the low levels are the real ones.
+- `sheet import ... --versions arranged|both` writes a machine reading of the piano part
+  (`fullimport.py`); it marks the bars whose voices did not add up with `# bar N: check`. It is a
+  draft: compare every bar with the scan (`sheet preview <slug> --original`).
+
 ## The ladder
 
 Four independent dimensions; each level raises exactly one of them by one step (enforced by a test):
@@ -234,7 +303,9 @@ C G7 | C5:e D5:e E5:q B4:e D5:q C5:e~
 
 ## Architecture
 
-`skeleton.py` parses a song into `model.Song` (bars, melody notes, chord events; all times are
+`fullscore.py` parses a `.score` into the same `model.Song` with `full` (the written symbols per
+hand and voice) and `hands` (the sounding notes); `cli.arrange` thins such a song out with
+`reduce.py` instead of building a left hand. `skeleton.py` parses a song into `model.Song` (bars, melody notes, chord events; all times are
 Fractions of a quarter note). `cli.arrange` then runs: `simplify.choose_key` (transpose into the
 allowed key signature, best fit for the melody range) -> `simplify.simplify_rhythm` (snap to the
 level's grid, straighten syncopation) -> `simplify.add_harmony` -> `lefthand.build` (pattern per

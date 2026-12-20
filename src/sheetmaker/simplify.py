@@ -72,6 +72,11 @@ def choose_key(song: Song, level: int) -> Song:
             ChordEvent(c.onset, c.chord.transpose(dsteps, dsemis) if c.chord else None)
             for c in song.chords if start <= c.onset < end
         ]
+        # the original's left hand goes along, by the same interval but staying in its own octave
+        low = min(((dsteps + 7 * o, dsemis + 12 * o) for o in range(-3, 4)), key=lambda s: abs(s[1]))
+        for hand, notes in song.hands.items():
+            out.hands.setdefault(hand, []).extend(
+                replace(n, pitch=n.pitch.transpose(*low)) for n in notes if start <= n.onset < end)
     return out
 
 
@@ -196,7 +201,7 @@ def simplify_rhythm(song: Song, level: int) -> list[Note]:
         nxt = onsets[i + 1] if i + 1 < len(onsets) else song.end
         orig_end = max(t + grid, bar.start + round((note.end - bar.start) / grid) * grid)
         end = nxt if nxt - orig_end < bar.beat else orig_end
-        out.append(Note(t, min(end, nxt) - t, note.pitch))
+        out.append(Note(t, min(end, nxt) - t, note.pitch, note.under))
     return out
 
 

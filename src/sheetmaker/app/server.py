@@ -157,15 +157,18 @@ def build_levels(job: Job, slug: str, levels: list[int]) -> None:
         list(pool.map(one, levels))
 
 
-def ingest(job: Job, pdf: Path, first: int, last: int, title: str, composer: str, tempo: str) -> None:
+def ingest(job: Job, pdf: Path, first: int, last: int, title: str, composer: str, tempo: str,
+           versions: str = "simple") -> None:
     slug = slugify(title)
     job.result["slug"] = slug
     if not slug:
         raise ValueError("The song needs a title.")
-    if (cli.SONGS / f"{slug}.song").exists():
-        raise ValueError(f"There is already a song called '{title}'. Give this one another title or remove songs/{slug}.song.")
+    if versions not in ("simple", "arranged", "both"):
+        raise ValueError("Unknown choice of versions.")
+    if slug in cli.slugs():
+        raise ValueError(f"There is already a song called '{title}'. Give this one another title or remove its files in songs/.")
     job.say(f"Reading pages {first} to {last} of {pdf.name}. This takes about 15 seconds per page.")
-    command = sheet("import", str(pdf), str(first), str(last), "--slug", slug, "--title", title)
+    command = sheet("import", str(pdf), str(first), str(last), "--slug", slug, "--title", title, "--versions", versions)
     if composer:
         command += ["--composer", composer]
     if tempo:
@@ -178,7 +181,7 @@ def ingest(job: Job, pdf: Path, first: int, last: int, title: str, composer: str
         profile["songs"].setdefault(slug, {}).update({"checked": False, "to_check": flagged})
         cli.save_profile(profile)
     job.say("Building all levels.")
-    build_levels(job, slug, list(range(1, ladder.MAX_LEVEL + 1)))
+    build_levels(job, slug, list(range(1, cli.top_level(slug) + 1)))
     job.say("Done. The song is a machine reading and has not been checked against the scan yet.")
 
 
@@ -190,10 +193,23 @@ def briefing(slug: str, notes: str) -> str:
     profile = cli.load_profile()
     entry = profile["songs"].get(slug, {})
     flagged = "\n".join(f"- {line}" for line in entry.get("to_check", [])) or "- none listed"
+    have = cli.versions(slug)
+    files = " and ".join(f"songs/{slug}.{'score' if v == 'arranged' else 'song'}" for v in have)
+    work = ""
+    if "simple" in have:
+        work += (f"For songs/{slug}.song follow CLAUDE.md, section Workflow step 2 (Verify) and section Scan intake: compare "
+                 "the song file bar by bar with the page images, count the bars per page, take out fill notes, use the printed "
+                 "chord symbols, fix wrong notes, dropped bars, missed time changes and triplets.")
+    if "arranged" in have:
+        work += (f" songs/{slug}.score is the complete piano part (CLAUDE.md, section Complete transcription format): it must "
+                 "become a note-accurate copy of the scan, both hands with all voices, rhythms, ties and accidentals. Crop the "
+                 f"page images one system at a time to read them, render your version with `uv run sheet preview {slug} --original` "
+                 "and compare, check every bar and not only the ones marked `# bar N: check`, put the printed chord symbols on "
+                 "the chord lines, and remove the check marks when a bar is right.")
     return f"""You are asked from the Tastenleiter app to check one song against its scan. Work on your own until it is done; nobody is watching the terminal.
 
-Song: songs/{slug}.song (machine reading of a scan, cleaned page images in work/omr/{slug}/).
-Follow CLAUDE.md, section Workflow step 2 (Verify) and section Scan intake: compare the song file bar by bar with the page images, count the bars per page, take out fill notes, use the printed chord symbols, fix wrong notes, dropped bars, missed time changes and triplets. Leave songs/{slug}.lyrics.txt alone: the song text is read from the scan by machine and proofread by the player, not retyped here.
+Song: {files} (machine reading of a scan, cleaned page images in work/omr/{slug}/).
+{work} Leave songs/{slug}.lyrics.txt alone: the song text is read from the scan by machine and proofread by the player, not retyped here.
 
 Bars the reader flagged:
 {flagged}
@@ -249,61 +265,82 @@ def check_with_claude(job: Job, slug: str, notes: str) -> None:
 _SAME: dict = {}
 
 
-def same_as_before(path: Path, song=None) -> list:
+def same_as_before(slug: str, version: str = "simple") -> list:
     """Levels that print the same notes as the one before (a step that changes nothing for this song).
 
     Arranging all levels takes seconds for a long song, so the answer is kept until the song file changes."""
+    path = cli.SONGS / f"{slug}.{'score' if version == 'arranged' else 'song'}"
     stamp = path.stat().st_mtime
-    if _SAME.get(path.stem, (None,))[0] != stamp:
-        song = song or skeleton.load(path)
+    if _SAME.get((slug, version), (None,))[0] != stamp:
+        song = cli.load(slug, version)
         same, previous = [], None
         for level in range(1, ladder.MAX_LEVEL + 1):
             page = cli.arrange(song, ladder.dims_for(level))[1:]
             if page == previous:
                 same.append(level)
             previous = page
-        _SAME[path.stem] = (stamp, same)
-    return _SAME[path.stem][1]
+        _SAME[(slug, version)] = (stamp, same)
+    return _SAME[(slug, version)][1]
 
 
 def warm() -> None:
-    for path in sorted(cli.SONGS.glob("*.song")):
-        try:
-            same_as_before(path)
-        except Exception:
-            pass
+    for slug in cli.slugs():
+        for version in cli.versions(slug):
+            try:
+                same_as_before(slug, version)
+            except Exception:
+                pass
 
 
-def song_info(path: Path, profile: dict, full: bool = False) -> dict:
-    slug = path.stem
+def built_levels(slug: str, version: str) -> list:
+    """The levels of one ladder that exist for the app; the original (above the ladder) counts for both."""
+    home = cli.WORK / "app" / slug
+    ladder_home = home / "arranged" if version == "arranged" else home
+    levels = {int(p.parent.name[-2:]) for p in ladder_home.glob("level-*/score.json")} - {cli.ORIGINAL}
+    if (home / f"level-{cli.ORIGINAL:02d}" / "score.json").exists() and cli.has_original(slug):
+        levels.add(cli.ORIGINAL)
+    return sorted(levels)
+
+
+def song_info(slug: str, profile: dict, full: bool = False) -> dict:
+    versions = cli.versions(slug)
+    version = cli.version_for(profile, slug)
     try:
-        song = skeleton.load(path)
+        song = cli.load(slug, version)
     except Exception as error:
-        return {"slug": slug, "title": slug, "broken": str(error), "levels": []}
+        return {"slug": slug, "title": slug, "broken": str(error), "levels": [], "versions": versions, "version": version,
+                "top": ladder.MAX_LEVEL}
     entry = profile["songs"].get(slug, {})
-    built = sorted(int(p.parent.name[-2:]) for p in (cli.WORK / "app" / slug).glob("level-*/score.json"))
     info = {
         "slug": slug, "title": song.meta["title"], "composer": song.meta.get("composer", ""),
-        "bars": len(song.bars), "level": cli.level_for(profile, slug), "levels": built,
+        "bars": len(song.bars), "level": min(cli.level_for(profile, slug), cli.top_level(slug)),
+        "levels": built_levels(slug, version), "versions": versions, "version": version,
+        "top": cli.top_level(slug), "original": cli.has_original(slug),
         "checked": entry.get("checked", True), "lyrics": (cli.SONGS / f"{slug}.lyrics.txt").exists(),
     }
     if full:
         info["to_check"] = entry.get("to_check", [])
         lyrics = cli.SONGS / f"{slug}.lyrics.txt"
         info["lyrics_text"] = lyrics.read_text(encoding="utf-8") if lyrics.exists() else ""
-        info["same_as_before"] = same_as_before(path, song)
+        info["same_as_before"] = same_as_before(slug, version)
     return info
 
 
 def library() -> dict:
     profile = cli.load_profile()
-    steps, previous = [], None
-    for number, dims in enumerate(ladder.LADDER, start=1):
-        changed = [n for n in ladder.DIMS if previous and getattr(previous, n) != getattr(dims, n)]
-        steps.append({"level": number, "adds": "; ".join(ladder.DIMS[n][getattr(dims, n)] for n in (changed or ladder.DIMS)),
-                      "all": dims.describe()})
-        previous = dims
-    return {"songs": [song_info(p, profile) for p in sorted(cli.SONGS.glob("*.song"))], "ladder": steps}
+    ladders = {}
+    for version in cli.VERSIONS:
+        steps, previous = [], None
+        names = ladder.labels(version)
+        for number, dims in enumerate(ladder.LADDER, start=1):
+            changed = [n for n in names if previous and getattr(previous, n) != getattr(dims, n)]
+            steps.append({"level": number, "adds": "; ".join(names[n][getattr(dims, n)] for n in (changed or names)),
+                          "all": dims.describe(version)})
+            previous = dims
+        steps.append({"level": cli.ORIGINAL, "adds": "the original: the piece as the composer wrote it, both hands complete",
+                      "all": ["the original, nothing left out"]})
+        ladders[version] = steps
+    return {"songs": [song_info(slug, profile) for slug in cli.slugs()], "ladder": ladders["simple"], "ladders": ladders}
 
 
 def sources() -> list[dict]:
@@ -335,15 +372,36 @@ def load_progress() -> dict:
         return {}
 
 
+def runs_of(data: dict, slug: str, version: str) -> dict:
+    """The runs of one ladder of a song, by level. The arranged ladder keeps its own, so a level 7
+    there is not mixed up with the simple level 7; the original's runs are shared."""
+    song = data.setdefault(slug, {})
+    own = song.setdefault("arranged", {}) if version == "arranged" else song
+    runs = {level: runs for level, runs in own.items() if level != "arranged"}
+    if str(cli.ORIGINAL) in song:
+        runs[str(cli.ORIGINAL)] = song[str(cli.ORIGINAL)]
+    return runs
+
+
 def add_run(slug: str, level: int, run: dict) -> dict:
     with LOCK:
         data = load_progress()
-        runs = data.setdefault(slug, {}).setdefault(str(level), [])
+        version = cli.version_for(cli.load_profile(), slug)
+        song = data.setdefault(slug, {})
+        home = song.setdefault("arranged", {}) if version == "arranged" and level < cli.ORIGINAL else song
+        runs = home.setdefault(str(level), [])
         run["date"] = datetime.datetime.now().isoformat(timespec="seconds")
         runs.append(run)
         del runs[:-RUNS_KEPT]
         PROGRESS.write_text(json.dumps(data, indent=1))
-        return data[slug]
+        return runs_of(data, slug, version)
+
+
+def set_version(slug: str, version: str) -> None:
+    with LOCK:
+        profile = cli.load_profile()
+        profile["songs"].setdefault(slug, {})["version"] = version
+        cli.save_profile(profile)
 
 
 def set_level(slug: str, level: int, note: str) -> None:
@@ -554,7 +612,8 @@ class Handler(BaseHTTPRequestHandler):
             image = thumbnail(query.get("pdf", [""])[0], int(query.get("page", ["1"])[0]), "large" in query)
             return self.file(image, cache=True) if image else self.fail(404, "No such page")
         if path == "/api/progress":
-            return self.json(load_progress().get(query.get("song", [""])[0], {}))
+            slug = query.get("song", [""])[0]
+            return self.json(runs_of(load_progress(), slug, cli.version_for(cli.load_profile(), slug)))
         match = re.fullmatch(r"/api/jobs/(\w+)", path)
         if match:
             job = JOBS.get(match[1])
@@ -563,18 +622,22 @@ class Handler(BaseHTTPRequestHandler):
             return self.json([j.view() for j in JOBS.values() if j.status == "running"])
         match = re.fullmatch(r"/api/song/([a-z0-9-]+)", path)
         if match:
-            song = cli.SONGS / f"{match[1]}.song"
-            return self.json(song_info(song, cli.load_profile(), full=True)) if song.exists() else self.fail(404, "No such song")
+            if match[1] not in cli.slugs():
+                return self.fail(404, "No such song")
+            return self.json(song_info(match[1], cli.load_profile(), full=True))
         match = re.fullmatch(r"/media/([a-z0-9-]+)/(\d+)/([\w.-]+)", path)
         if match:
             slug, level, name = match[1], int(match[2]), match[3]
-            folder = appdata.folder(cli.WORK, slug, level)
+            if slug not in cli.slugs():
+                return self.fail(404, "Not found")
+            version = cli.version_for(cli.load_profile(), slug)
+            folder = appdata.folder(cli.WORK, slug, level, version)
             if name in ("full.m4a", "sheet.pdf"):
                 try:
-                    title = skeleton.load(cli.SONGS / f"{slug}.song").meta["title"]
+                    title = cli.meta_of(slug)["title"]
                 except Exception:
                     return self.fail(404, "Not found")
-                base = cli.OUTPUT / title / f"{title} - Level {level:02d}"
+                base = cli.out_base(title, level, version)
                 return self.file(base.with_suffix(".m4a" if name == "full.m4a" else ".pdf"))
             if re.fullmatch(r"score\.json|page-\d+\.svg|[rl]h\.m4a", name):
                 return self.file(folder / name)
@@ -608,14 +671,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json({"ok": True})
             if path == "/api/progress":
                 slug, level = str(data.get("song", "")), int(data.get("level", 0))
-                if not SLUG.match(slug) or not 1 <= level <= ladder.MAX_LEVEL:
+                if not SLUG.match(slug) or not 1 <= level <= cli.ORIGINAL:
                     return self.fail(400, "Unknown song or level")
                 return self.json(add_run(slug, level, dict(data.get("run") or {})))
             if path == "/api/level":
                 slug, level = str(data.get("song", "")), int(data.get("level", 0))
-                if not (cli.SONGS / f"{slug}.song").exists() or not 1 <= level <= ladder.MAX_LEVEL:
+                if slug not in cli.slugs() or not 1 <= level <= cli.top_level(slug):
                     return self.fail(400, "Unknown song or level")
                 set_level(slug, level, str(data.get("note", "")))
+                return self.json({"ok": True})
+            if path == "/api/version":
+                slug, version = str(data.get("song", "")), str(data.get("version", ""))
+                if slug not in cli.slugs() or version not in cli.versions(slug):
+                    return self.fail(400, "This song has no such version")
+                set_version(slug, version)
+                HUB.send({"type": "library"})
                 return self.json({"ok": True})
             if not self.on_this_mac():
                 return self.fail(403, "This works on the Mac itself, not from a shared screen.")
@@ -630,18 +700,18 @@ class Handler(BaseHTTPRequestHandler):
                 title = str(data.get("title", "")).strip()
                 job = Job("ingest", f"Adding {title}")
                 start(job, lambda j: ingest(j, pdf, first, last, title, str(data.get("composer", "")).strip(),
-                                            str(data.get("tempo", "")).strip()))
+                                            str(data.get("tempo", "")).strip(), str(data.get("versions") or "simple")))
                 return self.json(job.view())
             if path == "/api/build":
                 slug = str(data.get("song", ""))
-                if not (cli.SONGS / f"{slug}.song").exists():
+                if slug not in cli.slugs():
                     return self.fail(400, "Unknown song")
                 job = Job("build", f"Building all levels of {slug}")
-                start(job, lambda j: build_levels(j, slug, list(range(1, ladder.MAX_LEVEL + 1))))
+                start(job, lambda j: build_levels(j, slug, list(range(1, cli.top_level(slug) + 1))))
                 return self.json(job.view())
             if path == "/api/check":
                 slug = str(data.get("song", ""))
-                if not (cli.SONGS / f"{slug}.song").exists():
+                if slug not in cli.slugs():
                     return self.fail(400, "Unknown song")
                 if not claude_path():
                     return self.fail(409, "Claude Code is not installed on this computer. Install it from claude.com/claude-code, then try again.")

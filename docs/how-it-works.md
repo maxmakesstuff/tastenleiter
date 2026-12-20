@@ -92,4 +92,6 @@ the tablet side in WebKit). Tune the listener with recordings, not by feel.
 
 ## Not supported yet
 
-Triplets, two-voice melodies, repeats and voltas, 8va signs, grace notes, dynamics and slurs.
+In the levels below the original: triplets (snapped to sixteenths), two-voice writing, grace
+notes, dynamics and slurs. The original (level 20) has them. Nowhere yet: repeats and voltas, 8va
+signs, pedal marks.

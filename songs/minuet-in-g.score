@@ -1,0 +1,111 @@
+title: Minuet in G
+composer: Christian Petzold (c. 1725)
+key: G
+time: 3/4
+tempo: 112
+mood: Gracefully
+---
+# Public domain. BWV Anh. 114, from the Notebook for Anna Magdalena Bach. The complete piece,
+# played once through (the repeats are not written out). Checked against the Mutopia Project edition.
+# a line 'chords |' opens a bar; r: and l: are the hands, r2: and l2: second voices
+
+G |  # 1
+r: D5:q G4:e A4:e B4:e C5:e
+l: <B3 D4>:h A3:q
+l2: G3:h S:q
+G/B |  # 2
+r: D5:q G4:q G4:q
+l: B3:h.
+C |  # 3
+r: E5:q !mordent C5:e D5:e E5:e F#5:e
+l: C4:h.
+G/B |  # 4
+r: G5:q G4:q G4:q
+l: B3:h.
+Am |  # 5
+r: !mordent C5:q D5:e C5:e B4:e A4:e
+l: A3:h.
+G |  # 6
+r: B4:q C5:e B4:e A4:e G4:e
+l: G3:h.
+D G@2 |  # 7
+r: F#4:q G4:e A4:e B4:e G4:e
+l: D4:q B3:q G3:q
+D |  # 8
+r: g{ B4:e } A4:h.
+l: D4:q D3:e C4:e B3:e A3:e
+G/B |  # 9
+r: D5:q G4:e A4:e B4:e C5:e
+l: B3:h A3:q
+G |  # 10
+r: D5:q G4:q G4:q
+l: G3:q B3:q G3:q
+C |  # 11
+r: E5:q !mordent C5:e D5:e E5:e F#5:e
+l: C4:h.
+G/B |  # 12
+r: G5:q G4:q G4:q
+l: B3:q C4:e B3:e A3:e G3:e
+Am D/F#@3 |  # 13
+r: !mordent C5:q D5:e C5:e B4:e A4:e
+l: A3:h F#3:q
+G |  # 14
+r: B4:q C5:e B4:e A4:e G4:e
+l: G3:h B3:q
+Am/C D7@2 |  # 15
+r: A4:q B4:e A4:e G4:e F#4:e
+l: C4:q D4:q D3:q
+G |  # 16
+r: G4:h.
+l: G3:h G2:q
+G |  # 17
+r: B5:q G5:e A5:e B5:e G5:e
+l: G3:h.
+D/F# |  # 18
+r: A5:q D5:e E5:e F#5:e D5:e
+l: F#3:h.
+Em |  # 19
+r: G5:q E5:e F#5:e G5:e D5:e
+l: E3:q G3:q E3:q
+A7 |  # 20
+r: C#5:q B4:e C#5:e A4:q
+l: A3:h A2:q
+A7 |  # 21
+r: A4:e B4:e C#5:e D5:e E5:e F#5:e
+l: A3:h.
+G/B D A/C# |  # 22
+r: G5:q F#5:q E5:q
+l: B3:q D4:q C#4:q
+D D/F# A |  # 23
+r: F#5:q A4:q C#5:q
+l: D4:q F#3:q A3:q
+D . D7/C |  # 24
+r: D5:h.
+l: D4:q D3:q C4:q
+G/B |  # 25
+r: D5:q G4:e F#4:e G4:q
+l: R:q D4:h
+l2: B3:h B3:q
+C |  # 26
+r: E5:q G4:e F#4:e G4:q
+l: R:q E4:h
+l2: C4:h C4:q
+G/B Am G |  # 27
+r: D5:q C5:q B4:q
+l: B3:q A3:q G3:q
+D |  # 28
+r: A4:e G4:e F#4:e G4:e A4:q
+l: D4:h R:q
+D |  # 29
+r: D4:e E4:e F#4:e G4:e A4:e B4:e
+l: R:q R:q F#3:q
+l2: D3:h.
+C/E G D/F# |  # 30
+r: C5:q !prall B4:q A4:q
+l: E3:q G3:q F#3:q
+G G/B D |  # 31
+r: B4:e D5:e G4:q F#4:q
+l: G3:q B2:q D3:q
+G |  # 32
+r: <B3 D4 G4>:h.
+l: G3:q D3:q G2:q

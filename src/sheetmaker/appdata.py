@@ -9,20 +9,42 @@ from pathlib import Path
 from . import audio, engrave
 
 
-def folder(work: Path, slug: str, level: int) -> Path:
+def folder(work: Path, slug: str, level: int, version: str = "simple") -> Path:
+    """Where a level lives. The arranged ladder has its own folder; the original (above the
+    ladder) belongs to both."""
+    if version == "arranged" and level <= 19:
+        return work / "app" / slug / "arranged" / f"level-{level:02d}"
     return work / "app" / slug / f"level-{level:02d}"
 
 
-def export(work: Path, slug: str, level: int, song, rh, lh, bpm: float, page: dict, pages: set) -> Path:
-    out = folder(work, slug, level)
+def export_original(work: Path, slug: str, level: int, song, bpm: float, page: dict, pages: set) -> Path:
+    """The complete transcription for the app: the follower gets, per hand, the notes that start
+    together; the recordings keep every note's own length."""
+    from . import fullscore
+    steps = {hand: fullscore.steps(song, hand) for hand in ("r", "l")}
+    text = engrave.to_lilypond_full(song, **page, pages=pages, tags={h: steps[h][1] for h in steps})
+    sound = (fullscore.played(song, "r"), fullscore.played(song, "l"))
+    from . import explain
+    about = explain.about_original(song, steps["r"][0], steps["l"][0])
+    return _write(work, slug, level, "simple", song, steps["r"][0], steps["l"][0], bpm, text, sound, about)
+
+
+def export(work: Path, slug: str, level: int, song, rh, lh, bpm: float, page: dict, pages: set,
+           version: str = "simple", about: list | None = None) -> Path:
+    rh, lh = sorted(rh, key=lambda e: e[0]), sorted(lh, key=lambda e: e[0])
+    # the same page as the PDF (page breaks pinned), every note head tagged r<event>-<k> / l<event>-<k>
+    text = engrave.to_lilypond(song, rh, lh, **page, fingered=True, pages=pages, ids=True)
+    return _write(work, slug, level, version, song, rh, lh, bpm, text, (rh, lh), about)
+
+
+def _write(work: Path, slug: str, level: int, version: str, song, rh, lh, bpm: float, text: str, sound: tuple,
+           about: list | None = None) -> Path:
+    out = folder(work, slug, level, version)
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    rh, lh = sorted(rh, key=lambda e: e[0]), sorted(lh, key=lambda e: e[0])
-
-    # the same page as the PDF (page breaks pinned), every note head tagged r<event>-<k> / l<event>-<k>
     source = out / "page.ly"
-    source.write_text(engrave.to_lilypond(song, rh, lh, **page, fingered=True, pages=pages, ids=True), encoding="utf-8")
+    source.write_text(text, encoding="utf-8")
     engrave.render(source, out / "page", svg=True)
     single = out / "page.svg"
     if single.exists():
@@ -41,15 +63,16 @@ def export(work: Path, slug: str, level: int, song, rh, lh, bpm: float, page: di
                            "pitches": [p.midi for p in pitches], "bar": bar.number})
     events.sort(key=lambda e: (e["t"], e["hand"]))
     score = {
-        "slug": slug, "level": level, "title": song.meta["title"], "bpm": bpm, "pages": count,
+        "slug": slug, "level": level, "version": version, "title": song.meta["title"], "bpm": bpm, "pages": count,
         "bars": [{"number": b.number, "start": float(b.start), "length": float(b.end - b.start),
                   "beat": float(b.beat), "s": round(clock(b.start), 4)} for b in song.bars],
         "seconds": round(clock(song.end), 4),
         "events": events,
+        "about": about or [],
     }
     (out / "score.json").write_text(json.dumps(score, separators=(",", ":")), encoding="utf-8")
 
     # one recording per hand, so the player can mute the other one
-    for name, hands in (("rh", (rh, [])), ("lh", ([], lh))):
+    for name, hands in (("rh", (sound[0], [])), ("lh", ([], sound[1]))):
         audio.write(out / name, *hands, bpm, song, bitrate="96k")
     return out

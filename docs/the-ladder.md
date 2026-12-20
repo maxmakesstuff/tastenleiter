@@ -10,6 +10,10 @@ so you always know what is new.
 | **Left hand** | one held note per bar → two per bar → one per chord → open fifths → root and fifth alternating → broken chords in quarters → in eighths → flowing arpeggios |
 | **Right hand** | the tune alone → one harmony note on chord changes → two |
 
+This is the simple ladder. Songs that are copied out in full have a second one, arranged from
+the original, and the original itself as level 20: see
+[The original and the arranged ladder](the-original.md).
+
 ## The 19 levels
 
 | Level | Adds |

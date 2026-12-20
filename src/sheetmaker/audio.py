@@ -104,7 +104,7 @@ def _room(dry: np.ndarray) -> np.ndarray:
     return mix / np.abs(mix).max() * 0.85
 
 
-def perform(song, rh, lh, bpm: float):
+def perform(song, rh, lh, bpm: float, inner=()):
     """Turn the two hands into a performance: (start, end, key, velocity) in seconds, and pedal moves.
 
     The tune is voiced above the accompaniment, bars and phrases are shaped as in `synthesize`,
@@ -114,7 +114,7 @@ def perform(song, rh, lh, bpm: float):
     clock = _clock(song, bpm)
     human = random.Random(7)  # the same page always sounds the same
     notes = []
-    for events, top, is_melody in ((rh, MELODY, True), (lh, BASS, False)):
+    for events, top, is_melody in ((rh, MELODY, True), (lh, BASS, False), (list(inner), INNER, False)):
         shape = _phrasing(events) if is_melody else [1.0] * len(events)
         for (onset, dur, pitches), loud in zip(events, shape):
             start, end = clock(onset), clock(onset + dur)
@@ -184,16 +184,16 @@ def render(midi: Path, wav: Path) -> None:
         handle.writeframes(samples.astype("<i2").tobytes())
 
 
-def write(path: Path, rh, lh, bpm: float, song=None, bitrate: str = "160k") -> Path:
+def write(path: Path, rh, lh, bpm: float, song=None, bitrate: str = "160k", inner=()) -> Path:
     """Write the recording next to the PDF: .m4a when ffmpeg is installed, otherwise .wav."""
     wav = path.with_suffix(".wav")
     if song is not None and sampled():
         played = path.with_suffix(".played.mid")
-        played.write_bytes(midi_bytes(*perform(song, rh, lh, bpm)))
+        played.write_bytes(midi_bytes(*perform(song, rh, lh, bpm, inner)))
         render(played, wav)
         played.unlink()
         return _compress(wav, bitrate, ["-af", "loudnorm=I=-18:TP=-1.5:LRA=14", "-ar", "44100"])
-    samples = (_room(synthesize([(rh, 1.0), (lh, 0.5)], bpm, song)) * 32767).astype("<i2")
+    samples = (_room(synthesize([(rh, 1.0), (lh, 0.5), (list(inner), 0.6)], bpm, song)) * 32767).astype("<i2")
     with wave.open(str(wav), "wb") as handle:
         handle.setnchannels(1)
         handle.setsampwidth(2)

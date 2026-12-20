@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from . import appdata, audio, engrave, importer, ladder, lefthand, lyrics, scan, simplify, skeleton
+from . import appdata, audio, engrave, explain, fullimport, fullscore, importer, ladder, lefthand, lyrics, reduce, scan, simplify, skeleton
 
 ROOT = Path(__file__).resolve().parents[2]
 SONGS = ROOT / "songs"
@@ -33,24 +33,111 @@ def save_profile(profile: dict) -> None:
     PROFILE.write_text(yaml.safe_dump(profile, sort_keys=False, allow_unicode=True))
 
 
+VERSIONS = ("simple", "arranged")
+ORIGINAL = ladder.MAX_LEVEL + 1  # the level above the ladder: the piece as written
+
+
+def slugs() -> list[str]:
+    return sorted({p.stem for p in SONGS.glob("*.song")} | {p.stem for p in SONGS.glob("*.score")})
+
+
 def song_path(slug: str) -> Path:
     path = SONGS / f"{slug}.song"
     if not path.exists():
-        have = ", ".join(sorted(p.stem for p in SONGS.glob("*.song"))) or "none yet"
-        sys.exit(f"No song '{slug}' in songs/ (have: {have})")
+        if (SONGS / f"{slug}.score").exists():
+            return SONGS / f"{slug}.score"
+        sys.exit(f"No song '{slug}' in songs/ (have: {', '.join(slugs()) or 'none yet'})")
     return path
+
+
+def versions(slug: str) -> list[str]:
+    """The ladders a song has: simple from its skeleton (.song), arranged from the original (.score)."""
+    return [v for v, ext in zip(VERSIONS, ("song", "score")) if (SONGS / f"{slug}.{ext}").exists()]
+
+
+def has_original(slug: str) -> bool:
+    return (SONGS / f"{slug}.score").exists()
+
+
+def top_level(slug: str) -> int:
+    return ORIGINAL if has_original(slug) else ladder.MAX_LEVEL
+
+
+def load(slug: str, version: str = "simple"):
+    """A song as the given ladder needs it. The arranged ladder and the original read the .score."""
+    if version == "simple":
+        return skeleton.load(SONGS / f"{slug}.song")
+    return fullscore.load(SONGS / f"{slug}.score")
+
+
+def meta_of(slug: str) -> dict:
+    return (skeleton if (SONGS / f"{slug}.song").exists() else fullscore).load(song_path(slug)).meta
 
 
 def level_for(profile: dict, slug: str) -> int:
     return int(profile["songs"].get(slug, {}).get("level", profile["level"]))
 
 
+def version_for(profile: dict, slug: str) -> str:
+    have = versions(slug)
+    wanted = profile["songs"].get(slug, {}).get("version")
+    return wanted if wanted in have else have[0] if have else "simple"
+
+
 def arrange(song, dims: ladder.Dims):
+    """One level. A song read from a .score (it has `hands`) is thinned out from the original,
+    one read from a .song gets its accompaniment built from the chord symbols."""
+    if song.hands:
+        song = reduce.prepare(song)
     song = simplify.fold_range(simplify.choose_key(song, dims.key), dims.key)
     melody = simplify.simplify_rhythm(song, dims.rhythm)
-    rh = simplify.add_harmony(song, melody, dims.rh)
-    lh = lefthand.build(song, rh, dims.lh)
+    if song.hands:
+        rh = reduce.right(song, melody, dims.rh)
+        lh = reduce.left(song, rh, dims.lh)
+    else:
+        rh = simplify.add_harmony(song, melody, dims.rh)
+        lh = lefthand.build(song, rh, dims.lh)
     return song, simplify.respell(song, rh, dims.key), simplify.respell(song, lh, dims.key)
+
+
+def out_base(title: str, level: int, version: str) -> Path:
+    if level >= ORIGINAL:
+        return OUTPUT / title / f"{title} - Original"
+    return OUTPUT / title / f"{title} - {'Arranged' if version == 'arranged' else 'Level'} {level:02d}"
+
+
+def build_original(slug: str, *, preview: bool = False) -> Path:
+    """The .score as it stands: every voice of both hands, nothing left out."""
+    song = fullscore.load(SONGS / f"{slug}.score")
+    title = song.meta["title"]
+    page = dict(subtitle="Preview of the transcription" if preview else "Original",
+                tagline=["the piece as written: both hands complete"], size=19)
+    folder = WORK / slug
+    folder.mkdir(parents=True, exist_ok=True)
+    if preview:
+        ly = folder / "original-preview.ly"
+        ly.write_text(engrave.to_lilypond_full(song, **page), encoding="utf-8")
+        engrave.render(ly, folder / "original-preview", png=True)
+        return folder
+    probe = folder / "original-probe"
+    probe.with_suffix(".ly").write_text(engrave.to_lilypond_full(song, **page, probe=True), encoding="utf-8")
+    engrave.render(probe.with_suffix(".ly"), probe)
+    pages = engrave.page_starts(probe.with_suffix(".pdf"))
+    ly = folder / "original.ly"
+    ly.write_text(engrave.to_lilypond_full(song, **page, pages=pages), encoding="utf-8")
+    base = out_base(title, ORIGINAL, "simple")
+    engrave.render(ly, base)
+    midi = base.with_suffix(".midi")
+    if midi.exists():
+        midi.rename(base.with_suffix(".mid"))
+    bpm = float(song.meta.get("tempo") or 90)
+    rh, inner, lh = fullscore.played(song, "r", slice(0, 1)), fullscore.played(song, "r", slice(1, None)), fullscore.played(song, "l")
+    recording = audio.write(base, rh, lh, bpm, song, inner=inner)
+    appdata.export_original(WORK, slug, ORIGINAL, song, bpm, page, pages)
+    print(f"{title}, the original: {base.with_suffix('.pdf').relative_to(ROOT)}")
+    print(f"    {stats(rh + inner, lh)}")
+    print(f"    listen: {recording.relative_to(ROOT)}")
+    return base.with_suffix(".pdf")
 
 
 def stats(rh, lh) -> str:
@@ -63,31 +150,34 @@ def stats(rh, lh) -> str:
     return f"RH {span(rh)}, LH {span(lh)}, shortest note {shortest} quarter, {accidentals} altered notes"
 
 
-def build(slug: str, level: int, profile: dict, *, preview: bool = False) -> Path:
-    song = skeleton.load(song_path(slug))
+def build(slug: str, level: int, profile: dict, *, preview: bool = False, version: str = "simple") -> Path:
+    if level >= ORIGINAL:
+        return build_original(slug)
+    song = load(slug, version)
+    arranged_from = version == "arranged"
     if preview:
         dims, subtitle = ladder.Dims(5, 4, 2, 0), "Skeleton preview - melody and bass as transcribed"
         size, per_line = 20, 4
     else:
         pins = {**profile["pins"], **profile["songs"].get(slug, {}).get("pins", {})}
         dims = ladder.dims_for(level).with_pins(pins)
-        subtitle = f"Level {level}"
+        subtitle = f"Level {level}, arranged from the original" if arranged_from else f"Level {level}"
         size, per_line = ladder.staff_size(level), ladder.bars_per_line(level)
     arranged, rh, lh = arrange(song, dims)
-    d = dims.describe()
+    d = dims.describe(version)
     tagline = ["   |   ".join(d[:2]), "   |   ".join(d[2:])]
     page = dict(subtitle=subtitle, tagline=tagline, size=size, line_every=per_line)
     text = engrave.to_lilypond(arranged, rh, lh, **page)
 
     title = song.meta["title"]
-    name = "preview" if preview else f"level-{level:02d}"
+    name = "preview" if preview else f"{'arranged' if arranged_from else 'level'}-{level:02d}"
     ly_path = WORK / slug / f"{name}.ly"
     ly_path.parent.mkdir(parents=True, exist_ok=True)
     ly_path.write_text(text, encoding="utf-8")
     if preview:
         engrave.render(ly_path, WORK / slug / name, png=True)
         return WORK / slug
-    out_base = OUTPUT / title / f"{title} - Level {level:02d}"
+    out_base = globals()["out_base"](title, level, version)
     # first run: every bar labelled, to learn where the pages break; then the real page with the
     # black-key reminders at exactly those bars
     probe = WORK / slug / f"{name}-probe"
@@ -101,9 +191,10 @@ def build(slug: str, level: int, profile: dict, *, preview: bool = False) -> Pat
         midi.rename(out_base.with_suffix(".mid"))
     bpm = float(song.meta.get("tempo") or 90)
     recording = audio.write(out_base, rh, lh, bpm, arranged)
-    appdata.export(WORK, slug, level, arranged, rh, lh, bpm, page, pages)
-    print(f"{title}, level {level}: {out_base.with_suffix('.pdf').relative_to(ROOT)}")
-    for line in dims.describe():
+    about = explain.about(arranged, rh, lh, level, version, song.bars[0].key.name)
+    appdata.export(WORK, slug, level, arranged, rh, lh, bpm, page, pages, version=version, about=about)
+    print(f"{title}, level {level}{' (arranged)' if arranged_from else ''}: {out_base.with_suffix('.pdf').relative_to(ROOT)}")
+    for line in dims.describe(version):
         print(f"    {line}")
     print(f"    {stats(rh, lh)}")
     engine = "sampled grand piano" if audio.sampled() else "built-in synth; install fluidsynth and the piano samples for the real sound"
@@ -113,29 +204,43 @@ def build(slug: str, level: int, profile: dict, *, preview: bool = False) -> Pat
 
 def cmd_build(args) -> None:
     profile = load_profile()
-    slugs = [args.song] if args.song else sorted(p.stem for p in SONGS.glob("*.song"))
-    for slug in slugs:
+    for slug in ([args.song] if args.song else slugs()):
+        song_path(slug)
+        have = versions(slug)
+        if args.version != "all" and args.version not in have and (args.level or 0) < ORIGINAL:
+            sys.exit(f"'{slug}' has no {args.version} version (it needs songs/{slug}.{'score' if args.version == 'arranged' else 'song'})")
+        wanted = have if args.version == "all" else [args.version]
         if args.all:
-            levels = range(1, ladder.MAX_LEVEL + 1)
+            for version in wanted:
+                for level in range(1, ladder.MAX_LEVEL + 1):
+                    build(slug, level, profile, version=version)
+            if has_original(slug):
+                build_original(slug)
+            continue
+        level = args.level or level_for(profile, slug)
+        if level >= ORIGINAL:
+            if not has_original(slug):
+                sys.exit(f"Level {ORIGINAL} is the original, and '{slug}' has no songs/{slug}.score yet")
+            build_original(slug)
         else:
-            levels = [args.level or level_for(profile, slug)]
-        for level in levels:
-            build(slug, level, profile)
+            for version in (wanted if args.version != "all" or args.level else [version_for(profile, slug)]):
+                build(slug, level, profile, version=version)
 
 
 def cmd_step(args) -> None:
     profile = load_profile()
     song_path(args.song)
     old = level_for(profile, args.song)
-    new = max(1, min(ladder.MAX_LEVEL, old + args.direction * args.steps))
+    top, version = top_level(args.song), version_for(profile, args.song)
+    new = max(1, min(top, old + args.direction * args.steps))
     if new == old:
         sys.exit(f"Already at level {old}, the {'top' if args.direction > 0 else 'bottom'} of the ladder.")
     # a step can change nothing for a particular song (e.g. no bar has more than two chords):
     # keep going until the page really differs
-    song = skeleton.load(song_path(args.song))
+    song = load(args.song, version)
     pins = {**profile["pins"], **profile["songs"].get(args.song, {}).get("pins", {})}
-    page = lambda level: arrange(song, ladder.dims_for(level).with_pins(pins))[1:]
-    while page(new) == page(old) and 1 <= new + args.direction <= ladder.MAX_LEVEL:
+    page = lambda level: level if level >= ORIGINAL else arrange(song, ladder.dims_for(level).with_pins(pins))[1:]
+    while page(new) == page(old) and 1 <= new + args.direction <= top:
         print(f"Level {new} would look the same as level {old} for this song, going on to {new + args.direction}.")
         new += args.direction
     profile["songs"].setdefault(args.song, {})["level"] = new
@@ -148,9 +253,9 @@ def cmd_step(args) -> None:
     save_profile(profile)
     before, after = ladder.dims_for(old), ladder.dims_for(new)
     for name in ladder.DIMS:
-        if getattr(before, name) != getattr(after, name):
+        if getattr(before, name) != getattr(after, name) and max(old, new) < ORIGINAL:
             print(f"Changed {name}: {ladder.DIMS[name][getattr(before, name)]}  ->  {ladder.DIMS[name][getattr(after, name)]}")
-    build(args.song, new, profile)
+    build(args.song, new, profile, version=version)
 
 
 def cmd_pin(args) -> None:
@@ -180,15 +285,22 @@ def cmd_ladder(args) -> None:
 
 def cmd_list(args) -> None:
     profile = load_profile()
-    for path in sorted(SONGS.glob("*.song")):
-        song = skeleton.load(path)
-        print(f"{path.stem:<28} level {level_for(profile, path.stem):>2}   {song.meta['title']} ({len(song.bars)} bars)")
+    for slug in slugs():
+        have = versions(slug) + (["original"] if has_original(slug) else [])
+        song = load(slug, versions(slug)[0])
+        print(f"{slug:<28} level {level_for(profile, slug):>2}   {song.meta['title']} ({len(song.bars)} bars; {', '.join(have)})")
 
 
 def cmd_preview(args) -> None:
     profile = load_profile()
-    folder = build(args.song, 0, profile, preview=True)
-    for png in sorted(folder.glob("preview*.png")):
+    song_path(args.song)
+    if args.original or not (SONGS / f"{args.song}.song").exists():
+        folder = build_original(args.song, preview=True)
+        pattern = "original-preview*.png"
+    else:
+        folder = build(args.song, 0, profile, preview=True)
+        pattern = "preview*.png"
+    for png in sorted(folder.glob(pattern)):
         print(png.relative_to(ROOT))
 
 
@@ -206,44 +318,77 @@ def cmd_import(args) -> None:
     pdf = Path(args.pdf).resolve()
     slug = args.slug
     target = SONGS / f"{slug}.song"
-    if target.exists() and not args.force:
-        sys.exit(f"songs/{slug}.song exists already; pass --force to overwrite it (add --reread to run recognition again)")
+    wanted = {"simple": ["song"], "arranged": ["score"], "both": ["song", "score"]}[args.versions]
+    for ext in wanted:
+        if (SONGS / f"{slug}.{ext}").exists() and not args.force:
+            sys.exit(f"songs/{slug}.{ext} exists already; pass --force to overwrite it (add --reread to run recognition again)")
     folder = WORK / "omr" / slug
-    raws = scan.extract_pages(pdf, args.first, args.last, folder)
     time = tuple(int(x) for x in args.time.split("/")) if args.time else None
     fifths = None
-    measures = []
+    measures, full = [], []
     read = []
-    for number, raw in zip(range(args.first, args.last + 1), raws):
-        page_dir = folder / f"page-{number:03d}"
-        clean = folder / f"page-{number:03d}.png"
-        files = sorted(page_dir.glob("*.mxl")) if page_dir.exists() and not args.reread else []
-        if not files:
-            print(f"Reading page {number} ...", flush=True)
-            scan.clean_page(raw, clean)
-            files = scan.recognize(clean, page_dir)
+    if pdf.suffix.lower() in (".xml", ".musicxml", ".mxl"):  # a notation file instead of a scan
+        pages, source = [(0, [pdf])], pdf.name
+    else:
+        if args.first is None:
+            sys.exit("A scan needs the pages to read, e.g. `sheet import book.pdf 12 14 --slug my-song`")
+        args.last = args.last or args.first
+        source = f"{pdf.name} pages {args.first}-{args.last}"
+        raws = scan.extract_pages(pdf, args.first, args.last, folder)
+        pages = []
+        for number, raw in zip(range(args.first, args.last + 1), raws):
+            page_dir = folder / f"page-{number:03d}"
+            clean = folder / f"page-{number:03d}.png"
+            files = sorted(page_dir.glob("*.mxl")) if page_dir.exists() and not args.reread else []
+            if not files:
+                print(f"Reading page {number} ...", flush=True)
+                scan.clean_page(raw, clean)
+                files = scan.recognize(clean, page_dir)
+            pages.append((number, files))
+    full_state = (time, None)
+    for number, files in pages:
         read += files
         for path in files:
             found, time, fifths = importer.read_file(path, time, fifths)
-            print(f"  page {number}: {len(found)} bars")
+            print(f"  page {number}: {len(found)} bars" if number else f"  {len(found)} bars")
             measures += found
+            if "score" in wanted:
+                more, *full_state = fullimport.read_file(path, *full_state)
+                full += more
     if args.key:
         offset = importer.Key.parse(args.key).fifths - measures[0].fifths
         for m in measures:
             m.fifths += offset
-    text, warnings = importer.to_song(
-        measures, title=args.title or slug.replace("-", " ").title(), composer=args.composer or "",
-        source=f"{pdf.name} pages {args.first}-{args.last}", tempo=args.tempo,
-        minor=bool(args.key and args.key.endswith("m")))
+        for m in full:
+            m.fifths += offset
+    minor = bool(args.key and args.key.endswith("m"))
+    title = args.title or slug.replace("-", " ").title()
     SONGS.mkdir(exist_ok=True)
-    target.write_text(text, encoding="utf-8")
-    skeleton.load(target)  # must parse
-    print(f"Wrote songs/{slug}.song: {len(measures)} bars, {len(warnings)} to check")
+    if "song" in wanted:
+        text, warnings = importer.to_song(measures, title=title, composer=args.composer or "", source=source,
+                                          tempo=args.tempo, minor=minor)
+        target.write_text(text, encoding="utf-8")
+        skeleton.load(target)  # must parse
+        print(f"Wrote songs/{slug}.song: {len(measures)} bars, {len(warnings)} to check")
+    if "score" in wanted:
+        for m, raw in zip(full, measures):  # the piano part follows the key and time the skeleton reader settled on
+            m.fifths, m.num, m.den = raw.fifths, raw.num, raw.den
+        chords = [importer.chords_for(m) for m in measures]
+        text, warnings = fullimport.to_score(full, chords, title=title, composer=args.composer or "", source=source,
+                                             tempo=args.tempo, minor=minor)
+        (SONGS / f"{slug}.score").write_text(text, encoding="utf-8")
+        fullscore.load(SONGS / f"{slug}.score")  # must parse
+        print(f"Wrote songs/{slug}.score: the complete piano part, {len(full)} bars, {len(warnings)} to check")
+        for line in warnings:
+            print(f"    {line}")
+    if not pages[0][0]:
+        return
     # the song text: Tesseract on the lyric lines if it is installed, else what the music reader caught
     text = lyrics.read_pdf(pdf, args.first, args.last, folder / "text")
     if not text and importer.read_lyrics(read).strip():
         text = lyrics.NOTE + importer.read_lyrics(read)
-    if text:
+    kept = (SONGS / f"{slug}.lyrics.txt").exists() and "song" not in wanted  # a proofread text stays as it is
+    if text and not kept:
         (SONGS / f"{slug}.lyrics.txt").write_text(text, encoding="utf-8")
         print(f"Wrote songs/{slug}.lyrics.txt: the sung text as read from the scan, {len(text.splitlines()) - 2} lines to proofread")
 
@@ -261,6 +406,8 @@ def main() -> None:
     p.add_argument("song", nargs="?", help="song slug (default: every song)")
     p.add_argument("--level", type=int)
     p.add_argument("--all", action="store_true", help="build every level of the ladder")
+    p.add_argument("--version", choices=[*VERSIONS, "all"], default="all",
+                   help="simple (from the skeleton), arranged (thinned out from the original) or all the song has")
     p.set_defaults(func=cmd_build)
 
     for name, direction in (("harder", 1), ("easier", -1)):
@@ -280,6 +427,7 @@ def main() -> None:
 
     p = sub.add_parser("preview", help="render the raw skeleton to PNG for checking against the source")
     p.add_argument("song")
+    p.add_argument("--original", action="store_true", help="the complete transcription (.score) instead of the skeleton")
     p.set_defaults(func=cmd_preview)
 
     p = sub.add_parser("app", help="open Tastenleiter, the app, in the browser")
@@ -296,9 +444,12 @@ def main() -> None:
     p.set_defaults(func=cmd_pages)
 
     p = sub.add_parser("import", help="read scan pages (optical music recognition) into songs/<slug>.song")
-    p.add_argument("pdf")
-    p.add_argument("first", type=int)
-    p.add_argument("last", type=int)
+    p.add_argument("pdf", help="a scan (PDF) or a MusicXML file (.musicxml, .xml, .mxl)")
+    p.add_argument("first", type=int, nargs="?")
+    p.add_argument("last", type=int, nargs="?")
+    p.add_argument("--versions", choices=["simple", "arranged", "both"], default="simple",
+                   help="simple: melody and chords for the simple ladder (.song); arranged: the complete piano part "
+                        "for the arranged ladder and the original (.score); both")
     p.add_argument("--slug", required=True)
     p.add_argument("--title")
     p.add_argument("--composer")

@@ -1,8 +1,8 @@
 # Tastenleiter
 
 **Piano sheet music that meets you where you are.** Tastenleiter takes a piece you want to play
-and arranges it on a ladder of 19 difficulty levels, from one note per hand to close to the
-original. You sight-read the level that fits today and step up a rung when it gets easy. Same
+and arranges it on a ladder of 19 difficulty levels, from one note per hand up to the original
+itself. You sight-read the level that fits today and step up a rung when it gets easy. Same
 song, all the way from beginner to the real thing.
 
 *Tastenleiter* is German for "ladder of keys".
@@ -14,6 +14,11 @@ song, all the way from beginner to the real thing.
 - **19 levels of every song.** Each level changes exactly one thing: a new rhythm, one more sharp
   or flat, a busier left hand, a fuller right hand. Large print and four bars per line on the
   lower levels.
+- **The original on top.** Where a piece is copied out in full, level 20 is the composer's text,
+  and a second ladder thins that original out step by step instead of inventing an
+  accompaniment. You switch between the two on the song.
+- **Every level explains itself**: the chords the piece is built on, what the left hand does
+  with them at this level, and where its pattern comes back.
 - **Fingerings on every note that needs one**, the same every time you practise, and the black
   keys of the key signature spelled out above each page (`fis, cis`).
 - **A recording of every level** played on a sampled grand piano with pedal. Slow it down, mute a
@@ -60,8 +65,8 @@ Eleven public-domain pieces are included, so there is something to play right aw
 | Song | Composer |
 |---|---|
 | Ode to Joy | Ludwig van Beethoven |
-| Für Elise (opening section) | Ludwig van Beethoven |
-| Minuet in G | Christian Petzold |
+| Für Elise (opening section; also complete, with the original and the arranged ladder) | Ludwig van Beethoven |
+| Minuet in G (also complete, with the original and the arranged ladder) | Christian Petzold |
 | Lullaby (Wiegenlied) | Johannes Brahms |
 | The Entertainer (first strain) | Scott Joplin |
 | Amazing Grace | Traditional |
@@ -79,6 +84,7 @@ difficulty. Writing your own takes a few minutes, see [Song format](docs/song-fo
 - [Getting started](docs/getting-started.md): installing, the piano samples, the scan reader
 - [Using the app](docs/using-the-app.md): listening, play mode, practice log, tablet
 - [The ladder](docs/the-ladder.md): what each of the 19 levels adds
+- [The original and the arranged ladder](docs/the-original.md): level 20, the second ladder, the explanations, writing a complete copy
 - [Song format](docs/song-format.md): writing a song by hand
 - [Command line](docs/command-line.md): every `sheet` command
 - [How it works](docs/how-it-works.md): arranger, fingering, engraving, score following

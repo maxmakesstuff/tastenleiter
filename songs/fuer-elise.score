@@ -1,0 +1,323 @@
+title: Für Elise
+composer: Ludwig van Beethoven (1810)
+key: Am
+time: 3/8
+tempo: 66
+mood: Poco moto
+---
+# Public domain. WoO 59, the complete piece, written out once through (repeats are not written out).
+# Checked against the Mutopia Project edition (typeset by Stelios Samelis, public domain).
+# a line 'chords |' opens a bar; r: and l: are the hands
+
+- |  # pickup
+r: !pp E5:s D#5:s
+l: R:e
+E |  # 1
+r: E5:s D#5:s E5:s B4:s D5:s C5:s
+l: R:bar
+Am |  # 2
+r: A4:e R:s C4:s E4:s A4:s
+l: A2:s E3:s A3:s R:s R:e
+E |  # 3
+r: B4:e R:s E4:s G#4:s B4:s
+l: E2:s E3:s G#3:s R:s R:e
+Am |  # 4
+r: C5:e R:s E4:s E5:s D#5:s
+l: A2:s E3:s A3:s R:s R:e
+E |  # 5
+r: E5:s D#5:s E5:s B4:s D5:s C5:s
+l: R:bar
+Am |  # 6
+r: A4:e R:s C4:s E4:s A4:s
+l: A2:s E3:s A3:s R:s R:e
+E |  # 7
+r: B4:e R:s E4:s C5:s B4:s
+l: E2:s E3:s G#3:s R:s R:e
+Am |  # 8
+r: A4:e R:s B4:s C5:s D5:s
+l: A2:s E3:s A3:s R:s R:e
+C |  # 9
+r: E5:e. G4:s F5:s E5:s
+l: C3:s G3:s C4:s R:s R:e
+G |  # 10
+r: D5:e. F4:s E5:s D5:s
+l: G2:s G3:s B3:s R:s R:e
+Am |  # 11
+r: C5:e. E4:s D5:s C5:s
+l: A2:s E3:s A3:s R:s R:e
+E |  # 12
+r: B4:e R:s E4:s E5:s R:s
+l: E2:s E3:s E4:s R:s R:s !treble E4:s
+E |  # 13
+r: R:s E5:s E6:s R:s R:s D#5:s
+l: E5:s R:s R:s D#5:s E5:s R:s
+E |  # 14
+r: E5:e R:s D#5:s E5:s D#5:s
+l: R:s D#5:s E5:s R:s R:e
+E |  # 15
+r: E5:s D#5:s E5:s B4:s D5:s C5:s
+l: R:bar
+Am |  # 16
+r: A4:e R:s C4:s E4:s A4:s
+l: !bass A2:s E3:s A3:s R:s R:e
+E |  # 17
+r: B4:e R:s E4:s G#4:s B4:s
+l: E2:s E3:s G#3:s R:s R:e
+Am |  # 18
+r: C5:e R:s E4:s E5:s D#5:s
+l: A2:s E3:s A3:s R:s R:e
+E |  # 19
+r: E5:s D#5:s E5:s B4:s D5:s C5:s
+l: R:bar
+Am |  # 20
+r: A4:e R:s C4:s E4:s A4:s
+l: A2:s E3:s A3:s R:s R:e
+E |  # 21
+r: B4:e R:s E4:s C5:s B4:s
+l: E2:s E3:s G#3:s R:s R:e
+Am C7/Bb . |  # 22
+r: A4:e R:s <E4 C5>:s <F4 C5>:s <E4 G4 C5>:s
+l: A2:s E3:s A3:s <Bb3 C4>:s <A3 C4>:s <G3 Bb3 C4>:s
+F |  # 23
+r: g{ F4:s A4:s } C5:q F5:s. E5:t
+l: F3:s A3:s C4:s A3:s C4:s A3:s
+Bb/F |  # 24
+r: ( E5:e D5:e ) Bb5:s. A5:t
+l: F3:s Bb3:s D4:s Bb3:s D4:s Bb3:s
+C7/F |  # 25
+r: ( A5:s G5:s F5:s E5:s D5:s C5:s )
+l: F3:s E4:s <F3 G3 Bb3>:s E4:s <F3 G3 Bb3>:s E4:s
+F |  # 26
+r: Bb4:e A4:e g{ Bb4:t } A4:t G4:t A4:t Bb4:t
+l: F3:s A3:s C4:s A3:s C4:s A3:s
+F |  # 27
+r: C5:q D5:s D#5:s
+l: F3:s A3:s C4:s A3:s C4:s A3:s
+Am/E . Dm |  # 28
+r: E5:e. E5:s F5:s A4:s
+l: E3:s A3:s C4:s A3:s <D3 D4>:s F3:s
+C/G . G7 |  # 29
+r: C5:q D5:s. B4:t
+l: G3:s E4:s G3:s E4:s G3:s F4:s
+C |  # 30
+r: C5:t G5:t G4:t G5:t A4:t G5:t B4:t G5:t C5:t G5:t D5:t G5:t
+l: !treble <C4 E4>:e R:s <F4 G4>:s <E4 G4>:s <D4 F4 G4>:s
+C F G |  # 31
+r: E5:t G5:t C6:t B5:t A5:t G5:t F5:t E5:t D5:t G5:t F5:t D5:t
+l: <C4 E4 G4>:e !bass <F3 A3>:e <G3 B3>:e
+C |  # 32
+r: C5:t G5:t G4:t G5:t A4:t G5:t B4:t G5:t C5:t G5:t D5:t G5:t
+l: !treble C4:e R:s <F4 G4>:s <E4 G4>:s <D4 F4 G4>:s
+C F G |  # 33
+r: E5:t G5:t C6:t B5:t A5:t G5:t F5:t E5:t D5:t G5:t F5:t D5:t
+l: <C4 E4 G4>:e !bass <F3 A3>:e <G3 B3>:e
+E |  # 34
+r: E5:t F5:t E5:t D#5:t E5:t B4:t E5:t D#5:t E5:t B4:t E5:t D#5:t
+l: <G#3 B3>:e R:e R:e
+E |  # 35
+r: E5:e. B4:s E5:s D#5:s
+l: R:bar
+E |  # 36
+r: E5:e. B4:s E5:s D#5:s
+l: R:bar
+E |  # 37
+r: E5:s D#5:s E5:s D#5:s E5:s D#5:s
+l: R:bar
+E |  # 38
+r: E5:s D#5:s E5:s B4:s D5:s C5:s
+l: R:bar
+Am |  # 39
+r: A4:e R:s C4:s E4:s A4:s
+l: A2:s E3:s A3:s R:s R:e
+E |  # 40
+r: B4:e R:s E4:s G#4:s B4:s
+l: E2:s E3:s G#3:s R:s R:e
+Am |  # 41
+r: C5:e R:s E4:s E5:s D#5:s
+l: A2:s E3:s A3:s R:s R:e
+E |  # 42
+r: E5:s D#5:s E5:s B4:s D5:s C5:s
+l: R:bar
+Am |  # 43
+r: A4:e R:s C4:s E4:s A4:s
+l: A2:s E3:s A3:s R:s R:e
+E |  # 44
+r: B4:e R:s E4:s C5:s B4:s
+l: E2:s E3:s G#3:s R:s R:e
+Am |  # 45
+r: A4:e R:s B4:s C5:s D5:s
+l: A2:s E3:s A3:s R:s R:e
+C |  # 46
+r: E5:e. G4:s F5:s E5:s
+l: C3:s G3:s C4:s R:s R:e
+G |  # 47
+r: D5:e. F4:s E5:s D5:s
+l: G2:s G3:s B3:s R:s R:e
+Am |  # 48
+r: C5:e. E4:s D5:s C5:s
+l: A2:s E3:s A3:s R:s R:e
+E |  # 49
+r: B4:e R:s E4:s E5:s R:s
+l: E2:s E3:s E4:s R:s R:s !treble E4:s
+E |  # 50
+r: R:s E5:s E6:s R:s R:s D#5:s
+l: E5:s R:s R:s D#5:s E5:s R:s
+E |  # 51
+r: E5:s R:s R:s D#5:s E5:s D#5:s
+l: R:s D#5:s E5:s R:s R:e
+E |  # 52
+r: E5:s D#5:s E5:s B4:s D5:s C5:s
+l: R:bar
+Am |  # 53
+r: A4:e R:s C4:s E4:s A4:s
+l: !bass A2:s E3:s A3:s R:s R:e
+E |  # 54
+r: B4:e R:s E4:s G#4:s B4:s
+l: E2:s E3:s G#3:s R:s R:e
+Am |  # 55
+r: C5:e R:s E4:s E5:s D#5:s
+l: A2:s E3:s A3:s R:s R:e
+E |  # 56
+r: E5:s D#5:s E5:s B4:s D5:s C5:s
+l: R:bar
+Am |  # 57
+r: A4:e R:s C4:s E4:s A4:s
+l: A2:s E3:s A3:s R:s R:e
+E |  # 58
+r: B4:e R:s E4:s C5:s B4:s
+l: E2:s E3:s G#3:s R:s R:e
+Am |  # 59
+r: A4:e R:e R:e
+l: A2:s A2:s A2:s A2:s A2:s A2:s
+A7 |  # 60
+r: <E4 G4 Bb4 C#5>:q.
+l: A2:s A2:s A2:s A2:s A2:s A2:s
+Dm/A |  # 61
+r: <F4 A4 D5>:q <C#5 E5>:s <D5 F5>:s
+l: A2:s A2:s A2:s A2:s A2:s A2:s
+Bdim/A |  # 62
+r: <G#4 D5 F5>:q <G#4 D5 F5>:e
+l: A2:s A2:s A2:s A2:s A2:s A2:s
+Am |  # 63
+r: <A4 C5 E5>:q.
+l: A2:s A2:s A2:s A2:s A2:s A2:s
+Dm |  # 64
+r: <F4 D5>:q <E4 C5>:s <D4 B4>:s
+l: <D2 A2>:s <D2 A2>:s <D2 A2>:s <D2 A2>:s <D2 A2>:s <D2 A2>:s
+D#dim |  # 65
+r: <C4 F#4 A4>:q <C4 A4>:e
+l: <D#2 A2>:s <D#2 A2>:s <D#2 A2>:s <D#2 A2>:s <D#2 A2>:s <D#2 A2>:s
+Am/E . E7 |  # 66
+r: <C4 A4>:e <E4 C5>:e <D4 B4>:e
+l: <E2 A2>:s <E2 A2>:s <E2 A2>:s <E2 A2>:s <E2 G#2>:s <E2 G#2>:s
+Am |  # 67
+r: <C4 A4>:q.
+l: <A1 A2>:s A2:s A2:s A2:s A2:s A2:s
+A7 |  # 68
+r: <E4 G4 Bb4 C#5>:q.
+l: A2:s A2:s A2:s A2:s A2:s A2:s
+Dm/A |  # 69
+r: <F4 A4 D5>:q <C#5 E5>:s <D5 F5>:s
+l: A2:s A2:s A2:s A2:s A2:s A2:s
+Dm/A |  # 70
+r: <D5 F5>:q <D5 F5>:e
+l: A2:s A2:s A2:s A2:s A2:s A2:s
+Bb |  # 71
+r: <D5 F5>:q.
+l: Bb2:s Bb2:s Bb2:s Bb2:s Bb2:s Bb2:s
+Eb/Bb |  # 72
+r: <G4 Eb5>:q <F4 D5>:s <Eb4 C5>:s
+l: Bb2:s Bb2:s Bb2:s Bb2:s Bb2:s Bb2:s
+Bb |  # 73
+r: <D4 F4 Bb4>:q <D4 F4 A4>:e
+l: Bb2:s Bb2:s Bb2:s Bb2:s Bb2:s Bb2:s
+Bdim |  # 74
+r: <D4 F4 G#4>:q <D4 F4 G#4>:e
+l: B2:s B2:s B2:s B2:s B2:s B2:s
+Am/C |  # 75
+r: <C4 E4 A4>:q R:e
+l: C3:q R:e
+E |  # 76
+r: <E4 B4>:e R:e R:e
+l: <E3 G#3>:e R:e R:e
+Am |  # 77
+r: 3{ !pp A3:s C4:s E4:s } 3{ A4:s C5:s E5:s } 3{ D5:s C5:s B4:s }
+l: A1:e R:e <A3 C4 E4>:e
+Am |  # 78
+r: 3{ A4:s C5:s E5:s } 3{ A5:s C6:s E6:s } 3{ D6:s C6:s B5:s }
+l: <A3 C4 E4>:e R:e <A3 C4 E4>:e
+Am |  # 79
+r: 3{ A5:s C6:s E6:s } 3{ A6:s C7:s E7:s } 3{ D7:s C7:s B6:s }
+l: <A3 C4 E4>:e R:e <A3 C4 E4>:e
+Am |  # 80
+r: 3{ Bb6:s A6:s G#6:s } 3{ G6:s F#6:s F6:s } 3{ E6:s D#6:s D6:s }
+l: <A3 C4 E4>:e R:e R:e
+- |  # 81
+r: 3{ C#6:s C6:s B5:s } 3{ Bb5:s A5:s G#5:s } 3{ G5:s F#5:s F5:s }
+l: R:bar
+E |  # 82
+r: E5:s D#5:s E5:s B4:s D5:s C5:s
+l: R:bar
+Am |  # 83
+r: A4:e R:s C4:s E4:s A4:s
+l: A2:s E3:s A3:s R:s R:e
+E |  # 84
+r: B4:e R:s E4:s G#4:s B4:s
+l: E2:s E3:s G#3:s R:s R:e
+Am |  # 85
+r: C5:e R:s E4:s E5:s D#5:s
+l: A2:s E3:s A3:s R:s R:e
+E |  # 86
+r: E5:s D#5:s E5:s B4:s D5:s C5:s
+l: R:bar
+Am |  # 87
+r: A4:e R:s C4:s E4:s A4:s
+l: A2:s E3:s A3:s R:s R:e
+E |  # 88
+r: B4:e R:s E4:s C5:s B4:s
+l: E2:s E3:s G#3:s R:s R:e
+Am |  # 89
+r: A4:e R:s B4:s C5:s D5:s
+l: A2:s E3:s A3:s R:s R:e
+C |  # 90
+r: E5:e. G4:s F5:s E5:s
+l: C3:s G3:s C4:s R:s R:e
+G |  # 91
+r: D5:e. F4:s E5:s D5:s
+l: G2:s G3:s B3:s R:s R:e
+Am |  # 92
+r: C5:e. E4:s D5:s C5:s
+l: A2:s E3:s A3:s R:s R:e
+E |  # 93
+r: B4:e R:s E4:s E5:s R:s
+l: E2:s E3:s E4:s R:s R:s !treble E4:s
+E |  # 94
+r: R:s E5:s E6:s R:s R:s D#5:s
+l: E5:s R:s R:s D#5:s E5:s R:s
+E |  # 95
+r: E5:s R:s R:s D#5:s E5:s D#5:s
+l: R:s D#5:s E5:s R:s R:e
+E |  # 96
+r: E5:s D#5:s E5:s B4:s D5:s C5:s
+l: R:bar
+Am |  # 97
+r: A4:e R:s C4:s E4:s A4:s
+l: !bass A2:s E3:s A3:s R:s R:e
+E |  # 98
+r: B4:e R:s E4:s G#4:s B4:s
+l: E2:s E3:s G#3:s R:s R:e
+Am |  # 99
+r: C5:e R:s E4:s E5:s D#5:s
+l: A2:s E3:s A3:s R:s R:e
+E |  # 100
+r: E5:s D#5:s E5:s B4:s D5:s C5:s
+l: R:bar
+Am |  # 101
+r: A4:e R:s C4:s E4:s A4:s
+l: A2:s E3:s A3:s R:s R:e
+E |  # 102
+r: B4:e R:s E4:s C5:s B4:s
+l: E2:s E3:s G#3:s R:s R:e
+Am |  # 103
+r: A4:e R:e
+l: <A1 A2>:e R:e

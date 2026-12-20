@@ -74,7 +74,7 @@ def _reminder(text: str) -> str:
 
 
 def voice(song: Song, events: list[Event], line_every: int | None, fingers: dict | None = None,
-          pages: set | None = None, probe: bool = False, ids: str | None = None) -> str:
+          pages: set | None = None, probe: bool = False, ids: str | None = None, left: bool = False) -> str:
     """One hand as LilyPond. `pages` (bar indices that start a page) switches on the key reminders;
     `probe` labels every bar instead, to find out where LilyPond breaks the pages."""
     events = sorted(events, key=lambda e: e[0])
@@ -82,6 +82,7 @@ def voice(song: Song, events: list[Event], line_every: int | None, fingers: dict
     tags = {e[0]: f"{ids}{n}" for n, e in enumerate(events)} if ids else {}
     lines = []
     prev_key = prev_time = None
+    clef = "bass"
     for i, bar in enumerate(song.bars):
         tokens = []
         if pages is not None and i:
@@ -100,6 +101,13 @@ def voice(song: Song, events: list[Event], line_every: int | None, fingers: dict
         if bar.lead:
             tokens.append(f"\\partial 4*{bar.length - bar.lead}")
         inside = [e for e in events if e[0] < bar.end and e[0] + e[1] > t]
+        if left and inside:
+            # a left hand taken from the original sometimes climbs far above its staff: read it in treble clef there
+            keys = [p.midi for _, _, ps in inside for p in ps]
+            wanted = "treble" if min(keys) >= 57 and sum(keys) / len(keys) >= 64 else "bass"
+            if wanted != clef:
+                tokens.append(f"\\clef {wanted}")
+                clef = wanted
         if not inside and not bar.lead:
             tokens.append(f"R1*{bar.num}/{bar.den}")
         else:
@@ -179,6 +187,111 @@ lh = {
 """
 
 
+MARKS = {"(": "(", ")": ")", "stacc": "-.", "fermata": "\\fermata", "<": "\\<", ">": "\\>", "!": "\\!"}
+VOICE_STYLE = ["\\voiceOne", "\\voiceTwo", "\\voiceThree", "\\voiceFour"]
+
+
+def full_voice(song: Song, hand: str, v: int, tags: dict | None = None, pages: set | None = None,
+               probe: bool = False) -> str:
+    """One voice of a complete transcription, bar by bar, exactly as it is written in the .score."""
+    voices = song.full[hand]
+    items = voices[v]
+    lines = []
+    prev_key = prev_time = style = None
+    at = 0  # next item of this voice
+    for i, bar in enumerate(song.bars):
+        tokens = []
+        if v == 0:
+            if hand == "r" and pages is not None and i:
+                tokens.append("\\pageBreak" if i in pages else "\\noPageBreak")
+            if hand == "r" and probe:
+                tokens.append(_reminder(f"@{i}@"))
+            elif hand == "r" and pages is not None and (
+                    (i in pages and bar.key.fifths) or (bar.key != prev_key and (i or bar.key.fifths))):
+                tokens.append(_reminder(black_keys(bar.key.fifths)))
+            if bar.key != prev_key:
+                tokens.append(bar.key.ly())
+                prev_key = bar.key
+            if (bar.num, bar.den) != prev_time:
+                tokens.append(f"\\time {bar.num}/{bar.den}")
+                prev_time = (bar.num, bar.den)
+        if bar.lead:
+            tokens.append(f"\\partial 4*{bar.length - bar.lead}")
+        inside = []
+        while at < len(items) and items[at].onset < bar.end:
+            inside.append((at, items[at]))
+            at += 1
+        sounding_here = len(bar_voices := [w for w, other in enumerate(voices)
+                                           if any(bar.start <= x.onset < bar.end and not x.hidden for x in other)])
+        length = bar.length - bar.lead
+        if not inside or all(item.hidden for _, item in inside):
+            tokens.append(f"R4*{length}" if v == 0 and not sounding_here else f"s4*{length}")
+        else:
+            wanted = VOICE_STYLE[min(v, 3)] if sounding_here > 1 else "\\oneVoice"
+            if wanted != style:
+                tokens.append(wanted)
+                style = wanted
+            for index, item in inside:
+                if item.clef:
+                    tokens.append(f"\\clef {item.clef}")
+                if item.grace:
+                    small = " ".join(_pitches(ps) + value for ps, value in item.grace)
+                    tokens.append(f"\\grace {{ {small} }}")
+                text = f"\\tuplet {item.tuplet[0]}/{item.tuplet[1]} {{ " if item.tuplet else ""
+                if item.value == "bar":
+                    text += f"R4*{length}"
+                elif not item.pitches:
+                    text += ("s" if item.hidden else "r") + item.value
+                else:
+                    names = []
+                    for k, pitch in enumerate(item.pitches):
+                        name = pitch.ly()
+                        tag = tags.get((v, index, k)) if tags else None
+                        if tag:
+                            name = f'\\tweak output-attributes #\'((data-n . "{tag}")) {name}'
+                        if item.ties[k] and not all(item.ties):
+                            name += "~"
+                        names.append(name)
+                    text += (names[0] if len(names) == 1 else "<" + " ".join(names) + ">") + item.value
+                    if all(item.ties):
+                        text += "~"
+                    text += "".join(MARKS.get(m, "\\" + m) for m in item.marks)
+                tokens.append(text + " }" * item.closes)
+        last = i == len(song.bars) - 1
+        lines.append("  " + " ".join(tokens) + (' \\bar "|."' if last else " |"))
+    return "\n".join(lines)
+
+
+FULL_STAFF = r"""    \new Staff = "%(name)s" <<
+%(voices)s
+    >>"""
+
+
+def to_lilypond_full(song: Song, *, subtitle: str, tagline: list[str], size: int, pages: set | None = None,
+                     probe: bool = False, tags: dict | None = None) -> str:
+    """The complete transcription as a page: both hands with all their voices."""
+    meta = song.meta
+    tempo = ""
+    if meta.get("tempo"):
+        unit = "4." if song.bars[0].compound else "4"
+        mood = f'"{_esc(meta["mood"])}" ' if meta.get("mood") else ""
+        tempo = f"\\tempo {mood}{unit} = {int(meta['tempo'])}"
+    staves = []
+    for hand, name, clef in (("r", "rh", "treble"), ("l", "lh", "bass")):
+        voices = []
+        for v in range(len(song.full[hand])):
+            body = full_voice(song, hand, v, (tags or {}).get(hand), pages, probe)
+            lead = (f"\\clef {clef} " if v == 0 else "") + (f"{tempo} " if hand == "r" and v == 0 else "")
+            voices.append(f"      \\new Voice {{ {lead}\n{body}\n      }}")
+        staves.append(FULL_STAFF % {"name": name, "voices": "\n".join(voices)})
+    head, _, rest = TEMPLATE.partition("rh = {")
+    layout = rest[rest.index("  \\layout {"):]
+    return head % {
+        "size": size, "system_gap": 14, "title": _esc(meta["title"]), "subtitle": _esc(subtitle),
+        "composer": _esc(meta.get("composer", "")), "tagline": " ".join(f'"{_esc(line)}"' for line in tagline),
+    } + "\\score {\n  \\new PianoStaff <<\n" + "\n".join(staves) + "\n  >>\n" + layout
+
+
 def _esc(text: str) -> str:
     return text.replace("\\", "").replace('"', "'")
 
@@ -203,7 +316,7 @@ def to_lilypond(song: Song, rh: list[Event], lh: list[Event], *, subtitle: str, 
         "rh": voice(song, rh, line_every, fingering.marks(song, rh, fingering.RH) if fingered else None, pages, probe,
                     "r" if ids else None),
         "lh": voice(song, lh, None, fingering.marks(song, lh, fingering.LH) if fingered else None,
-                    ids="l" if ids else None),
+                    ids="l" if ids else None, left=True),
     }
 
 

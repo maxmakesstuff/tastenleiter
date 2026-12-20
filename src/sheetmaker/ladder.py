@@ -35,6 +35,25 @@ RH = [
 ]
 DIMS = {"rhythm": RHYTHM, "key": KEY, "lh": LH, "rh": RH}
 
+# the arranged ladder climbs the same steps, but takes both hands from the original (`reduce.py`)
+LH_ARRANGED = LH[:3] + [
+    "the original's bass with one more of its notes, held",
+    "the original's bass, then its chord",
+    "the original left hand, only what falls on the beats",
+    "the original left hand on beats and half beats",
+    "the original left hand, every note",
+]
+RH_ARRANGED = [
+    "single-line melody",
+    "one of the original's notes under the melody on main beats",
+    "the original's notes under the melody",
+]
+ARRANGED = {"rhythm": RHYTHM, "key": KEY, "lh": LH_ARRANGED, "rh": RH_ARRANGED}
+
+
+def labels(version: str = "simple") -> dict:
+    return ARRANGED if version == "arranged" else DIMS
+
 
 @dataclass(frozen=True)
 class Dims:
@@ -43,8 +62,8 @@ class Dims:
     lh: int
     rh: int
 
-    def describe(self) -> list[str]:
-        return [f"{name}: {DIMS[name][getattr(self, name)]}" for name in DIMS]
+    def describe(self, version: str = "simple") -> list[str]:
+        return [f"{name}: {table[getattr(self, name)]}" for name, table in labels(version).items()]
 
     def with_pins(self, pins: dict) -> "Dims":
         clean = {}

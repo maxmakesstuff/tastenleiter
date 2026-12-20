@@ -43,8 +43,14 @@
         <label>Title <input name="title" required autocomplete="off"></label>
         <label>Composer <input name="composer" autocomplete="off"></label>
         <label>Tempo <span class="unit">quarter notes per minute, optional</span> <input name="tempo" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
+        <fieldset class="versions-pick">
+          <legend>What to make of it</legend>
+          <label><input type="radio" name="versions" value="simple" checked> <span><strong>Simple</strong> The tune with an accompaniment built from the chords. Quick, and good for songs.</span></label>
+          <label><input type="radio" name="versions" value="arranged"> <span><strong>Arranged from the original</strong> The whole piano part is copied; the levels thin it out, and level 20 is the original.</span></label>
+          <label><input type="radio" name="versions" value="both"> <span><strong>Both</strong> You switch between them on the song.</span></label>
+        </fieldset>
         <button class="solid" id="add-go" disabled>Create all levels</button>
-        <p class="hint">The scan reader takes about 15 seconds per page, then all 19 levels are built. The result is a machine reading: have it checked before you rely on it.</p>
+        <p class="hint">The scan reader takes about 15 seconds per page, then the levels are built. The result is a machine reading: have it checked before you rely on it. A copy of the whole piano part needs that check more than the tune alone.</p>
         <div id="add-job"></div>
       </form>
     </div>
@@ -59,12 +65,17 @@
         <p id="song-sub"></p>
       </div>
       <div class="song-tools">
+        <button id="about-toggle" class="quiet" hidden aria-pressed="false">Explain this level</button>
         <button id="lyrics-toggle" class="quiet" hidden aria-pressed="false">Show song text</button>
         <a id="pdf-link" class="quiet" target="_blank" rel="noopener">PDF</a>
       </div>
     </header>
 
     <nav class="ladder" aria-label="Level">
+      <div class="versions" id="versions" role="group" aria-label="Version of this song" hidden>
+        <button data-version="simple" aria-pressed="false">Simple</button>
+        <button data-version="arranged" aria-pressed="false">Arranged from the original</button>
+      </div>
       <div class="ladder-rail" id="ladder"></div>
       <p class="ladder-says" id="ladder-says"></p>
     </nav>
@@ -73,6 +84,10 @@
 
     <div class="stage">
       <main id="sheet" class="sheet" tabindex="0" aria-label="Sheet music"></main>
+      <aside id="about" class="lyrics about" hidden>
+        <div class="lyrics-head"><h3 id="about-title">This level</h3><button id="about-close" class="quiet small">Hide</button></div>
+        <div id="about-text"></div>
+      </aside>
       <aside id="lyrics" class="lyrics" hidden>
         <div class="lyrics-head"><h3>Song text</h3><button id="lyrics-close" class="quiet small">Hide</button></div>
         <div id="lyrics-text"></div>

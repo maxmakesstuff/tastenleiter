@@ -9,12 +9,17 @@ Everything the app does, and a little more, is available as `uv run sheet <comma
 | `sheet build` | engrave every song at its current level into `2_Output/` |
 | `sheet build <song>` | one song at its current level |
 | `sheet build <song> --level 7` | one specific level |
-| `sheet build <song> --all` | the whole ladder (`sheet build --all` does it for every song) |
+| `sheet build <song> --all` | the whole ladder (`sheet build --all` does it for every song): every version the song has, and the original |
+| `sheet build <song> --level 7 --version arranged` | one level of one ladder (`simple` or `arranged`) |
+| `sheet build <song> --level 20` | the original, for songs with a `.score` file |
 | `sheet harder <song> [steps]` | step up, log it, rebuild |
 | `sheet easier <song> [steps]` | step down |
 | `sheet pin lh=2 [--song <song>]` | freeze one dimension (`rhythm`, `key`, `lh`, `rh`); `lh=off` releases it |
 | `sheet preview <song>` | render the song file itself as a PNG, to compare with the source |
+| `sheet preview <song> --original` | the same for the complete copy (`.score`) |
 | `sheet import <pdf> 1 3 --slug my-song --title "My Song"` | read scan pages 1 to 3 into `songs/my-song.song` |
+| `sheet import <pdf> 1 3 --slug my-song --versions both` | also copy the whole piano part into `songs/my-song.score` (`arranged`: only that) |
+| `sheet import piece.musicxml --slug my-song --versions arranged` | the same from a notation file |
 | `sheet pages <pdf> 5 7` | scan pages as PNG files for reading |
 | `sheet app [--share] [--port 8765] [--no-browser]` | start the app |
 

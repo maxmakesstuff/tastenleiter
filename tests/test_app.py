@@ -39,8 +39,12 @@ def test_library_and_page_are_served(app):
     url, _ = app
     status, body, _ = call(f"{url}/api/library")
     data = json.loads(body)
-    assert status == 200 and len(data["ladder"]) == 19
+    assert status == 200 and len(data["ladder"]) == 20 and data["ladder"][19]["level"] == 20  # 19 steps and the original
+    assert "original" in data["ladders"]["arranged"][6]["adds"] and "original" not in data["ladders"]["simple"][6]["adds"]
     assert any(song["slug"] == "the-entertainer" for song in data["songs"])
+    minuet = next(song for song in data["songs"] if song["slug"] == "minuet-in-g")
+    assert minuet["versions"] == ["simple", "arranged"] and minuet["top"] == 20 and minuet["original"]
+    assert next(song for song in data["songs"] if song["slug"] == "ode-to-joy")["top"] == 19
     status, body, headers = call(f"{url}/")
     assert status == 200 and b"Tastenleiter" in body
     assert call(f"{url}/static/../server.py")[0] == 404
@@ -71,6 +75,24 @@ def test_a_shared_screen_may_practise_but_not_change_the_library(app):
     status, body, _ = call(f"{url}/api/progress", {"song": "the-entertainer", "level": 4, "run": {"accuracy": 0.9}})
     assert status == 200 and json.loads(body)["4"][0]["accuracy"] == 0.9
     assert json.loads(call(f"{url}/api/progress?song=the-entertainer")[1])["4"][0]["date"]
+
+
+def test_a_song_switches_between_its_versions(app, tmp_path, monkeypatch):
+    url, _ = app
+    monkeypatch.setattr(cli, "PROFILE", tmp_path / "profile.yaml")
+    info = lambda: json.loads(call(f"{url}/api/song/minuet-in-g")[1])
+    assert info()["version"] == "simple"
+    assert call(f"{url}/api/version", {"song": "minuet-in-g", "version": "arranged"})[0] == 200
+    assert info()["version"] == "arranged"
+    assert call(f"{url}/api/version", {"song": "ode-to-joy", "version": "arranged"})[0] == 400  # it has no .score
+    # each ladder keeps its own practice history; the original's is shared
+    call(f"{url}/api/progress", {"song": "minuet-in-g", "level": 7, "run": {"accuracy": 0.5}})
+    call(f"{url}/api/progress", {"song": "minuet-in-g", "level": 20, "run": {"accuracy": 0.7}})
+    call(f"{url}/api/version", {"song": "minuet-in-g", "version": "simple"})
+    runs = json.loads(call(f"{url}/api/progress?song=minuet-in-g")[1])
+    assert "7" not in runs and runs["20"][0]["accuracy"] == 0.7
+    assert call(f"{url}/api/level", {"song": "minuet-in-g", "level": 20})[0] == 200
+    assert call(f"{url}/api/level", {"song": "ode-to-joy", "level": 20})[0] == 400
 
 
 def test_sharing_offers_a_qr_code_of_the_address(monkeypatch):

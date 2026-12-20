@@ -54,6 +54,12 @@ C G7 | C5:e D5:e E5:q B4:e D5:q C5:e~
 - Triplets are not supported yet. Write triplet quarters as `e. e. e`.
 - Check your work: `uv run sheet preview <slug>` renders the song file as it is.
 
+## The whole piece instead of tune and chords
+
+A `.song` file is a skeleton. To have the original as the top of the ladder, and levels that are
+thinned out from it, write the complete piece into a `.score` file next to it:
+[The original and the arranged ladder](the-original.md).
+
 ## Song text
 
 `songs/<slug>.lyrics.txt` holds optional words: plain text, a blank line between verses. Lines

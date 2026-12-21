@@ -7,6 +7,7 @@ mood: Poco moto
 ---
 # Public domain. WoO 59, the complete piece, written out once through (repeats are not written out).
 # Checked against the Mutopia Project edition (typeset by Stelios Samelis, public domain).
+# Slurs follow that edition, including those that run over a bar line.
 # a line 'chords |' opens a bar; r: and l: are the hands
 
 - |  # pickup
@@ -47,10 +48,10 @@ r: C5:e. E4:s D5:s C5:s
 l: A2:s E3:s A3:s R:s R:e
 E |  # 12
 r: B4:e R:s E4:s E5:s R:s
-l: E2:s E3:s E4:s R:s R:s !treble E4:s
+l: E2:s E3:s E4:s R:s R:s !treble ( E4:s
 E |  # 13
 r: R:s E5:s E6:s R:s R:s D#5:s
-l: E5:s R:s R:s D#5:s E5:s R:s
+l: E5:s ) R:s R:s D#5:s E5:s R:s
 E |  # 14
 r: E5:e R:s D#5:s E5:s D#5:s
 l: R:s D#5:s E5:s R:s R:e
@@ -118,13 +119,13 @@ E |  # 35
 r: E5:e. B4:s E5:s D#5:s
 l: R:bar
 E |  # 36
-r: E5:e. B4:s E5:s D#5:s
+r: E5:e. ( B4:s E5:s ) ( D#5:s
 l: R:bar
 E |  # 37
-r: E5:s D#5:s E5:s D#5:s E5:s D#5:s
+r: E5:s ) ( D#5:s E5:s ) ( D#5:s E5:s ) ( D#5:s
 l: R:bar
 E |  # 38
-r: E5:s D#5:s E5:s B4:s D5:s C5:s
+r: E5:s ) D#5:s E5:s B4:s D5:s C5:s
 l: R:bar
 Am |  # 39
 r: A4:e R:s C4:s E4:s A4:s
@@ -157,14 +158,14 @@ Am |  # 48
 r: C5:e. E4:s D5:s C5:s
 l: A2:s E3:s A3:s R:s R:e
 E |  # 49
-r: B4:e R:s E4:s E5:s R:s
-l: E2:s E3:s E4:s R:s R:s !treble E4:s
+r: B4:e R:s ( E4:s E5:s ) R:s
+l: E2:s E3:s E4:s R:s R:s !treble ( E4:s
 E |  # 50
-r: R:s E5:s E6:s R:s R:s D#5:s
-l: E5:s R:s R:s D#5:s E5:s R:s
+r: R:s ( E5:s E6:s ) R:s R:s ( D#5:s
+l: E5:s ) R:s R:s ( D#5:s E5:s ) R:s
 E |  # 51
-r: E5:s R:s R:s D#5:s E5:s D#5:s
-l: R:s D#5:s E5:s R:s R:e
+r: E5:s ) R:s R:s D#5:s E5:s D#5:s
+l: R:s ( D#5:s E5:s ) R:s R:e
 E |  # 52
 r: E5:s D#5:s E5:s B4:s D5:s C5:s
 l: R:bar
@@ -289,14 +290,14 @@ Am |  # 92
 r: C5:e. E4:s D5:s C5:s
 l: A2:s E3:s A3:s R:s R:e
 E |  # 93
-r: B4:e R:s E4:s E5:s R:s
-l: E2:s E3:s E4:s R:s R:s !treble E4:s
+r: B4:e R:s ( E4:s E5:s ) R:s
+l: E2:s ( E3:s E4:s ) R:s R:s !treble ( E4:s
 E |  # 94
-r: R:s E5:s E6:s R:s R:s D#5:s
-l: E5:s R:s R:s D#5:s E5:s R:s
+r: R:s ( E5:s E6:s ) R:s R:s ( D#5:s
+l: E5:s ) R:s R:s ( D#5:s E5:s ) R:s
 E |  # 95
-r: E5:s R:s R:s D#5:s E5:s D#5:s
-l: R:s D#5:s E5:s R:s R:e
+r: E5:s ) R:s R:s D#5:s E5:s D#5:s
+l: R:s ( D#5:s E5:s ) R:s R:e
 E |  # 96
 r: E5:s D#5:s E5:s B4:s D5:s C5:s
 l: R:bar

@@ -6,6 +6,8 @@ voices do not add up are padded or cut so the file loads, and listed to be check
 """
 from __future__ import annotations
 
+import re
+
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from fractions import Fraction as F
@@ -245,7 +247,9 @@ def to_score(measures: list[FullMeasure], chords: list[list[str]], *, title: str
         lines, problems = [], []
         for hand in ("r", "l"):
             ids = sorted(v for h, v in m.voices if h == hand)
-            for k, voice in enumerate(ids):
+            k = -1
+            for voice in ids:
+                k += 1
                 text, filled, wrong = _line(m.voices[(hand, voice)], length, "R" if k == 0 else "S")
                 if filled < length and text != "R:bar":
                     pad = _gap(length - filled)
@@ -262,6 +266,12 @@ def to_score(measures: list[FullMeasure], chords: list[list[str]], *, title: str
                 if not fits:
                     wrong = "could not be read, left empty"
                     text = " ".join(f"{'R' if k == 0 else 'S'}:{code}" for code in _gap(length) or ["w"])
+                if k and not re.search(r"[A-G][#b]*-?\d", text):  # a further voice with nothing to play in this bar
+                    k -= 1
+                    continue
+                if k >= 4:  # more voices than a hand has: the reader split one line into several
+                    problems.append(f"{hand} has more than four voices, the rest is left out")
+                    break
                 if wrong:
                     problems.append(f"{hand}{k + 1 if k else ''} {wrong}")
                 if text:

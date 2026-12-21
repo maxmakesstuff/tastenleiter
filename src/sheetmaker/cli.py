@@ -437,6 +437,10 @@ def cmd_import(args) -> None:
             print(f"    {line}")
     if not pages[0][0]:
         return
+    # a piano solo has no words: what a text reader finds on such pages is chord symbols and credits.
+    # The music reader tells the two apart: under a sung line it finds some ten words a page, else a few.
+    if len(importer.read_lyrics(read).split()) < 5 * len(read):
+        return
     # the song text: Tesseract on the lyric lines if it is installed, else what the music reader caught
     text = lyrics.read_pdf(pdf, args.first, args.last, folder / "text")
     if not text and importer.read_lyrics(read).strip():

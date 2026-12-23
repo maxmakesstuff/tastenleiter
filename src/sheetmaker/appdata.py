@@ -37,6 +37,35 @@ def export(work: Path, slug: str, level: int, song, rh, lh, bpm: float, page: di
     return _write(work, slug, level, version, song, rh, lh, bpm, text, (rh, lh), about, texts)
 
 
+def export_sung(folder: Path, pdf: Path, draw) -> None:
+    """The same level once more with the words under the notes (`sing.py`): pages for the app next to
+    the plain ones, and a PDF to print. `draw(pages=..., probe=..., ids=...)` gives the LilyPond text;
+    the words take room, so this version finds its own page breaks."""
+    here = folder / "sung"
+    shutil.rmtree(here, ignore_errors=True)
+    here.mkdir(parents=True)
+    source = here / "sung.ly"
+    source.write_text(draw(probe=True), encoding="utf-8")
+    engrave.render(source, here / "probe")
+    source.write_text(draw(pages=(pages := engrave.page_starts(here / "probe.pdf"))), encoding="utf-8")
+    engrave.render(source, here / "paper")
+    source.write_text(draw(pages=pages, ids=True), encoding="utf-8")
+    engrave.render(source, here / "sung", svg=True)
+    if (here / "sung.svg").exists():
+        (here / "sung.svg").rename(here / "sung-1.svg")
+    for old in folder.glob("sung-*.svg"):
+        old.unlink()
+    drawn = sorted(here.glob("sung-*.svg"))
+    for page in drawn:
+        page.rename(folder / page.name)
+    shutil.move(here / "paper.pdf", pdf)
+    shutil.rmtree(here)
+    target = folder / "score.json"
+    score = json.loads(target.read_text(encoding="utf-8"))
+    score["sung"] = len(drawn)
+    target.write_text(json.dumps(score, separators=(",", ":")), encoding="utf-8")
+
+
 def _write(work: Path, slug: str, level: int, version: str, song, rh, lh, bpm: float, text: str, sound: tuple,
            about: dict | None = None, texts: dict | None = None) -> Path:
     out = folder(work, slug, level, version)

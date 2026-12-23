@@ -70,3 +70,17 @@ starting with `#` are shown as small print (source, author).
 The repository ignores every file in `songs/` unless it is on the allow-list in `.gitignore`.
 That is on purpose: a song file made from a copyrighted edition must not end up in a public
 repository. Only add public-domain pieces to the list.
+
+## Words under the notes (`songs/<slug>.sing`)
+
+One syllable for every note of the tune, `|` between bars. Bars in which no note begins are left out.
+
+```
+# Joseph Mohr (1816). Public domain. One syllable for every note of the tune.
+Stil-_-le | Nacht, | hei-li-ge | Nacht!
+```
+
+`-` divides a word (over a bar line: `to-| -night`), `_` holds the syllable for one more note, `.` is
+a note without words. A bar with too many or too few syllables is reported with its number.
+`uv run sheet build` adds the words to every level it builds; `uv run sheet sing <song>` adds them to
+levels that are already built, without making the recordings again.

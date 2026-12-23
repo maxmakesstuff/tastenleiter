@@ -280,6 +280,11 @@ dialog::backdrop { background: rgba(20, 39, 36, 0.55); }
   .tempo-feel { min-width: 0; }
 }
 /* sight reading: the cover that takes the notes away */
+.mouth-meter { position: relative; height: 0.9rem; border-radius: 0.45rem; background: var(--sage); overflow: hidden; margin: 1rem 0 0.4rem; }
+.mouth-meter span { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--sage-deep); transition: width 0.08s linear; }
+.mouth-meter.open span { background: var(--right); }
+.mouth-meter i { position: absolute; top: 0; bottom: 0; left: 60%; width: 2px; background: var(--ink); }
+.mouth-says { min-height: 1.5em; }
 .sight-open[aria-pressed="true"] { background: var(--felt); color: var(--paper); border-color: var(--felt); }
 .mode-sight { background: var(--brass); }
 .dial { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 1rem; align-items: baseline; margin: 0.9rem 0; }

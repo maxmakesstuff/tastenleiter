@@ -150,7 +150,7 @@ TEMPLATE = r"""\version "2.24.0"
 \header {
   title = "%(title)s"
   subtitle = "%(subtitle)s"
-  composer = "%(composer)s"
+  composer = %(composer)s
   tagline = \markup \tiny \center-column { %(tagline)s }
 }
 
@@ -167,6 +167,7 @@ lh = {
 \score {
   \new PianoStaff <<
     \new Staff = "rh" { %(tempo)s \rh }
+%(sung)s
     \new Staff = "lh" \lh
   >>
   \layout {
@@ -271,7 +272,7 @@ FULL_STAFF = r"""    \new Staff = "%(name)s" <<
 
 
 def to_lilypond_full(song: Song, *, subtitle: str, tagline: list[str], size: int, pages: set | None = None,
-                     probe: bool = False, tags: dict | None = None) -> str:
+                     probe: bool = False, tags: dict | None = None, sung: str = "") -> str:
     """The complete transcription as a page: both hands with all their voices."""
     meta = song.meta
     tempo = ""
@@ -288,12 +289,19 @@ def to_lilypond_full(song: Song, *, subtitle: str, tagline: list[str], size: int
             lead = (f"\\clef {clef} " if v == 0 else "") + (f"{tempo} " if hand == "r" and v == 0 else "")
             voices.append(f"      \\new Voice {{ {lead}\n{body}\n      }}")
         staves.append(FULL_STAFF % {"name": name, "voices": "\n".join(voices)})
+    if sung:
+        staves.insert(1, sung)
     head, _, rest = TEMPLATE.partition("rh = {")
     layout = rest[rest.index("  \\layout {"):]
     return head % {
         "size": size, "system_gap": 14, "title": _esc(meta["title"]), "subtitle": _esc(subtitle),
-        "composer": _esc(meta.get("composer", "")), "tagline": " ".join(f'"{_esc(line)}"' for line in tagline),
+        "composer": _composer(meta.get("composer", "")), "tagline": " ".join(f'"{_esc(line)}"' for line in tagline),
     } + "\\score {\n  \\new PianoStaff <<\n" + "\n".join(staves) + "\n  >>\n" + layout
+
+
+def _composer(text: str) -> str:
+    """A long credit would run off the page in large print."""
+    return f'\\markup \\fontsize #{-3 if len(text) > 36 else 0} "{_esc(text)}"'
 
 
 def _esc(text: str) -> str:
@@ -302,7 +310,7 @@ def _esc(text: str) -> str:
 
 def to_lilypond(song: Song, rh: list[Event], lh: list[Event], *, subtitle: str, tagline: list[str],
                 size: int, line_every: int | None, fingered: bool = False, pages: set | None = None,
-                probe: bool = False, ids: bool = False) -> str:
+                probe: bool = False, ids: bool = False, sung: str = "") -> str:
     meta = song.meta
     tempo = ""
     if meta.get("tempo"):
@@ -315,9 +323,10 @@ def to_lilypond(song: Song, rh: list[Event], lh: list[Event], *, subtitle: str, 
         "system_gap": 16 if size >= 24 else 14,
         "title": _esc(meta["title"]),
         "subtitle": _esc(subtitle),
-        "composer": _esc(meta.get("composer", "")),
+        "composer": _composer(meta.get("composer", "")),
         "tagline": " ".join(f'"{_esc(line)}"' for line in tagline),
         "tempo": tempo,
+        "sung": sung,
         "rh": voice(song, rh, line_every, fingering.marks(song, rh, fingering.RH) if fingered else None, pages, probe,
                     "r" if ids else None),
         "lh": voice(song, lh, None, fingering.marks(song, lh, fingering.LH) if fingered else None,

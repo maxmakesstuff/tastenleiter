@@ -88,7 +88,7 @@ Twenty-one public-domain pieces are included, so there is something to play righ
 | Nocturne in E flat, Op. 9 No. 2 (theme and middle phrase) | Frédéric Chopin |
 | Adagio cantabile from the Sonata "Pathétique" (theme; also complete, with the original and the arranged ladder) | Ludwig van Beethoven |
 
-(*) Christmas carols, each with both ladders. The piano settings were written for Tastenleiter, so level 20 is
+(*) Christmas carols, each with both ladders, all but Carol of the Bells with words to sing along. The piano settings were written for Tastenleiter, so level 20 is
 that setting and not a historic edition. O Holy Night keeps Adam's harmony and accompaniment, fitted to two hands.
 
 Each one is a small text file in [`songs/`](songs): the tune and the chords, nothing about

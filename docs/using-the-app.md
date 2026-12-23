@@ -110,8 +110,26 @@ on your level the app offers the next one.
 
 ## Song text
 
-If a song has words, "Show song text" opens them next to the sheet. Words only: the sheets stay
-piano sheets.
+- **Show words in the sheet** puts the first verse under the notes, one syllable per note, at every
+  level. Every screen remembers its own choice, so the singers' iPad can show the words while yours
+  does not. The PDF button then opens the sheet with words, ready to print.
+- **Show the whole text** opens all verses next to the sheet.
+
+The first button appears for songs with a `.sing` file ([Song format](song-format.md)).
+
+## Next line by mouth
+
+For playing from the Mac's own screen without the microphone: switch on "By mouth" and the camera
+watches your mouth. Open it wide for a moment and the sheet moves on by one line; close it before
+the next one. The dialog shows what the camera sees as a bar, and how wide you have to open is up to
+you. Page Down and Page Up move one line as well, for example to go back.
+
+You do not need play mode for this. In play mode the sheet no longer follows the microphone while
+the mouth turns the lines. Talking may turn a line too when the mouth opens wide, and singing
+certainly will, so switch it off for that.
+
+It works on a Mac only, uses the face recognition built into macOS, and needs Apple's command line
+tools (`xcode-select --install`). The pictures are measured on the Mac and not kept.
 
 ## A tablet as the music stand
 

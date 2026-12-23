@@ -26,6 +26,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 from .. import appdata, cli, ladder, skeleton, words
+from .mouth import Mouth
 
 STATIC = Path(__file__).parent / "static"
 SOURCES = cli.ROOT / "1_Sources" / "ComplexSheetMusic"
@@ -332,6 +333,7 @@ def built_levels(slug: str, version: str) -> list:
 
 
 FACTS: dict = {}
+MOUTH = Mouth(cli.WORK)
 
 
 def facts(slug: str, version: str) -> tuple:
@@ -698,16 +700,31 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(404, "Not found")
             version = cli.version_for(cli.load_profile(), slug)
             folder = appdata.folder(cli.WORK, slug, level, version)
-            if name in ("full.m4a", "sheet.pdf"):
+            if name in ("full.m4a", "sheet.pdf", "sung.pdf"):
                 try:
                     title = cli.meta_of(slug)["title"]
                 except Exception:
                     return self.fail(404, "Not found")
+                if name == "sung.pdf":
+                    return self.file(cli.sung_pdf(title, level, version))
                 base = cli.out_base(title, level, version)
                 return self.file(base.with_suffix(".m4a" if name == "full.m4a" else ".pdf"))
-            if re.fullmatch(r"score\.json|page-\d+\.svg|[rl]h\.m4a", name):
+            if re.fullmatch(r"score\.json|(?:page|sung)-\d+\.svg|[rl]h\.m4a", name):
                 return self.file(folder / name)
         self.fail(404, "Not found")
+
+    def mouth(self) -> None:
+        """One camera picture in, the opening of the mouth out. The picture is measured and forgotten."""
+        length = int(self.headers.get("Content-Length") or 0)
+        if not self.on_this_mac():
+            return self.fail(403, "This works on the Mac itself, not from a shared screen.")
+        if not 0 < length <= 2_000_000:
+            return self.fail(400, "Not a picture.")
+        picture = self.rfile.read(length)
+        try:
+            return self.json({"open": MOUTH.measure(picture)})
+        except RuntimeError as error:
+            return self.fail(501, str(error))
 
     def recording(self) -> None:
         """Keep the microphone sound of one run (a wav) and what the listener made of it (JSON), so the
@@ -730,6 +747,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         if urlparse(self.path).path == "/api/recording":
             return self.recording()
+        if urlparse(self.path).path == "/api/mouth":
+            return self.mouth()
         path, data = urlparse(self.path).path, self.body()
         try:
             if path == "/api/session":

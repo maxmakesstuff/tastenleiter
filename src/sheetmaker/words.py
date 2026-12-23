@@ -276,6 +276,9 @@ DE = {
     "No such page": "Diese Seite gibt es nicht",
     "No such job": "Diesen Auftrag gibt es nicht",
     "No such song": "Dieses Stück gibt es nicht",
+    "Turning lines with the mouth needs a Mac with Apple's command line tools (xcode-select --install).":
+        "Umblättern per Mund braucht einen Mac mit Apples Kommandozeilen-Werkzeugen (xcode-select --install).",
+    "Not a picture.": "Das ist kein Bild.",
     "This works on the Mac itself, not from a shared screen.": "Das geht nur am Mac selbst, nicht von einem geteilten Bildschirm.",
     "Not a recording.": "Das ist keine Aufnahme.",
     "Unknown song or level": "Unbekanntes Stück oder unbekannte Stufe",

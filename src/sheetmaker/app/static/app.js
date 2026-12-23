@@ -1,4 +1,5 @@
 // Tastenleiter: library, sheet viewer, playback, play mode, iPad link.
+import { MouthSwitch } from './mouth.js';
 import { buildSteps, Follower, readyForNextLevel, troubleBars } from './follower.js';
 import { Ears, MicFollower } from './ears.js';
 import { t, setLanguage, language, translatePage } from './i18n.js';
@@ -343,7 +344,7 @@ async function openSong(slug, level) {
     $('#song-title').textContent = S.library.songs.find((s) => s.slug === slug)?.title || '';
     $('#song-sub').textContent = t('Loading');
     $('#sheet').replaceChildren(); $('#ladder').replaceChildren(); $('#ladder-says').replaceChildren();
-    $('#lyrics-toggle').hidden = true; $('#lyrics').hidden = true; $('#unchecked').hidden = true;
+    $('#lyrics-toggle').hidden = true; $('#sung-toggle').hidden = true; $('#lyrics').hidden = true; $('#unchecked').hidden = true;
     let song, runs;
     try { song = await get(`/api/song/${slug}`); } catch (error) { if (ticket === opening) { toast(error.message); go('#/'); } return; }
     try { runs = await get(`/api/progress?song=${slug}`); } catch { runs = {}; }
@@ -353,7 +354,7 @@ async function openSong(slug, level) {
     $('#lyrics-toggle').hidden = !S.song.lyrics;
     $('#lyrics').hidden = true;
     $('#lyrics-toggle').setAttribute('aria-pressed', 'false');
-    $('#lyrics-toggle').textContent = t('Show song text');
+    $('#lyrics-toggle').textContent = t('Show the whole text');
     const paragraphs = (S.song.lyrics_text || '').split(/\n\s*\n/).filter((p) => p.trim());
     $('#lyrics-text').replaceChildren(...paragraphs.map((text) => (text.trim().startsWith('#')
       ? el('p', { className: 'hint', textContent: text.trim().replace(/^#\s*/, '') }) : el('p', { textContent: text.trim() }))));
@@ -493,7 +494,8 @@ async function loadLevel(level) {
   let score, pages;
   try {
     score = await get(`${base}/score.json`);
-    pages = await Promise.all(Array.from({ length: score.pages }, (_, i) => fetch(`${base}/page-${i + 1}.svg`).then((r) => r.text())));
+    const sung = score.sung && wordsInSheet();   // the same level engraved with the words under the notes
+    pages = await Promise.all(Array.from({ length: sung || score.pages }, (_, i) => fetch(`${base}/${sung ? 'sung' : 'page'}-${i + 1}.svg`).then((r) => r.text())));
   } catch (error) { if (ticket === opening) toast(t('This level could not be loaded. Build it again on the Mac.')); return; }
   if (ticket !== opening) return;
   S.level = level;
@@ -524,7 +526,8 @@ async function loadLevel(level) {
   $('#song-sub').textContent = `${kind}, ${t('{n} bars', { n: score.bars.filter((b) => b.number > 0).length })}, ${t('quarter note = {bpm}', { bpm: Math.round(score.bpm) })}`;
   printedWords();
   paintAbout();
-  $('#pdf-link').href = `${base}/sheet.pdf`;
+  $('#pdf-link').href = `${base}/${score.sung && wordsInSheet() ? 'sung' : 'sheet'}.pdf`;
+  paintSung();
   setHands(S.hands, true);
   paintSight();
   renderLadder();
@@ -588,7 +591,7 @@ function highlight(index, scroll = true) {
     width: `${right - left + 2 * pad}px`, height: `${bottom - top + 5 * pad}px` });
   cursor.hidden = false;
   cursor.classList.toggle('waiting', Boolean(S.follower?.wait && S.waiting));
-  if (scroll) keepInView(top, bottom);
+  if (scroll && !(mouth.on && S.mode === 'play')) keepInView(top, bottom);   // the mouth turns the lines then
 }
 
 // Everything printed on the sheet that belongs to a moment of the music: note heads, stems, beams, bar lines,
@@ -621,6 +624,7 @@ function coverPieces() {
     const wide = page.getBoundingClientRect().width * 0.3;
     for (const node of $('svg', page).children) {
       if (node.tagName === 'style' || node.tagName === 'defs') continue;
+      if (node.matches('.sung') || $('.sung', node)) continue;   // whoever sings along still needs the words
       const box = node.getBoundingClientRect();
       if (box.width > wide || (!box.width && !box.height)) continue;
       const middle = (box.top + box.bottom) / 2;
@@ -727,6 +731,21 @@ function rowBox(row) {
     top = Math.min(top, box.top); bottom = Math.max(bottom, box.bottom);
   }
   return { top, bottom };
+}
+
+// One line of music down (or up), so that the line to play stands at the top of the view.
+let turning = null;
+function turnLine(by = 1) {
+  const sheet = $('#sheet'), view = sheet.getBoundingClientRect(), { rows } = rowsOfSteps();
+  if (!rows.length) return;
+  const margin = view.height * 0.1;
+  const places = rows.map((row) => sheet.scrollTop + rowBox(row).top - view.top - margin);
+  const now = performance.now();
+  // while the sheet is still moving, count from the line it is moving to
+  const here = turning && now < turning.until ? turning.row : Math.max(0, places.findLastIndex((y) => y <= sheet.scrollTop + 6));
+  const row = Math.min(rows.length - 1, Math.max(0, here + by));
+  turning = { row, until: now + 900 };
+  sheet.scrollTo({ top: row === 0 ? 0 : places[row] });
 }
 
 function keepInView(top, bottom, index = S.current) {
@@ -898,8 +917,23 @@ $('#lyrics-toggle').addEventListener('click', () => {
   panel.hidden = !panel.hidden;
   if (!panel.hidden && !$('#about').hidden) $('#about-toggle').click();
   $('#lyrics-toggle').setAttribute('aria-pressed', String(!panel.hidden));
-  $('#lyrics-toggle').textContent = panel.hidden ? t('Show song text') : t('Hide song text');
+  $('#lyrics-toggle').textContent = panel.hidden ? t('Show the whole text') : t('Hide the whole text');
   if (S.current >= 0) requestAnimationFrame(() => highlight(S.current, false));
+});
+
+// The words under the notes, for singing along. Every screen remembers its own choice.
+function wordsInSheet() {
+  try { return localStorage.getItem('words-in-sheet') === 'on'; } catch { return false; }
+}
+function paintSung() {
+  const button = $('#sung-toggle');
+  button.hidden = !S.score?.sung;
+  button.setAttribute('aria-pressed', String(wordsInSheet()));
+  button.textContent = wordsInSheet() ? t('Hide words in the sheet') : t('Show words in the sheet');
+}
+$('#sung-toggle').addEventListener('click', () => {
+  try { localStorage.setItem('words-in-sheet', wordsInSheet() ? 'off' : 'on'); } catch { /* private browsing: not remembered */ }
+  loadLevel(S.level);
 });
 
 $('#lyrics-close').addEventListener('click', () => $('#lyrics-toggle').click());
@@ -1415,6 +1449,102 @@ $('#share-on').addEventListener('change', async (event) => {
   paintShare();
 });
 
+// ------------------------------------------------------------------ the next line by mouth
+
+// The camera watches the mouth; the pictures go to the server on this very Mac, which measures them.
+const mouth = { on: false, wide: 0.07, camera: '', stream: null, video: null, gate: null, round: 0 };
+try { Object.assign(mouth, JSON.parse(localStorage.getItem('mouth') || '{}')); } catch { /* defaults */ }
+
+function paintMouth(open = null) {
+  $('#mouth-field').hidden = !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || !navigator.mediaDevices?.getUserMedia;
+  $('#mouth-open').textContent = mouth.on ? t('On') : t('Off');
+  $('#mouth-open').setAttribute('aria-pressed', String(mouth.on));
+  $('#mode-mouth').hidden = !mouth.on;
+  $('#mouth-on').checked = mouth.on;
+  $('#mouth-wide').value = mouth.wide;
+  $('#mouth-wide-say').textContent = mouth.wide <= 0.05 ? t('a little') : mouth.wide <= 0.09 ? t('clearly') : t('wide');
+  const level = mouth.on && open !== null ? mouth.gate.level(open) : 0;
+  $('#mouth-bar').style.width = `${Math.min(100, level * 60)}%`;
+  $('#mouth-meter').classList.toggle('open', level >= 1);
+  if (!mouth.on) $('#mouth-says').textContent = '';
+  else if (open !== null) $('#mouth-says').textContent = open < 0 ? t('I cannot see your face.') : level >= 1 ? t('Open: next line') : t('Closed');
+}
+
+function mouthOff() {
+  mouth.on = false; mouth.round += 1;
+  for (const track of mouth.stream?.getTracks() || []) track.stop();
+  mouth.stream = null;
+  paintMouth();
+}
+
+async function mouthOn() {
+  mouthOff();
+  const round = mouth.round;
+  $('#mouth-on').checked = true;
+  $('#mouth-says').textContent = t('Starting the camera. The first time this takes half a minute.');
+  try {
+    const watch = (id) => navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, frameRate: 24, ...(id ? { deviceId: { exact: id } } : {}) } });
+    let stream = await watch(mouth.camera).catch((error) => { if (!mouth.camera || error.name === 'NotAllowedError') throw error; mouth.camera = ''; return watch(); });
+    const cameras = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+    // browsers like to pick an iPhone lying nearby; the camera of this Mac is the one that sees the player
+    const own = cameras.find((d) => /facetime|macbook|built-in|integriert/i.test(d.label) && !/iphone/i.test(d.label));
+    if (!mouth.camera && own && stream.getVideoTracks()[0].getSettings().deviceId !== own.deviceId) {
+      for (const track of stream.getTracks()) track.stop();
+      stream = await watch(own.deviceId);
+    }
+    if (round !== mouth.round) { for (const track of stream.getTracks()) track.stop(); return; }
+    const used = stream.getVideoTracks()[0].getSettings().deviceId;
+    $('#camera-pick').replaceChildren(...cameras.map((d, i) => el('option', { value: d.deviceId, textContent: d.label || String(i + 1), selected: d.deviceId === used })));
+    $('#camera-row').hidden = cameras.length < 2;
+    mouth.stream = stream;
+    mouth.video = el('video', { muted: true, playsInline: true, srcObject: stream });
+    await mouth.video.play();
+    mouth.gate = new MouthSwitch({ wide: mouth.wide });
+    mouth.on = true;
+    paintMouth();
+    watchMouth(round);
+  } catch (error) {
+    mouthOff();
+    $('#mouth-says').textContent = error.name === 'NotAllowedError' ? t('The camera is blocked for this page. Allow it in the browser’s address bar.') : error.message;
+  }
+}
+
+async function watchMouth(round) {
+  const canvas = el('canvas', { width: 480, height: 360 }), pen = canvas.getContext('2d');
+  let failed = 0;
+  while (mouth.on && round === mouth.round) {
+    const began = performance.now();
+    if (!$('#song').hidden && mouth.video.readyState >= 2) {
+      const { videoWidth: w, videoHeight: h } = mouth.video;
+      canvas.height = Math.round(480 * h / w);
+      pen.drawImage(mouth.video, 0, 0, canvas.width, canvas.height);
+      const picture = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.8));
+      try {
+        const answer = await fetch('/api/mouth', { method: 'POST', body: picture });
+        const said = await answer.json();
+        if (round !== mouth.round) return;
+        if (!answer.ok) throw new Error(said.error);
+        failed = 0;
+        const turn = mouth.gate.push(said.open, performance.now());
+        paintMouth(said.open);
+        if (turn && !$$('dialog').some((d) => d.open)) turnLine();
+      } catch (error) {
+        failed += 1;
+        if (failed > 5) { mouthOff(); $('#mouth-says').textContent = error.message; toast(error.message, 7000); return; }
+      }
+    }
+    await new Promise((done) => setTimeout(done, Math.max(10, 66 - (performance.now() - began))));
+  }
+}
+
+function keepMouth() {
+  try { localStorage.setItem('mouth', JSON.stringify({ wide: mouth.wide, camera: mouth.camera })); } catch { /* not remembered */ }
+}
+$('#mouth-open').addEventListener('click', () => { paintMouth(); $('#mouth-dialog').showModal(); });
+$('#mouth-on').addEventListener('change', (event) => (event.target.checked ? mouthOn() : mouthOff()));
+$('#mouth-wide').addEventListener('input', (event) => { mouth.wide = Number(event.target.value); if (mouth.gate) mouth.gate.wide = mouth.wide; keepMouth(); paintMouth(); });
+$('#camera-pick').addEventListener('change', (event) => { mouth.camera = event.target.value; keepMouth(); mouthOn(); });
+
 // ------------------------------------------------------------------ start
 
 for (const button of $$('[data-go]')) button.addEventListener('click', () => go('#/'));
@@ -1422,6 +1552,7 @@ $('#add-open').addEventListener('click', () => go('#/add'));
 window.addEventListener('hashchange', route);
 document.addEventListener('keydown', (event) => {
   if (event.target.matches('input, textarea') || $('#song').hidden || event.metaKey || event.ctrlKey) return;
+  if (event.key === 'PageDown' || event.key === 'PageUp') { event.preventDefault(); turnLine(event.key === 'PageDown' ? 1 : -1); }
   if (event.key === 'Home' && S.mode === 'idle') { event.preventDefault(); $('#rewind').click(); }
   if (event.key === ' ') { event.preventDefault(); (S.mode === 'idle' ? $('#play') : $('#mode-restart')).click(); }
 });
@@ -1441,6 +1572,7 @@ document.addEventListener('keydown', (event) => {
     });
   }
   document.documentElement.classList.remove('loading');
+  paintMouth();
   listenToServer();
   route();
 })();

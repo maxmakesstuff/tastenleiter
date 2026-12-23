@@ -71,7 +71,8 @@
       </div>
       <div class="song-tools">
         <button id="about-toggle" class="quiet" hidden aria-pressed="false">Explain this level</button>
-        <button id="lyrics-toggle" class="quiet" hidden aria-pressed="false">Show song text</button>
+        <button id="sung-toggle" class="quiet" hidden aria-pressed="false">Show words in the sheet</button>
+        <button id="lyrics-toggle" class="quiet" hidden aria-pressed="false">Show the whole text</button>
         <a id="pdf-link" class="quiet" target="_blank" rel="noopener">PDF</a>
       </div>
     </header>
@@ -135,6 +136,10 @@
           <span class="field-name">Sight reading</span>
           <button id="sight-open" class="quiet sight-open" aria-haspopup="dialog">Off</button>
         </div>
+        <div class="field" id="mouth-field" hidden>
+          <span class="field-name">By mouth</span>
+          <button id="mouth-open" class="quiet sight-open" aria-haspopup="dialog">Off</button>
+        </div>
         <div class="deck-space"></div>
         <button id="history-open" class="quiet">Practice log</button>
         <button id="mode-start" class="solid">Start play mode</button>
@@ -145,6 +150,7 @@
         <div class="ear" id="ear"><span class="ear-dot"></span><span id="ear-text">Listening</span></div>
         <span id="mode-hands" class="mode-hands" hidden></span>
         <span id="mode-sight" class="mode-hands mode-sight" hidden></span>
+        <span id="mode-mouth" class="mode-hands" hidden>Next line by mouth</span>
         <div class="tempo">
           <div class="tempo-now"><strong id="bpm">–</strong><span>your tempo</span></div>
           <div class="needle" id="needle" aria-hidden="true"><span class="needle-mid"></span><span class="needle-hand" id="needle-hand"></span></div>
@@ -196,6 +202,21 @@
     <input type="range" id="sight-lead" min="-1" max="4" step="0.25">
   </div>
   <p class="hint">Further ahead is harder: you have to read and remember more before you play it. Start on the beat, then move the cover ahead a little at a time.</p>
+  <form method="dialog"><button class="quiet">Close</button></form>
+</dialog>
+
+<dialog id="mouth-dialog" class="sheet-dialog">
+  <h3>Next line by mouth</h3>
+  <p>Open your mouth wide for a moment and the sheet moves on by one line. Close it again before the next one. While this is on, the sheet no longer follows the microphone.</p>
+  <label class="switch"><input type="checkbox" id="mouth-on"> <span>Watch my mouth with the camera</span></label>
+  <div class="mouth-meter" id="mouth-meter" aria-hidden="true"><span id="mouth-bar"></span><i></i></div>
+  <p id="mouth-says" class="mouth-says" role="status"></p>
+  <div class="dial">
+    <label for="mouth-wide">How wide to open</label><output id="mouth-wide-say" for="mouth-wide"></output>
+    <input type="range" id="mouth-wide" min="0.03" max="0.15" step="0.01">
+  </div>
+  <div class="mic-row" id="camera-row" hidden><label for="camera-pick">Camera to use</label><select id="camera-pick"></select></div>
+  <p class="hint">The pictures stay on this Mac: they are measured and forgotten at once. Page Down and Page Up move one line too, for example to go back. When you sing along, leave this off.</p>
   <form method="dialog"><button class="quiet">Close</button></form>
 </dialog>
 

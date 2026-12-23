@@ -43,6 +43,7 @@ uv run sheet build song --level 7      # a specific level
 uv run sheet build song --all          # the whole ladder: every version the song has, and the original
 uv run sheet build song --level 7 --version arranged   # one level of the arranged ladder
 uv run sheet build song --level 20     # the original (needs songs/song.score)
+uv run sheet sing [song]               # words (songs/song.sing) under the notes of built levels, recordings stay
 uv run sheet harder song [steps]       # player said "too easy": step up, log it, rebuild
 uv run sheet easier song [steps]       # player said "too hard"
 uv run sheet pin lh=2 [--song song]    # freeze one dimension; `lh=off` releases it
@@ -199,6 +200,16 @@ from the player's side. What matters when changing it:
   music reader finds some ten words a page there, next to none in a piano solo). It is rough; the player proofreads
   it in the text file. Do not retype song texts by hand: they are copyrighted, and the Claude Code
   check is told to leave them alone.
+- **Words under the notes** (`sing.py`, `songs/<slug>.sing`, format in `docs/song-format.md`): a
+  Lyrics line with its own rhythm between the staves, taken from the tune; `sing.follow` moves a
+  syllable with a note the level moved. `cli.build_sung` engraves the level a second time (own page
+  breaks): `sung-N.svg` next to `page-N.svg`, `sung` (page count) in `score.json`, and
+  `... - with words.pdf`. Marks carry the class `sung`; the sight-reading cover leaves them alone.
+  Syllables of copyrighted songs are not typed in by hand.
+- **Next line by mouth**: `app.js` sends camera pictures (15 a second) to `POST /api/mouth` (this Mac
+  only); `mouth.py` runs `mouth.swift` (Vision face landmarks, compiled into `work/mouth-helper` on
+  first use), which answers with the lip gap as a share of the face height. `static/mouth.js` decides
+  what counts as an opening (tested), `turnLine` scrolls. While it is on, play mode does not scroll.
 - LilyPond writes SVG text about a fifth too large for its own layout; the page scales it back
   (`loadLevel` in `app.js`) and loads LilyPond's own text font from `/fonts/`.
 - The practice history is `progress.json` (git-ignored). The player's level per song stays in

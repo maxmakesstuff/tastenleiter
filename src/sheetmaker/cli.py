@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from . import appdata, audio, engrave, explain, fullimport, fullscore, importer, ladder, lefthand, lyrics, reduce, scan, simplify, skeleton, words
+from . import appdata, audio, engrave, explain, fullimport, fullscore, importer, ladder, lefthand, lyrics, reduce, scan, simplify, sing, skeleton, words
 
 ROOT = Path(__file__).resolve().parents[2]
 SONGS = ROOT / "songs"
@@ -153,10 +153,62 @@ def build_original(slug: str, *, preview: bool = False) -> Path:
     rh, inner, lh = fullscore.played(song, "r", slice(0, 1)), fullscore.played(song, "r", slice(1, None)), fullscore.played(song, "l")
     recording = audio.write(base, rh, lh, bpm, song, inner=inner)
     appdata.export_original(WORK, slug, ORIGINAL, song, bpm, page, pages, texts)
+    build_sung(slug, ORIGINAL, "simple", load_profile())
     print(f"{title}, the original: {base.with_suffix('.pdf').relative_to(ROOT)}")
     print(f"    {stats(rh + inner, lh)}")
     print(f"    listen: {recording.relative_to(ROOT)}")
     return base.with_suffix(".pdf")
+
+
+def sung_pdf(title: str, level: int, version: str) -> Path:
+    return out_base(title, level, version).with_name(out_base(title, level, version).name + " - with words.pdf")
+
+
+def build_sung(slug: str, level: int, version: str, profile: dict) -> bool:
+    """The pages of a built level with the words under the notes, if the song has a .sing file."""
+    path = SONGS / f"{slug}.sing"
+    folder = appdata.folder(WORK, slug, level, version)
+    if not path.exists() or not (folder / "score.json").exists():
+        return False
+    if level >= ORIGINAL:
+        song = fullscore.load(SONGS / f"{slug}.score")
+        found = sing.syllables(path, reduce.prepare(song))
+        mine = page_texts(ORIGINAL, "simple", None)[language(profile)]
+        page = dict(subtitle=mine[0], tagline=mine[1:], size=19, sung=sing.lilypond(found, song))
+        tags = {hand: fullscore.steps(song, hand)[1] for hand in ("r", "l")}
+        draw = lambda ids=False, **more: engrave.to_lilypond_full(song, **page, tags=tags if ids else None, **more)
+        title = song.meta["title"]
+    else:
+        song = load(slug, version)
+        found = sing.syllables(path, reduce.prepare(song) if song.hands else song)
+        dims = ladder.dims_for(level).with_pins({**profile["pins"], **profile["songs"].get(slug, {}).get("pins", {})})
+        arranged, rh, lh = arrange(song, dims)
+        rh, lh = sorted(rh, key=lambda e: e[0]), sorted(lh, key=lambda e: e[0])
+        mine = page_texts(level, version, dims)[language(profile)]
+        found = sing.follow(found, [e[0] for e in rh])
+        page = dict(subtitle=mine[0], tagline=mine[1:], size=ladder.staff_size(level), fingered=True,
+                    line_every=ladder.bars_per_line(level), sung=sing.lilypond(found, arranged))
+        draw = lambda **more: engrave.to_lilypond(arranged, rh, lh, **page, **more)
+        title = song.meta["title"]
+    appdata.export_sung(folder, sung_pdf(title, level, version), draw)
+    return True
+
+
+def cmd_sing(args) -> None:
+    """Put the words under the notes of levels that are already built; the recordings stay."""
+    from concurrent.futures import ThreadPoolExecutor
+    profile = load_profile()
+    for slug in ([args.song] if args.song else slugs()):
+        if not (SONGS / f"{slug}.sing").exists():
+            if args.song:
+                sys.exit(f"'{slug}' has no songs/{slug}.sing yet (the words, one syllable per note)")
+            continue
+        jobs = [(level, version) for version in versions(slug) for level in range(1, ladder.MAX_LEVEL + 1)]
+        jobs += [(ORIGINAL, "simple")] if has_original(slug) else []
+        jobs = [job for job in jobs if args.level in (None, job[0])]
+        with ThreadPoolExecutor(4) as pool:
+            done = sum(pool.map(lambda job: build_sung(slug, *job, profile), jobs))
+        print(f"{slug}: words under the notes of {done} levels", flush=True)
 
 
 def stats(rh, lh) -> str:
@@ -214,6 +266,7 @@ def build(slug: str, level: int, profile: dict, *, preview: bool = False, versio
     recording = audio.write(out_base, rh, lh, bpm, arranged)
     about = {lang: explain.about(arranged, rh, lh, level, version, song.bars[0].key.name, lang) for lang in words.LANGS}
     appdata.export(WORK, slug, level, arranged, rh, lh, bpm, page, pages, version=version, about=about, texts=texts)
+    build_sung(slug, level, version, profile)
     print(f"{title}, level {level}{' (arranged)' if arranged_from else ''}: {out_base.with_suffix('.pdf').relative_to(ROOT)}")
     for line in dims.describe(version):
         print(f"    {line}")
@@ -505,6 +558,10 @@ def main() -> None:
     p = sub.add_parser("words", help="write the explanations and page words of built levels again, without engraving")
     p.add_argument("song", nargs="?")
     p.set_defaults(func=cmd_words)
+    p = sub.add_parser("sing", help="put the words (songs/<song>.sing) under the notes of built levels; recordings stay")
+    p.add_argument("song", nargs="?")
+    p.add_argument("--level", type=int)
+    p.set_defaults(func=cmd_sing)
     sub.add_parser("list", help="show songs and their levels").set_defaults(func=cmd_list)
 
     p = sub.add_parser("preview", help="render the raw skeleton to PNG for checking against the source")

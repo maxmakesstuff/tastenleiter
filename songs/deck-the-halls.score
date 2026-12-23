@@ -1,0 +1,56 @@
+title: Deck the Halls
+composer: Traditional Welsh (words: Thomas Oliphant, 1862)
+key: F
+time: 4/4
+tempo: 144
+mood: Merrily
+---
+# Public domain tune. The piano setting was written for Tastenleiter; there is no older original behind it.
+F |  # 1
+r: !f <F4 A4 C5>:q. <G4 Bb4>:e <F4 A4>:q <E4 G4>:q
+l: F2:q <C3 F3>:q A2:q C3:q
+F |  # 2
+r: <C4 F4>:q <E4 G4>:q <F4 A4>:q <C4 F4>:q
+l: F3:q C3:q A2:q F2:q
+C7 F@3 |  # 3
+r: <E4 G4>:e <F4 A4>:e <G4 Bb4>:e <E4 G4>:e <F4 A4>:q. <E4 G4>:e
+l: C3:e G3:e E3:e C3:e F3:q C3:q
+C7 F@3 |  # 4
+r: <C4 F4>:q <Bb3 E4>:q <A3 C4 F4>:h
+l: A2:q C3:q F2:q C3:q
+F |  # 5
+r: <F4 A4 C5>:q. <G4 Bb4>:e <F4 A4>:q <E4 G4>:q
+l: F2:q <C3 F3>:q A2:q C3:q
+F |  # 6
+r: <C4 F4>:q <E4 G4>:q <F4 A4>:q <C4 F4>:q
+l: F3:q C3:q A2:q F2:q
+C7 F@3 |  # 7
+r: <E4 G4>:e <F4 A4>:e <G4 Bb4>:e <E4 G4>:e <F4 A4>:q. <E4 G4>:e
+l: C3:e G3:e E3:e C3:e F3:q C3:q
+C7 F@3 |  # 8
+r: <C4 F4>:q <Bb3 E4>:q <A3 C4 F4>:h
+l: A2:q C3:q F2:q F3:q
+C7 |  # 9
+r: !p <E4 G4>:q. <F4 A4>:e <G4 Bb4>:q <E4 G4>:q
+l: C3:e G3:e Bb3:e G3:e C3:e G3:e Bb3:e G3:e
+F C7@4 |  # 10
+r: <F4 A4>:q. <G4 Bb4>:e <A4 C5>:q <E4 G4>:q
+l: F2:e C3:e F3:e C3:e A2:e F3:e C3:e G3:e
+F Dm@2 G7@3 |  # 11
+r: !< <F4 A4>:e <F4 B4>:e <E4 C5>:q <F4 D5>:e <G4 E5>:e <A4 F5>:q
+l: F3:q A3:q B3:q D3:q
+C/G G7@2 C@3 |  # 12
+r: <G4 C5 E5>:q <F4 B4 D5>:q <E4 G4 C5>:h
+l: G2:q G3:q C3:e D3:e E3:e C3:e
+F |  # 13
+r: !f <F4 A4 C5>:q. <G4 Bb4>:e <F4 A4>:q <E4 G4>:q
+l: F2:q <C3 F3>:q A2:q C3:q
+F |  # 14
+r: <C4 F4>:q <E4 G4>:q <F4 A4>:q <C4 F4>:q
+l: F3:q C3:q A2:q F2:q
+Bb F/A@3 |  # 15
+r: <F4 D5>:e <F4 D5>:e <F4 D5>:e <F4 D5>:e <F4 C5>:q. <E4 Bb4>:e
+l: Bb2:q D3:q A2:q G2:q
+F/C C7@2 F@3 |  # 16
+r: <F4 A4>:q <Bb3 E4 G4>:q <A3 C4 F4>:h
+l: C3:q C2:q <F2 C3>:h

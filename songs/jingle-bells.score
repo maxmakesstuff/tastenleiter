@@ -1,0 +1,105 @@
+title: Jingle Bells
+composer: James Lord Pierpont (1857)
+key: G
+time: 4/4
+tempo: 160
+mood: Lively, like sleigh bells
+---
+# Public domain tune. The piano setting was written for Tastenleiter; there is no older original behind it.
+# Verse and chorus, once through.
+G |  # 1
+r: !mf D4:q <G4 B4>:q <F#4 A4>:q <D4 G4>:q
+l: G2:q <D3 G3>:q D2:q <D3 G3>:q
+G |  # 2
+r: <B3 D4>:h. D4:e D4:e
+l: G2:q <D3 G3>:q B2:q <D3 G3>:q
+G |  # 3
+r: D4:q <G4 B4>:q <F#4 A4>:q <D4 G4>:q
+l: G2:q <D3 G3>:q D2:q <D3 G3>:q
+C |  # 4
+r: <C4 E4>:w
+l: C3:e E3:e G3:e E3:e C3:e E3:e G3:e E3:e
+Am |  # 5
+r: E4:q <A4 C5>:q <G4 B4>:q <E4 A4>:q
+l: A2:q <E3 A3>:q C3:q <E3 A3>:q
+D |  # 6
+r: <C4 F#4>:w
+l: D3:e F#3:e A3:e F#3:e D3:e F#3:e A3:e F#3:e
+D7 |  # 7
+r: <F#4 D5>:q <F#4 D5>:q <F#4 C5>:q <F#4 A4>:q
+l: D3:q <F#3 C4>:q A2:q <F#3 C4>:q
+G |  # 8
+r: <D4 G4 B4>:h. R:q
+l: G2:q B2:q D3:q G3:q
+G |  # 9
+r: D4:q <G4 B4>:q <F#4 A4>:q <D4 G4>:q
+l: G2:q <D3 G3>:q D2:q <D3 G3>:q
+G |  # 10
+r: <B3 D4>:w
+l: G2:q A2:q B2:q G2:q
+G |  # 11
+r: D4:q <G4 B4>:q <F#4 A4>:q <D4 G4>:q
+l: G2:q <D3 G3>:q B2:q <D3 G3>:q
+C |  # 12
+r: <C4 E4>:h. E4:q
+l: C3:e E3:e G3:e E3:e C3:e E3:e G3:e E3:e
+Am |  # 13
+r: E4:q <A4 C5>:q <G4 B4>:q <E4 A4>:q
+l: A2:q <E3 A3>:q C3:q <E3 A3>:q
+D |  # 14
+r: !< <F#4 D5>:q <F#4 D5>:q <F#4 D5>:q <F#4 D5>:q
+l: D3:q <F#3 A3>:q C3:q <F#3 A3>:q
+D7 |  # 15
+r: <G4 E5>:q <F#4 D5>:q <F#4 C5>:q <F#4 A4>:q
+l: D3:q <F#3 C4>:q A2:q <F#3 C4>:q
+G D7@3 |  # 16
+r: !f <B3 D4 G4>:h <F#4 C5 D5>:h
+l: G2:q <D3 G3>:q D3:q C3:q
+G |  # 17
+r: !f <D4 B4>:q <D4 B4>:q <D4 B4>:h
+l: G2:q <D3 G3 B3>:q D2:q <D3 G3 B3>:q
+G |  # 18
+r: <D4 B4>:q <D4 B4>:q <D4 B4>:h
+l: G2:q <D3 G3 B3>:q D2:q <D3 G3 B3>:q
+G |  # 19
+r: <D4 B4>:q <G4 D5>:q <B3 G4>:q. <C4 A4>:e
+l: G2:q <D3 G3 B3>:q B2:q <D3 G3>:q
+G |  # 20
+r: <D4 B4>:w
+l: G2:e D3:e G3:e B3:e G3:e D3:e B2:q
+C |  # 21
+r: <E4 C5>:q <E4 C5>:q <E4 C5>:q. <E4 C5>:e
+l: C3:q <E3 G3>:q G2:q <E3 G3>:q
+G |  # 22
+r: <E4 C5>:q <D4 B4>:q <D4 B4>:q <D4 B4>:e <D4 B4>:e
+l: G2:q <D3 G3>:q B2:q <D3 G3>:q
+A7 |  # 23
+r: <D4 B4>:q <C#4 A4>:q <C#4 A4>:q <D4 B4>:q
+l: A2:q <E3 G3>:q C#3:q <E3 G3>:q
+D7 |  # 24
+r: <C4 F#4 A4>:h <F#4 C5 D5>:h
+l: D3:q C3:q B2:q A2:q
+G |  # 25
+r: <D4 B4>:q <D4 B4>:q <D4 B4>:h
+l: G2:q <D3 G3 B3>:q D2:q <D3 G3 B3>:q
+G |  # 26
+r: <D4 B4>:q <D4 B4>:q <D4 B4>:h
+l: G2:q <D3 G3 B3>:q D2:q <D3 G3 B3>:q
+G |  # 27
+r: <D4 B4>:q <G4 D5>:q <B3 G4>:q. <C4 A4>:e
+l: G2:q <D3 G3 B3>:q B2:q <D3 G3>:q
+G |  # 28
+r: <D4 B4>:w
+l: G2:e D3:e G3:e B3:e G3:e D3:e B2:q
+C |  # 29
+r: <E4 C5>:q <E4 C5>:q <E4 C5>:q. <E4 C5>:e
+l: C3:q <E3 G3>:q G2:q <E3 G3>:q
+G |  # 30
+r: <E4 C5>:q <D4 B4>:q <D4 B4>:q <D4 B4>:e <D4 B4>:e
+l: G2:q <D3 G3>:q B2:q <D3 G3>:q
+D7 |  # 31
+r: !ff <F#4 C5 D5>:q <F#4 C5 D5>:q <F#4 C5>:q <F#4 A4>:q
+l: D3:q <F#3 A3>:q D2:q <C3 F#3>:q
+G |  # 32
+r: <B3 D4 G4>:h. R:q
+l: G2:q D3:q G2:q R:q

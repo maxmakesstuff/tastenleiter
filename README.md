@@ -62,7 +62,7 @@ Use Chrome if you want to connect a digital piano over USB.
 
 ## Example songs
 
-Eleven public-domain pieces are included, so there is something to play right away:
+Twenty-one public-domain pieces are included, so there is something to play right away:
 
 | Song | Composer |
 |---|---|
@@ -73,10 +73,23 @@ Eleven public-domain pieces are included, so there is something to play right aw
 | The Entertainer (first strain) | Scott Joplin |
 | Amazing Grace | Traditional |
 | Greensleeves | Traditional |
-| Silent Night | Franz Xaver Gruber |
+| Silent Night (*) | Franz Xaver Gruber |
+| Jingle Bells (*) | James Lord Pierpont |
+| O Tannenbaum (*) | Traditional |
+| O du fröhliche (*) | Sicilian melody |
+| Joy to the World (*) | Lowell Mason, after Handel |
+| Deck the Halls (*) | Traditional Welsh |
+| We Wish You a Merry Christmas (*) | Traditional English |
+| Hark! The Herald Angels Sing (*) | Felix Mendelssohn Bartholdy |
+| Adeste Fideles (*) | attributed to John Francis Wade |
+| O Holy Night (*) | Adolphe Adam |
+| Carol of the Bells (*) | Mykola Leontovych |
 | Rondo alla Turca (theme and refrain; also complete, with the original and the arranged ladder) | Wolfgang Amadeus Mozart |
 | Nocturne in E flat, Op. 9 No. 2 (theme and middle phrase) | Frédéric Chopin |
 | Adagio cantabile from the Sonata "Pathétique" (theme; also complete, with the original and the arranged ladder) | Ludwig van Beethoven |
+
+(*) Christmas carols, each with both ladders. The piano settings were written for Tastenleiter, so level 20 is
+that setting and not a historic edition. O Holy Night keeps Adam's harmony and accompaniment, fitted to two hands.
 
 Each one is a small text file in [`songs/`](songs): the tune and the chords, nothing about
 difficulty. Writing your own takes a few minutes, see [Song format](docs/song-format.md).

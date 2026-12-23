@@ -1,0 +1,81 @@
+title: Silent Night (Stille Nacht)
+composer: Franz Xaver Gruber (1818)
+key: C
+time: 3/4
+tempo: 108
+mood: Peacefully
+---
+# Public domain tune. The piano setting was written for Tastenleiter; there is no older original behind it.
+# Written in doubled note values (3/4 instead of 6/8).
+C |  # 1
+r: !p <E4 G4>:q. <F4 A4>:e <E4 G4>:q
+l: C3:e G3:e C4:e G3:e C4:e G3:e
+C |  # 2
+r: <C4 E4>:h.
+l: C3:e G3:e E3:e G3:e E3:e G3:e
+C |  # 3
+r: <E4 G4>:q. <F4 A4>:e <E4 G4>:q
+l: C3:e G3:e C4:e G3:e C4:e G3:e
+C |  # 4
+r: <C4 E4>:h.
+l: C3:e G3:e E3:e G3:e E3:e G3:e
+G7 |  # 5
+r: <F4 B4 D5>:h <F4 D5>:q
+l: G2:e D3:e G3:e D3:e B3:e D3:e
+G7 |  # 6
+r: <D4 F4 B4>:h.
+l: G2:e D3:e F3:e D3:e G3:e D3:e
+C |  # 7
+r: <E4 G4 C5>:h <E4 C5>:q
+l: C3:e G3:e C4:e G3:e C4:e G3:e
+C |  # 8
+r: <C4 E4 G4>:h.
+l: C3:e G3:e E3:e G3:e Bb2:e G3:e
+F |  # 9
+r: <C4 F4 A4>:h <F4 A4>:q
+l: F2:e C3:e F3:e C3:e A3:e C3:e
+F |  # 10
+r: <F4 A4 C5>:q. <E4 B4>:e <F4 A4>:q
+l: F2:e C3:e F3:e C3:e A3:e C3:e
+C |  # 11
+r: <E4 G4>:q. <F4 A4>:e <E4 G4>:q
+l: C3:e G3:e C4:e G3:e C4:e G3:e
+C |  # 12
+r: <C4 E4>:h.
+l: C3:e G3:e E3:e G3:e Bb2:e G3:e
+F |  # 13
+r: <C4 F4 A4>:h <F4 A4>:q
+l: F2:e C3:e F3:e C3:e A3:e C3:e
+F |  # 14
+r: <F4 A4 C5>:q. <E4 B4>:e <F4 A4>:q
+l: F2:e C3:e F3:e C3:e A3:e C3:e
+C |  # 15
+r: <E4 G4>:q. <F4 A4>:e <E4 G4>:q
+l: C3:e G3:e C4:e G3:e C4:e G3:e
+C |  # 16
+r: <C4 E4>:h.
+l: C3:e G3:e E3:e G3:e C3:e E3:e
+G7 |  # 17
+r: !< <F4 B4 D5>:h <F4 D5>:q
+l: G2:e D3:e G3:e D3:e B3:e D3:e
+G7 |  # 18
+r: <G4 B4 F5>:q. <F4 D5>:e <D4 B4>:q
+l: G2:e D3:e F3:e D3:e G3:e D3:e
+C |  # 19
+r: !mf <E4 G4 C5>:h.
+l: C3:e G3:e C4:e G3:e E3:e G3:e
+C |  # 20
+r: <G4 C5 E5>:h.
+l: C3:e G3:e C4:e E4:e C4:e G3:e
+C |  # 21
+r: !p <E4 C5>:q <E4 G4>:q <C4 E4>:q
+l: G2:e E3:e G3:e E3:e G3:e E3:e
+G7 |  # 22
+r: <D4 G4>:q. <D4 F4>:e <B3 D4>:q
+l: G2:e D3:e F3:e D3:e G3:e D3:e
+C |  # 23
+r: C4:h.~
+l: C3:e E3:e G3:e E3:e G3:e E3:e
+C |  # 24
+r: C4:h.^
+l: <C3 G3>:h.^

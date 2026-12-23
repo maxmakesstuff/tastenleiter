@@ -1,0 +1,56 @@
+title: O du fröhliche
+composer: Sicilian melody (words: Johannes Daniel Falk, 1815)
+key: F
+time: 4/4
+tempo: 104
+mood: Joyfully, but not fast
+---
+# Public domain tune. The piano setting was written for Tastenleiter; there is no older original behind it.
+F Bb@3 |  # 1
+r: !mf <F4 A4 C5>:h <F4 Bb4 D5>:h
+l: F2:q C3:q Bb2:q F3:q
+F C7@3 F@4 |  # 2
+r: <F4 A4 C5>:q. <F4 Bb4>:e <F4 A4>:q <E4 Bb4>:q
+l: F3:q C3:q F2:q C3:q
+F Bb@3 |  # 3
+r: <F4 A4 C5>:h <F4 Bb4 D5>:h
+l: F2:q C3:q Bb2:q F3:q
+F C7@3 F@4 |  # 4
+r: <F4 A4 C5>:q. <F4 Bb4>:e <F4 A4>:q <E4 Bb4>:q
+l: F3:q C3:q F2:q C3:q
+F |  # 5
+r: <F4 A4 C5>:h <F4 A4 C5>:h
+l: F2:e C3:e F3:e A3:e A2:q F3:q
+Bb C/E@3 F@4 |  # 6
+r: <F4 Bb4 D5>:h <G4 C5 E5>:q <A4 C5 F5>:q
+l: Bb2:q D3:q C3:q A2:q
+C/G G7@3 |  # 7
+r: <G4 C5 E5>:h <F4 B4 D5>:h
+l: G2:q E3:q G2:q F3:q
+C |  # 8
+r: <E4 G4 C5>:w
+l: C3:q G3:q E3:q C3:q
+C7 |  # 9
+r: !p <E4 G4>:q. <F4 A4>:e <E4 G4>:q <F4 A4>:q
+l: C3:q Bb3:q C3:q Bb3:q
+C7 |  # 10
+r: <G4 Bb4>:q. <A4 C5>:e <G4 Bb4>:h
+l: C3:q Bb3:q E3:q C3:q
+F |  # 11
+r: <F4 A4>:q. <G4 Bb4>:e <F4 A4>:q <G4 Bb4>:q
+l: F2:q C3:q F3:q C3:q
+F |  # 12
+r: !< <A4 C5>:q. <Bb4 D5>:e <A4 C5>:h
+l: A2:q C3:q F3:q A3:q
+Dm C@2 Bb@3 F/A@4 |  # 13
+r: !f <A4 D5 F5>:q <G4 C5 E5>:q <F4 Bb4 D5>:q <F4 A4 C5>:q
+l: D3:q C3:q Bb2:q A2:q
+Bb Bb/D@2 F/C@3 Gm@4 |  # 14
+r: <Bb4 D5 F5>:q <F4 Bb4 D5>:q <F4 A4 C5>:q <D4 G4 Bb4>:q
+l: Bb2:q D3:q C3:q G2:q
+F/C C7@3 |  # 15
+r: <C4 F4 A4>:h <C4 E4 G4>:h
+l: C3:q A3:q C3:q Bb3:q
+F |  # 16
+r: <A3 C4 F4>:w
+l: F2:q C3:q F3:q R:q

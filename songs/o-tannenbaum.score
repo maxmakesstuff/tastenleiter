@@ -1,0 +1,47 @@
+title: O Tannenbaum (O Christmas Tree)
+composer: Traditional (words: Ernst Anschütz, 1824)
+key: F
+time: 3/4
+tempo: 88
+mood: Warmly
+---
+# Public domain tune. The piano setting was written for Tastenleiter; there is no older original behind it.
+- |  # 0
+r: !p C4:e
+l: R:e
+F C/E@3 |  # 1
+r: <A3 F4>:e. <A3 F4>:s <A3 F4>:q <C4 G4>:q
+l: F2:q <C3 F3>:q E3:q
+F/A D7@2 |  # 2
+r: <C4 F4 A4>:e. <C4 F4 A4>:s <C4 F#4 A4>:q. <C4 F#4 A4>:e
+l: A2:q D3:q C3:e A2:e
+Gm C7@3 |  # 3
+r: <Bb3 G4>:e <C4 A4>:e <D4 G4 Bb4>:q <Bb3 E4>:q
+l: G2:q Bb2:q C3:q
+C7 F@2 |  # 4
+r: <Bb3 E4 G4>:q <A3 F4>:q R:e C5:e
+l: C3:q F2:e C3:e F3:e A3:e
+F Bb@2 |  # 5
+r: !mf <A4 C5>:e <F4 A4>:e <F4 Bb4 D5>:q. <F4 C5>:e
+l: A2:q Bb2:e F3:e Bb3:e F3:e
+Gm C7@2 |  # 6
+r: <G4 C5>:e <E4 Bb4>:e <E4 G4 Bb4>:q. <E4 Bb4>:e
+l: G2:q C3:e G3:e Bb3:e G3:e
+C7 |  # 7
+r: <E4 Bb4>:e <C4 G4>:e <E4 G4 C5>:q. <E4 Bb4>:e
+l: C3:e G3:e E3:e G3:e Bb2:e G3:e
+F |  # 8
+r: <F4 Bb4>:e <F4 A4>:e <C4 F4 A4>:q. C4:e
+l: A2:e C3:e F3:e C3:e F2:q
+F C/E@3 |  # 9
+r: !p <A3 F4>:e. <A3 F4>:s <A3 F4>:q <C4 G4>:q
+l: F2:e C3:e F3:e C3:e E3:e C3:e
+F/A D7@2 |  # 10
+r: <C4 F4 A4>:e. <C4 F4 A4>:s <C4 F#4 A4>:q. <C4 F#4 A4>:e
+l: A2:q D3:e A3:e F#3:e A3:e
+Gm C7@3 |  # 11
+r: <Bb3 G4>:e <C4 A4>:e <D4 G4 Bb4>:q <Bb3 E4>:q
+l: G2:e D3:e Bb3:e G3:e C3:e G3:e
+C7 F@2 |  # 12
+r: <Bb3 E4 G4>:q <A3 C4 F4>:q.^
+l: C3:q <F2 C3>:q.^

@@ -1,0 +1,69 @@
+title: Hark! The Herald Angels Sing
+composer: Felix Mendelssohn Bartholdy (1840; words: Charles Wesley)
+key: F
+time: 4/4
+tempo: 112
+mood: Majestically
+---
+# Public domain tune. The piano setting was written for Tastenleiter; there is no older original behind it.
+# After the four-part setting by William H. Cummings (1855), thinned for two hands.
+F C7@4 |  # 1
+r: !f C4:q <C4 F4>:q <C4 F4>:q. <C4 E4>:e
+l: F2:q <F3 A3>:q <F3 A3>:q <C3 G3>:q
+F/A F@2 C@3 |  # 2
+r: <C4 F4>:q <F4 A4>:q <F4 A4>:q <E4 G4>:q
+l: A2:q F2:q <C3 C4>:q C3:q
+F/A Bb@3 |  # 3
+r: <F4 A4 C5>:q <E4 A4 C5>:q <D4 C5>:q. <G4 Bb4>:e
+l: A2:q A3:q Bb2:q Bb3:q
+C7 F@3 |  # 4
+r: <C4 F4 A4>:q <C4 E4 G4>:q <C4 F4 A4>:h
+l: C3:q <C3 Bb3>:q F3:q F2:q
+F C7@4 |  # 5
+r: C4:q <C4 F4>:q <C4 F4>:q. <C4 E4>:e
+l: F2:q <F3 A3>:q <F3 A3>:q <C3 G3>:q
+Dm C@2 G/B@3 |  # 6
+r: <A3 F4>:q <F4 A4>:q <F4 A4>:q <D4 G4>:q
+l: <D3 F3>:q C3:q B2:q G2:q
+Am G/B@2 C@3 |  # 7
+r: <E4 C5>:q <D4 G4>:q <E4 G4>:q. <C4 E4>:e
+l: A2:q B2:q C3:q E3:q
+F G7@2 C@3 |  # 8
+r: <C4 E4>:q <B3 D4>:q <G3 C4>:h
+l: F2:q G2:q <C3 E3>:h
+C F/A@4 |  # 9
+r: <E4 G4 C5>:q <E4 G4 C5>:q <E4 G4 C5>:q <C4 F4>:q
+l: C3:q G3:q C3:q A2:q
+C F@2 C@3 |  # 10
+r: <E4 G4 Bb4>:q <F4 A4>:q <F4 A4>:q <E4 G4>:q
+l: E3:q F3:q C3:q C3:q
+C F/A@4 |  # 11
+r: <E4 G4 C5>:q <E4 G4 C5>:q <E4 G4 C5>:q <C4 F4>:q
+l: C3:q G3:q C3:q A2:q
+C F@2 C@3 |  # 12
+r: <E4 G4 Bb4>:q <F4 A4>:q <F4 A4>:q <E4 G4>:q
+l: E3:q F3:q C3:q C3:q
+Bb F/A@4 |  # 13
+r: !< <F4 Bb4 D5>:q <F4 Bb4 D5>:q <F4 Bb4 D5>:q <F4 A4 C5>:q
+l: <Bb2 Bb3>:q <Bb2 Bb3>:q <Bb2 Bb3>:q <A2 A3>:q
+Gm D/F#@2 Gm@3 |  # 14
+r: <D4 G4 Bb4>:q <D4 F#4 A4>:q <D4 G4 Bb4>:h
+l: <G2 G3>:q D3:q G3:q F3:q
+C7/E C7@2 F/A@3 |  # 15
+r: !f <C4 G4>:q <E4 A4>:e <G4 Bb4>:e <F4 A4 C5>:q. <C4 F4>:e
+l: E3:q Bb2:q A2:q F2:q
+F/C C7@2 F@3 |  # 16
+r: <A3 C4 F4>:q <C4 E4 G4>:q <C4 F4 A4>:h
+l: C3:q <C3 Bb3>:q F3:q F2:q
+Bb F/A@4 |  # 17
+r: <F4 Bb4 D5>:q. <F4 Bb4 D5>:e <F4 Bb4 D5>:q <F4 A4 C5>:q
+l: <Bb2 F3>:w
+Gm D/F#@2 Gm@3 |  # 18
+r: <D4 G4 Bb4>:q <D4 F#4 A4>:q <D4 G4 Bb4>:h
+l: <G2 G3>:q D3:q G3:q F3:q
+C7/E C7@2 F/A@3 |  # 19
+r: !ff <C4 G4>:q <E4 A4>:e <G4 Bb4>:e <F4 A4 C5>:q. <C4 F4>:e
+l: E3:q Bb2:q A2:q F2:q
+F/C C7@2 F@3 |  # 20
+r: <A3 C4 F4>:q <Bb3 E4 G4>:q <A3 C4 F4>:h^
+l: C3:q C2:q <F2 C3>:h^

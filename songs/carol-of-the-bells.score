@@ -1,0 +1,117 @@
+title: Carol of the Bells (Shchedryk)
+composer: Mykola Leontovych (1916)
+key: Gm
+time: 3/4
+tempo: 160
+mood: Fast and light, like bells
+---
+# Public domain tune. The piano setting was written for Tastenleiter; there is no older original behind it.
+# After the choral score (1916, public domain), put under two hands; its long repeat is not played.
+Gm |  # 1
+r: !p Bb4:q A4:e Bb4:e G4:q
+l: R:bar
+Gm |  # 2
+r: Bb4:q A4:e Bb4:e G4:q
+l: R:bar
+Gm |  # 3
+r: Bb4:q A4:e Bb4:e G4:q
+l: R:bar
+Gm |  # 4
+r: Bb4:q A4:e Bb4:e G4:q
+l: R:bar
+Gm |  # 5
+r: Bb4:q A4:e Bb4:e G4:q
+l: G3:h.
+Gm/F |  # 6
+r: Bb4:q A4:e Bb4:e G4:q
+l: F3:h.
+Eb |  # 7
+r: Bb4:q A4:e Bb4:e G4:q
+l: Eb3:h.
+Gm/D |  # 8
+r: Bb4:q A4:e Bb4:e G4:q
+l: D3:h.
+Eb |  # 9
+r: !mf <G4 Bb4>:q A4:e Bb4:e G4:q
+l: <Eb3 G3>:h.
+Bb/D |  # 10
+r: <F4 Bb4>:q A4:e Bb4:e G4:q
+l: <D3 F3>:h.
+Cm |  # 11
+r: <Eb4 Bb4>:q A4:e Bb4:e G4:q
+l: <C3 Eb3>:h.
+Gm |  # 12
+r: <D4 Bb4>:q A4:e Bb4:e G4:q
+l: <G2 D3>:h.
+Eb |  # 13
+r: !< <G4 Bb4>:q A4:e Bb4:e G4:q
+l: Eb3:q Eb3:e Eb3:e G3:q
+Bb/D |  # 14
+r: <F4 Bb4>:q A4:e Bb4:e G4:q
+l: D3:q D3:e D3:e F3:q
+Cm |  # 15
+r: <Eb4 Bb4>:q A4:e Bb4:e G4:q
+l: C3:q C3:e C3:e Eb3:q
+Gm |  # 16
+r: <D4 Bb4>:q A4:e Bb4:e G4:q
+l: G2:q G2:e G2:e D3:q
+Cm/Eb |  # 17
+r: !f <G4 D5>:q <G4 C5>:e <G4 D5>:e <G4 Bb4>:q
+l: <Eb3 C4>:q <Eb3 C4>:e <Eb3 C4>:e <Eb3 C4>:q
+Gm |  # 18
+r: <G4 D5>:q <G4 C5>:e <G4 D5>:e <G4 Bb4>:q
+l: <G2 D3>:q <G2 D3>:e <G2 D3>:e <G2 D3>:q
+Cm |  # 19
+r: <G4 D5>:q <G4 C5>:e <G4 D5>:e <G4 Bb4>:q
+l: <C3 Eb3>:q <C3 Eb3>:e <C3 Eb3>:e <C3 Eb3>:q
+Gm |  # 20
+r: <G4 D5>:q <G4 C5>:e <G4 D5>:e <G4 Bb4>:q
+l: <G2 D3>:q <G2 D3>:e <G2 D3>:e <G2 D3>:q
+Gm |  # 21
+r: !ff <Bb4 D5 G5>:q <Bb4 G5>:e <Bb4 G5>:e <A4 F5>:e <G4 Eb5>:e
+l: <G2 G3>:q <G2 G3>:e <G2 G3>:e <G2 G3>:q
+Gm/Bb |  # 22
+r: <G4 Bb4 D5>:q <G4 D5>:e <G4 D5>:e <F4 C5>:e <D4 Bb4>:e
+l: <Bb2 Bb3>:q <Bb2 Bb3>:e <Bb2 Bb3>:e <Bb2 Bb3>:q
+Cm |  # 23
+r: <Eb4 G4 C5>:q <G4 C5>:e <G4 C5>:e <G4 D5>:e <G4 C5>:e
+l: <C3 C4>:q <C3 C4>:e <C3 C4>:e <C3 C4>:q
+Gm |  # 24
+r: <Bb3 D4 G4>:q <D4 G4>:e <D4 G4>:e <D4 G4>:q
+l: <G2 G3>:q <G2 G3>:e <G2 G3>:e <G2 G3>:q
+D |  # 25
+r: !mf D4:e E4:e F#4:e G4:e A4:e Bb4:e
+l: <D3 A3>:h.
+D7 |  # 26
+r: <F#4 C5>:e <F#4 D5>:e <F#4 C5>:q <D4 Bb4>:q
+l: D3:q D3:e D3:e D3:q
+D |  # 27
+r: D4:e E4:e F#4:e G4:e A4:e Bb4:e
+l: <D3 A3>:h.
+D7 |  # 28
+r: <F#4 C5>:e <F#4 D5>:e <F#4 C5>:q <D4 Bb4>:q
+l: D3:q D3:e D3:e D3:q
+Gm |  # 29
+r: !p <D4 Bb4>:q A4:e Bb4:e G4:q
+l: <G2 G3>:h.
+Gm/F |  # 30
+r: <D4 Bb4>:q A4:e Bb4:e G4:q
+l: <F2 F3>:h.
+Eb |  # 31
+r: <Eb4 Bb4>:q A4:e Bb4:e G4:q
+l: <Eb2 Eb3>:h.
+Gm/D |  # 32
+r: <D4 Bb4>:q A4:e Bb4:e G4:q
+l: <D2 D3>:h.
+Gm |  # 33
+r: !pp Bb4:q A4:e Bb4:e G4:q
+l: <G2 D3 G3>:h.~
+Gm |  # 34
+r: Bb4:q A4:e Bb4:e G4:q
+l: <G2 D3 G3>:h.~
+Gm |  # 35
+r: Bb4:q A4:e Bb4:e G4:q
+l: <G2 D3 G3>:h.
+Gm |  # 36
+r: D5:q C5:e D5:e G4:q^
+l: R:h <G2 D3>:q^

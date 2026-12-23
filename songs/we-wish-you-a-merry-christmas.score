@@ -1,0 +1,83 @@
+title: We Wish You a Merry Christmas
+composer: Traditional English
+key: G
+time: 3/4
+tempo: 168
+mood: Brightly
+---
+# Public domain tune. The piano setting was written for Tastenleiter; there is no older original behind it.
+- |  # 0
+r: !f D4:q
+l: R:q
+G |  # 1
+r: <B3 D4 G4>:q G4:e A4:e G4:e F#4:e
+l: G2:q <D3 G3>:q <D3 G3>:q
+C |  # 2
+r: <C4 E4>:q <C4 E4>:q <C4 E4>:q
+l: C3:q <E3 G3>:q G2:q
+A7 |  # 3
+r: <C#4 E4 A4>:q A4:e B4:e A4:e G4:e
+l: A2:q <E3 G3>:q <E3 G3>:q
+D |  # 4
+r: <D4 F#4>:q <A3 D4>:q D4:q
+l: D3:q <D3 F#3>:q C3:q
+B7 |  # 5
+r: <D#4 F#4 B4>:q B4:e C5:e B4:e A4:e
+l: B2:q <F#3 A3>:q <F#3 A3>:q
+Em |  # 6
+r: <E4 G4>:q <B3 E4>:q D4:e D4:e
+l: E3:q <E3 G3>:q D3:q
+C D7@2 |  # 7
+r: <C4 E4>:q <E4 A4>:q <C4 F#4>:q
+l: C3:q C#3:q D3:q
+G |  # 8
+r: <B3 D4 G4>:h D4:q
+l: G2:q D3:q G3:q
+G |  # 9
+r: !p <D4 G4>:q <D4 G4>:q <D4 G4>:q
+l: <G3 B3>:h.
+D |  # 10
+r: <D4 F#4>:h <D4 F#4>:q
+l: <D3 A3>:h.
+A7 |  # 11
+r: <C#4 G4>:q <D4 F#4>:q <C#4 E4>:q
+l: <A2 G3>:h.
+D |  # 12
+r: <A3 D4>:h <D4 F#4 A4>:q
+l: D3:q E3:q F#3:q
+G |  # 13
+r: !< <D4 G4 B4>:q <D4 F#4 A4>:q <D4 G4>:q
+l: G3:q D3:q B2:q
+D7 |  # 14
+r: <F#4 C5 D5>:q <C4 D4>:q D4:e D4:e
+l: F#2:q A2:q D3:q
+C D7@2 |  # 15
+r: <C4 E4>:q <E4 A4>:q <C4 F#4>:q
+l: C3:q C#3:q D3:q
+G |  # 16
+r: <B3 D4 G4>:h D4:q
+l: G2:q B2:q D3:q
+G |  # 17
+r: !f <B3 D4 G4>:q G4:e A4:e G4:e F#4:e
+l: G2:e D3:e G3:e B3:e G3:e D3:e
+C |  # 18
+r: <C4 E4>:q <C4 E4>:q <C4 E4>:q
+l: C3:e E3:e G3:e E3:e C3:e G2:e
+A7 |  # 19
+r: <C#4 E4 A4>:q A4:e B4:e A4:e G4:e
+l: A2:e E3:e G3:e A3:e G3:e E3:e
+D |  # 20
+r: <D4 F#4>:q <A3 D4>:q D4:q
+l: D3:e A3:e D3:e F#3:e D3:e C3:e
+B7 |  # 21
+r: <D#4 F#4 B4>:q B4:e C5:e B4:e A4:e
+l: B2:e F#3:e A3:e B3:e A3:e F#3:e
+Em |  # 22
+r: <E4 G4>:q <B3 E4>:q D4:e D4:e
+l: E3:e B3:e E3:e G3:e D3:q
+C D7@2 |  # 23
+r: <C4 E4>:q <E4 A4>:q <C4 F#4>:q
+l: C3:q C#3:q D3:q
+G |  # 24
+r: <B3 D4 G4>:h.^
+l: <G2 D3>:h.^

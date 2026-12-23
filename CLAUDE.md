@@ -46,6 +46,7 @@ uv run sheet build song --level 20     # the original (needs songs/song.score)
 uv run sheet harder song [steps]       # player said "too easy": step up, log it, rebuild
 uv run sheet easier song [steps]       # player said "too hard"
 uv run sheet pin lh=2 [--song song]    # freeze one dimension; `lh=off` releases it
+uv run sheet folder Christmas song [song ...]   # the player's folders on the start page; `off` as name removes
 uv run sheet import <pdf> 1 3 --slug my-song --title "My Song" [--composer X --tempo 66]
                                        # read scan pages 1-3 into songs/my-song.song
 uv run sheet import <pdf> 1 3 --slug my-song --versions both   # also the complete piano part -> songs/my-song.score
@@ -187,6 +188,11 @@ from the player's side. What matters when changing it:
   shared server is a second socket on the network address that is opened only while sharing is on.
 - **The Claude Code check** runs `claude -p` with a briefing built in `server.briefing` and a
   short list of allowed tools. `TASTENLEITER_CLAUDE` points to another binary (used by the tests).
+- **Folders** on the start page are a name per song in `profile.yaml` (`folder`), set with
+  `POST /api/folder` from any screen or `sheet folder`; a folder exists while a song is in it. The
+  start page asks for every song, so `server.facts` and `same_as_before` keep what they read until
+  the song file changes (the latter also on disk, `work/app/<slug>/same-<version>.json`): arranging
+  every level of every song after each start made the app crawl once there were 27 songs.
 - **Song text** lives in `songs/<slug>.lyrics.txt`: words only, a blank line between sections,
   lines starting with `#` are shown as small print. `sheet import` writes a draft with
   `lyrics.py` (Tesseract on each lyric line, noise lines dropped), only for scores with a sung line (the

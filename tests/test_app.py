@@ -96,6 +96,20 @@ def test_a_song_switches_between_its_versions(app, tmp_path, monkeypatch):
     assert call(f"{url}/api/level", {"song": "ode-to-joy", "level": 20})[0] == 400
 
 
+def test_a_song_moves_into_a_folder_and_out_again(app, tmp_path, monkeypatch):
+    url, _ = app
+    monkeypatch.setattr(cli, "PROFILE", tmp_path / "profile.yaml")
+    folder = lambda: json.loads(call(f"{url}/api/song/ode-to-joy")[1])["folder"]
+    assert folder() == ""
+    assert call(f"{url}/api/folder", {"song": "ode-to-joy", "folder": "  Winter   evenings "})[0] == 200
+    assert folder() == "Winter evenings"
+    listed = {song["slug"]: song["folder"] for song in json.loads(call(f"{url}/api/library")[1])["songs"]}
+    assert listed["ode-to-joy"] == "Winter evenings" and listed["minuet-in-g"] == ""
+    assert call(f"{url}/api/folder", {"song": "ode-to-joy", "folder": ""})[0] == 200
+    assert folder() == ""
+    assert call(f"{url}/api/folder", {"song": "no-such-song", "folder": "x"})[0] == 400
+
+
 def test_sharing_offers_a_qr_code_of_the_address(monkeypatch):
     class Shared(server.Sharing):
         def urls(self):

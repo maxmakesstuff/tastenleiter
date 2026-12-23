@@ -130,12 +130,69 @@ function versionSwitch(song, className) {
   return group;
 }
 
+// Folders are the player's own shelves (Christmas, film music ...): a name kept per song on the Mac. Which
+// ones stand open is remembered per screen.
+const folderNames = () => [...new Set(S.library.songs.map((song) => song.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+function openFolders() {
+  try { return new Set(JSON.parse(localStorage.getItem('folders-open') || '[]')); } catch { return new Set(); }
+}
+function keepFolder(name, open) {
+  const all = openFolders();
+  if (open) all.add(name); else all.delete(name);
+  try { localStorage.setItem('folders-open', JSON.stringify([...all])); } catch { /* private mode: it just is not remembered */ }
+}
+function chooseFolder(song) {
+  $('#folder-title').textContent = t('Folder for {title}', { title: song.title });
+  const move = async (folder) => {
+    $('#folder-dialog').close();
+    if (folder) keepFolder(folder, true);
+    try { await post('/api/folder', { song: song.slug, folder }); } catch (error) { toast(error.message); }
+  };
+  const list = $('#folder-list');
+  list.replaceChildren();
+  for (const name of folderNames()) {
+    const button = el('button', { type: 'button', className: 'choice', textContent: name });
+    button.setAttribute('aria-pressed', String(name === song.folder));
+    button.addEventListener('click', () => move(name));
+    list.append(button);
+  }
+  if (song.folder) {
+    const none = el('button', { type: 'button', className: 'choice', textContent: t('No folder') });
+    none.addEventListener('click', () => move(''));
+    list.append(none);
+  }
+  const form = $('#folder-new');
+  form.reset();
+  form.onsubmit = (event) => { event.preventDefault(); const name = new FormData(form).get('name').trim(); if (name) move(name); };
+  $('#folder-dialog').showModal();
+}
+
 function renderHome() {
   const list = $('#songs');
   list.replaceChildren();
   $('#empty').hidden = S.library.songs.length > 0;
   $('#add-open').hidden = !S.status.this_mac;
   $('#share-open').hidden = !S.status.this_mac;
+  $('#folders').replaceChildren(...folderNames().map((name) => el('option', { value: name })));
+  const names = folderNames(), open = openFolders(), shelves = new Map();
+  for (const name of names.length ? [...names, ''] : []) {
+    const songs = S.library.songs.filter((song) => (song.folder || '') === name);
+    if (!songs.length) continue;
+    const id = `folder-${shelves.size}`;
+    const inside = el('ul', { className: 'songs-inside', id, hidden: !open.has(name) });
+    const head = el('button', { className: 'folder-row' },
+      el('span', { className: 'folder-name', textContent: name || t('Without a folder') }),
+      el('span', { className: 'folder-count', textContent: songs.length === 1 ? t('1 song') : t('{n} songs', { n: songs.length }) }));
+    head.setAttribute('aria-expanded', String(open.has(name)));
+    head.setAttribute('aria-controls', id);
+    head.addEventListener('click', () => {
+      inside.hidden = !inside.hidden;
+      head.setAttribute('aria-expanded', String(!inside.hidden));
+      keepFolder(name, !inside.hidden);
+    });
+    list.append(el('li', { className: 'folder' }, head, inside));
+    shelves.set(name, inside);
+  }
   for (const song of S.library.songs) {
     const mini = el('div', { className: 'mini' });
     const top = song.top || S.status.max_level;
@@ -158,8 +215,14 @@ function renderHome() {
       el('div', {}, mini, el('div', { className: 'mini-says', textContent: built ? where : t('No levels built yet') })));
     row.addEventListener('click', () => go(`#/song/${song.slug}`));
     const item = el('li', {}, row);
-    if ((song.versions || []).length > 1) item.append(versionSwitch(song, 'versions small'));
-    list.append(item);
+    const tools = el('div', { className: 'song-tools-row' });
+    if ((song.versions || []).length > 1) tools.append(versionSwitch(song, 'versions small'));
+    const folder = el('button', { className: 'folder-move', textContent: song.folder ? t('Move') : t('Into a folder') });
+    folder.setAttribute('aria-label', t('Folder for {title}', { title: song.title }));
+    folder.addEventListener('click', () => chooseFolder(song));
+    tools.append(folder);
+    item.append(tools);
+    (shelves.get(song.folder || '') || list).append(item);
   }
 }
 
@@ -255,7 +318,8 @@ $('#add-form').addEventListener('submit', async (event) => {
   button.disabled = true;
   try {
     const job = await post('/api/ingest', { pdf: pick.pdf, first: pick.first, last: pick.last ?? pick.first,
-      title: form.get('title'), composer: form.get('composer'), tempo: form.get('tempo'), versions: form.get('versions') || 'simple' });
+      title: form.get('title'), composer: form.get('composer'), tempo: form.get('tempo'), versions: form.get('versions') || 'simple',
+      folder: form.get('folder') || '' });
     watchJob(job, $('#add-job'), (finished) => {
       button.disabled = false;
       if (finished.status === 'done' && finished.result.slug) {

@@ -8,6 +8,13 @@ its name: "Simple" or "Arranged from the original" ([what that means](the-origin
 
 ![Song library](images/library.png)
 
+## Folders
+
+Songs can be sorted into folders of your own, such as Christmas or Film music. Under a song choose
+"Into a folder" (or "Move"), pick a folder or type the name of a new one. A folder exists as long as
+a song is in it. On the start page a click on a folder opens and closes it; each screen remembers
+which ones were open. When you add a song from a scan you can name its folder right away.
+
 ## Language
 
 The app speaks German and English. "DE | EN" at the top of the start page switches; the choice

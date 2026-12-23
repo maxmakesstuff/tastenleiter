@@ -15,6 +15,7 @@ Everything the app does, and a little more, is available as `uv run sheet <comma
 | `sheet build <song> --level 20` | the original, for songs with a `.score` file |
 | `sheet harder <song> [steps]` | step up, log it, rebuild |
 | `sheet easier <song> [steps]` | step down |
+| `sheet folder <name> <song> [<song> ...]` | put songs into a folder of the start page; the name `off` takes them out |
 | `sheet pin lh=2 [--song <song>]` | freeze one dimension (`rhythm`, `key`, `lh`, `rh`); `lh=off` releases it |
 | `sheet preview <song>` | render the song file itself as a PNG, to compare with the source |
 | `sheet preview <song> --original` | the same for the complete copy (`.score`) |

@@ -337,12 +337,28 @@ def cmd_ladder(args) -> None:
         previous = dims
 
 
+def cmd_folder(args) -> None:
+    """Put songs on one of the player's shelves of the start page; `off` takes them off."""
+    profile = load_profile()
+    for slug in args.songs:
+        song_path(slug)
+        entry = profile["songs"].setdefault(slug, {})
+        if args.name == "off":
+            entry.pop("folder", None)
+        else:
+            entry["folder"] = args.name
+    save_profile(profile)
+    print(f"{', '.join(args.songs)}: " + ("no folder" if args.name == "off" else f"folder {args.name}"))
+
+
 def cmd_list(args) -> None:
     profile = load_profile()
     for slug in slugs():
         have = versions(slug) + (["original"] if has_original(slug) else [])
         song = load(slug, versions(slug)[0])
-        print(f"{slug:<28} level {level_for(profile, slug):>2}   {song.meta['title']} ({len(song.bars)} bars; {', '.join(have)})")
+        folder = profile["songs"].get(slug, {}).get("folder")
+        print(f"{slug:<28} level {level_for(profile, slug):>2}   {song.meta['title']} ({len(song.bars)} bars; {', '.join(have)})"
+              + (f"   [{folder}]" if folder else ""))
 
 
 def cmd_preview(args) -> None:
@@ -479,6 +495,11 @@ def main() -> None:
     p.add_argument("setting")
     p.add_argument("--song")
     p.set_defaults(func=cmd_pin)
+
+    p = sub.add_parser("folder", help="put songs into a folder of the start page, e.g. `sheet folder Christmas silent-night`; `off` removes")
+    p.add_argument("name")
+    p.add_argument("songs", nargs="+")
+    p.set_defaults(func=cmd_folder)
 
     sub.add_parser("ladder", help="show all levels").set_defaults(func=cmd_ladder)
     p = sub.add_parser("words", help="write the explanations and page words of built levels again, without engraving")

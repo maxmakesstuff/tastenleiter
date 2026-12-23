@@ -46,6 +46,7 @@
         <p class="selection" id="selection">No pages chosen yet.</p>
         <label>Title <input name="title" required autocomplete="off"></label>
         <label>Composer <input name="composer" autocomplete="off"></label>
+        <label>Folder <span class="unit">optional</span> <input name="folder" list="folders" maxlength="40" autocomplete="off"></label>
         <label>Tempo <span class="unit">quarter notes per minute, optional</span> <input name="tempo" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
         <fieldset class="versions-pick">
           <legend>What to make of it</legend>
@@ -209,6 +210,18 @@
   <div id="history-body"></div>
   <form method="dialog"><button class="quiet">Close</button></form>
 </dialog>
+
+<dialog id="folder-dialog" class="sheet-dialog">
+  <h3 id="folder-title">Folder</h3>
+  <div id="folder-list" class="choices"></div>
+  <form id="folder-new" class="folder-new">
+    <label for="folder-name">A new folder</label>
+    <input id="folder-name" name="name" maxlength="40" autocomplete="off">
+    <button class="solid">Create and move</button>
+  </form>
+  <form method="dialog"><button class="quiet">Cancel</button></form>
+</dialog>
+<datalist id="folders"></datalist>
 
 <dialog id="page-dialog" class="page-dialog"><img id="page-large" alt="Scan page"><form method="dialog"><button class="quiet">Close</button></form></dialog>
 

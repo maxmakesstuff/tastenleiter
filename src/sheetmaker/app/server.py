@@ -18,6 +18,7 @@ import socket
 import subprocess
 import sys
 import threading
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -171,7 +172,7 @@ def build_levels(job: Job, slug: str, levels: list[int]) -> None:
 
 
 def ingest(job: Job, pdf: Path, first: int, last: int, title: str, composer: str, tempo: str,
-           versions: str = "simple") -> None:
+           versions: str = "simple", folder: str = "") -> None:
     slug = slugify(title)
     job.result["slug"] = slug
     if not slug:
@@ -192,6 +193,8 @@ def ingest(job: Job, pdf: Path, first: int, last: int, title: str, composer: str
     with LOCK:
         profile = cli.load_profile()
         profile["songs"].setdefault(slug, {}).update({"checked": False, "to_check": flagged})
+        if folder:
+            profile["songs"][slug]["folder"] = folder
         cli.save_profile(profile)
     job.say(T("Building all levels."))
     build_levels(job, slug, list(range(1, cli.top_level(slug) + 1)))
@@ -278,21 +281,34 @@ def check_with_claude(job: Job, slug: str, notes: str) -> None:
 _SAME: dict = {}
 
 
-def same_as_before(slug: str, version: str = "simple") -> list:
+def same_as_before(slug: str, version: str = "simple", patient: bool = False) -> list:
     """Levels that print the same notes as the one before (a step that changes nothing for this song).
 
-    Arranging all levels takes seconds for a long song, so the answer is kept until the song file changes."""
+    Arranging all levels takes seconds for a long song, so the answer is kept until the song file
+    changes: in memory, and next to the song's app data so a restart does not work it out again.
+    `patient` is for the warm-up after the start: it pauses between levels so requests are served."""
     path = cli.SONGS / f"{slug}.{'score' if version == 'arranged' else 'song'}"
     stamp = path.stat().st_mtime
     if _SAME.get((slug, version), (None,))[0] != stamp:
-        song = cli.load(slug, version)
-        same, previous = [], None
-        for level in range(1, ladder.MAX_LEVEL + 1):
-            page = cli.arrange(song, ladder.dims_for(level))[1:]
-            if page == previous:
-                same.append(level)
-            previous = page
-        _SAME[(slug, version)] = (stamp, same)
+        kept = cli.WORK / "app" / slug / f"same-{version}.json"
+        try:
+            data = json.loads(kept.read_text())
+        except (OSError, ValueError):
+            data = {}
+        if data.get("stamp") != stamp or data.get("levels") != ladder.MAX_LEVEL:
+            song = cli.load(slug, version)
+            same, previous = [], None
+            for level in range(1, ladder.MAX_LEVEL + 1):
+                page = cli.arrange(song, ladder.dims_for(level))[1:]
+                if page == previous:
+                    same.append(level)
+                previous = page
+                if patient:
+                    time.sleep(0.05)
+            data = {"stamp": stamp, "levels": ladder.MAX_LEVEL, "same": same}
+            if kept.parent.exists():
+                kept.write_text(json.dumps(data))
+        _SAME[(slug, version)] = (stamp, data["same"])
     return _SAME[(slug, version)][1]
 
 
@@ -300,7 +316,7 @@ def warm() -> None:
     for slug in cli.slugs():
         for version in cli.versions(slug):
             try:
-                same_as_before(slug, version)
+                same_as_before(slug, version, patient=True)
             except Exception:
                 pass
 
@@ -315,20 +331,36 @@ def built_levels(slug: str, version: str) -> list:
     return sorted(levels)
 
 
+FACTS: dict = {}
+
+
+def facts(slug: str, version: str) -> tuple:
+    """Title, composer and number of bars of a song. Reading a long piece takes a moment and the start
+    page asks for all of them, so the answer is kept until the song file changes."""
+    path = cli.SONGS / f"{slug}.{'score' if version == 'arranged' else 'song'}"
+    stamp = path.stat().st_mtime_ns if path.exists() else 0
+    kept = FACTS.get((slug, version))
+    if not kept or kept[0] != stamp:
+        song = cli.load(slug, version)
+        kept = FACTS[(slug, version)] = (stamp, (song.meta["title"], song.meta.get("composer", ""), len(song.bars)))
+    return kept[1]
+
+
 def song_info(slug: str, profile: dict, full: bool = False) -> dict:
     versions = cli.versions(slug)
     version = cli.version_for(profile, slug)
     try:
-        song = cli.load(slug, version)
+        title, composer, bars = facts(slug, version)
     except Exception as error:
         return {"slug": slug, "title": slug, "broken": str(error), "levels": [], "versions": versions, "version": version,
-                "top": ladder.MAX_LEVEL}
+                "top": ladder.MAX_LEVEL, "folder": str(profile["songs"].get(slug, {}).get("folder") or "")}
     entry = profile["songs"].get(slug, {})
     info = {
-        "slug": slug, "title": song.meta["title"], "composer": song.meta.get("composer", ""),
-        "bars": len(song.bars), "level": min(cli.level_for(profile, slug), cli.top_level(slug)),
+        "slug": slug, "title": title, "composer": composer,
+        "bars": bars, "level": min(cli.level_for(profile, slug), cli.top_level(slug)),
         "levels": built_levels(slug, version), "versions": versions, "version": version,
         "top": cli.top_level(slug), "original": cli.has_original(slug),
+        "folder": str(entry.get("folder") or ""),
         "checked": entry.get("checked", True), "lyrics": (cli.SONGS / f"{slug}.lyrics.txt").exists(),
     }
     if full:
@@ -416,6 +448,18 @@ def set_version(slug: str, version: str) -> None:
     with LOCK:
         profile = cli.load_profile()
         profile["songs"].setdefault(slug, {})["version"] = version
+        cli.save_profile(profile)
+
+
+def set_folder(slug: str, folder: str) -> None:
+    """Folders are the player's own shelves on the start page (Christmas, film music ...): a name per song."""
+    with LOCK:
+        profile = cli.load_profile()
+        entry = profile["songs"].setdefault(slug, {})
+        if folder:
+            entry["folder"] = folder
+        else:
+            entry.pop("folder", None)
         cli.save_profile(profile)
 
 
@@ -709,6 +753,13 @@ class Handler(BaseHTTPRequestHandler):
                 set_version(slug, version)
                 HUB.send({"type": "library"})
                 return self.json({"ok": True})
+            if path == "/api/folder":
+                slug, folder = str(data.get("song", "")), " ".join(str(data.get("folder", "")).split())[:40]
+                if slug not in cli.slugs():
+                    return self.fail(400, "Unknown song")
+                set_folder(slug, folder)
+                HUB.send({"type": "library"})
+                return self.json({"ok": True})
             if path == "/api/language":
                 lang = str(data.get("language", ""))
                 if lang not in words.LANGS:
@@ -729,7 +780,8 @@ class Handler(BaseHTTPRequestHandler):
                 title = str(data.get("title", "")).strip()
                 job = Job("ingest", T("Adding {title}", title=title))
                 start(job, lambda j: ingest(j, pdf, first, last, title, str(data.get("composer", "")).strip(),
-                                            str(data.get("tempo", "")).strip(), str(data.get("versions") or "simple")))
+                                            str(data.get("tempo", "")).strip(), str(data.get("versions") or "simple"),
+                                            " ".join(str(data.get("folder", "")).split())[:40]))
                 return self.json(job.view())
             if path == "/api/build":
                 slug = str(data.get("song", ""))

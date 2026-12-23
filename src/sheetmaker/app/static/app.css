@@ -280,6 +280,9 @@ dialog::backdrop { background: rgba(20, 39, 36, 0.55); }
   .tempo-feel { min-width: 0; }
 }
 /* sight reading: the cover that takes the notes away */
+.mode-line { display: none; font: 400 var(--step-2)/1.2 var(--display); }
+.by-mouth .mode-line { display: inline; }
+.by-mouth .tempo, .by-mouth .tally, .by-mouth .check, .by-mouth #mode-mouth, .by-mouth #mode-sight, .by-mouth #mode-hands { display: none; }
 .mouth-meter { position: relative; height: 0.9rem; border-radius: 0.45rem; background: var(--sage); overflow: hidden; margin: 1rem 0 0.4rem; }
 .mouth-meter span { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--sage-deep); transition: width 0.08s linear; }
 .mouth-meter.open span { background: var(--right); }

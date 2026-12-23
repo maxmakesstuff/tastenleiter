@@ -124,7 +124,12 @@ watches your mouth. Open it wide for a moment and the sheet moves on by one line
 the next one. The dialog shows what the camera sees as a bar, and how wide you have to open is up to
 you. Page Down and Page Up move one line as well, for example to go back.
 
-You do not need play mode for this. In play mode the sheet no longer follows the microphone while
+**Mouth only** is also a choice when you press "Start play mode". Then nobody listens: the whole line
+you are playing is marked instead of single notes, and opening your mouth moves the mark to the next
+line, on the iPad too. After the last line (or the last of the bars you repeat) it starts over, ready
+for the next verse. Such a run has no result and is not listed in the practice log.
+
+You do not need play mode for turning lines, though. In the other play modes the sheet no longer follows the microphone while
 the mouth turns the lines. Talking may turn a line too when the mouth opens wide, and singing
 certainly will, so switch it off for that.
 

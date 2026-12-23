@@ -210,6 +210,8 @@ from the player's side. What matters when changing it:
   only); `mouth.py` runs `mouth.swift` (Vision face landmarks, compiled into `work/mouth-helper` on
   first use), which answers with the lip gap as a share of the face height. `static/mouth.js` decides
   what counts as an opening (tested), `turnLine` scrolls. While it is on, play mode does not scroll.
+  "Mouth only" is a play mode with `S.source === 'mouth'`: the follower only holds the place, `stepLine`
+  moves it to the first step of the next line and `highlight` marks the line (`byLine`).
 - LilyPond writes SVG text about a fifth too large for its own layout; the page scales it back
   (`loadLevel` in `app.js`) and loads LilyPond's own text font from `/fonts/`.
 - The practice history is `progress.json` (git-ignored). The player's level per song stays in

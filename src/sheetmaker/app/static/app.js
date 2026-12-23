@@ -569,7 +569,44 @@ function setHands(hands, fresh = false) {
 
 function noteNodes(step) { return step ? step.notes.flatMap((n) => S.notes.get(n.id)?.slice(0, 1) ?? []) : []; }
 
+// "Mouth only": nobody listens, the line being played is marked instead of the note.
+const byLine = () => S.source === 'mouth' && (S.mode === 'play' || S.mode === 'mirror');
+
+function highlightLine(index, scroll) {
+  for (const node of $$('.page [data-n].now')) node.classList.remove('now');
+  S.current = index;
+  for (const page of S.pages) $('.cursor', page).hidden = true;
+  const { of, rows } = rowsOfSteps(), row = rows[of[index]];
+  if (!row) return;
+  const box = rowBox(row), frame = row.page.getBoundingClientRect(), pad = frame.width * 0.035;
+  const cursor = $('.cursor', row.page);
+  Object.assign(cursor.style, { left: '1.5%', width: '97%', top: `${box.top - frame.top - pad}px`, height: `${box.bottom - box.top + 2 * pad}px` });
+  cursor.classList.remove('waiting');
+  cursor.hidden = false;
+  $('#mode-line').textContent = t('Line {n} of {all}', { n: of[index] + 1, all: rows.length });
+  if (!scroll) return;
+  const sheet = $('#sheet'), view = sheet.getBoundingClientRect();
+  sheet.scrollTo({ top: of[index] === 0 ? 0 : sheet.scrollTop + box.top - view.top - view.height * 0.1 });
+}
+
+// The next line (or the one before). After the last line, or the last of the repeated bars, it starts over.
+function stepLine(by) {
+  const { of, rows } = rowsOfSteps();
+  let first = 0, last = rows.length - 1;
+  if (S.loop) {
+    const inside = S.steps.flatMap((step, i) => (step.bar >= S.loop.from && step.bar <= S.loop.to ? [of[i]] : []));
+    if (inside.length) { first = inside[0]; last = inside.at(-1); }
+  }
+  let row = of[S.follower.index] + by;
+  if (row > last) row = first;
+  row = Math.max(first, row);
+  const ear = $('#ear');
+  ear.classList.remove('heard'); void ear.offsetWidth; ear.classList.add('heard');
+  jumpTo(rows[row].first);
+}
+
 function highlight(index, scroll = true) {
+  if (byLine()) { highlightLine(index, scroll); return; }
   for (const node of $$('.page [data-n].now')) node.classList.remove('now');
   S.current = index;
   const step = S.steps[index];
@@ -736,6 +773,7 @@ function rowBox(row) {
 // One line of music down (or up), so that the line to play stands at the top of the view.
 let turning = null;
 function turnLine(by = 1) {
+  if (S.mode === 'play' && S.source === 'mouth') { stepLine(by); return; }
   const sheet = $('#sheet'), view = sheet.getBoundingClientRect(), { rows } = rowsOfSteps();
   if (!rows.length) return;
   const margin = view.height * 0.1;
@@ -1080,6 +1118,7 @@ function chooseSource() {
   };
   const piano = add('midi', t('USB piano'), t('Looking for a piano. If the browser asks whether this page may use MIDI devices, allow it.'), true);
   add('mic', t('Microphone'), t('Works without a cable. Follows the tune well, hears chords and the left hand less reliably, and only marks wrong notes it is sure about.'));
+  if (canWatch()) add('mouth', t('Mouth only'), t('Nobody listens. The line you play is marked, and opening your mouth moves on to the next one. After the last line it starts over.'));
   paintMicPick();
   if (demo) add('demo', t('Demo player'), t('The app plays by itself at 80 % with a few slips, to show how play mode looks.'));
   $('#source-dialog').showModal();
@@ -1101,6 +1140,12 @@ async function startMode(source) {
       for (const device of inputs) device.onmidimessage = onMidi;
     }
     if (source === 'mic') await openMic();
+    if (source === 'mouth' && !mouth.on) {
+      toast(t('Starting the camera. The first time this takes half a minute.'));
+      await mouthOn();
+      if (!mouth.on) throw new Error($('#mouth-says').textContent);
+      mouth.borrowed = true;   // switched on for this run only
+    }
   } catch (error) {
     toast(error.name === 'NotAllowedError' ? t('The microphone is blocked for this page. Allow it in the browser’s address bar, then start again.') : error.message, 7000);
     publish({ error: error.message });
@@ -1116,13 +1161,14 @@ async function startMode(source) {
   const start = S.loop ? Math.max(0, S.steps.findIndex((s) => s.bar >= S.loop.from)) : 0;
   jumpTo(start, true);
   showModeRow(true);
-  $('#ear-text').textContent = source === 'midi' ? t('Listening to the piano') : source === 'mic' ? t('Listening through {mic}', { mic: input.micName || t('the microphone') }) : t('Demo player');
+  $('#ear-text').textContent = source === 'midi' ? t('Listening to the piano') : source === 'mic' ? t('Listening through {mic}', { mic: input.micName || t('the microphone') }) : source === 'mouth' ? t('Open your mouth: next line') : t('Demo player');
   paintHud();
   if (source === 'demo') startDemo();
   publish();
 }
 
 function showModeRow(on) {
+  $('#mode-row').classList.toggle('by-mouth', on && S.source === 'mouth');
   $('#mode-row').hidden = !on;
   $('#scrub-row').hidden = on;
   $('#listen-row').hidden = on;
@@ -1217,12 +1263,18 @@ function stopMode(report = true) {
   clearTimeout(input.endTimer); input.endTimer = null;
   sightRestore();
   S.mode = 'idle';
+  if (wasPlay && mouth.borrowed) mouthOff();
   showModeRow(false);
   if (wasPlay && report) publish();
 }
 
 async function finishMode() {
   if (S.mode !== 'play') return;
+  if (S.source === 'mouth') {   // nobody listened, so there is nothing to report
+    stopMode();
+    highlight(S.current, false);
+    return;
+  }
   const f = S.follower;
   const summary = f.summary();
   const source = S.source;
@@ -1377,7 +1429,7 @@ async function onMessage(message) {
       $('#wait').checked = Boolean(message.wait);
       if (message.sight) setSight({ on: Boolean(message.sight.on), pace: Number(message.sight.pace) || 80, lead: Number(message.sight.lead) || 0 });
       const inputs = await midiInputs();
-      startMode(demo ? 'demo' : inputs.length ? 'midi' : 'mic');
+      startMode(demo ? 'demo' : S.lastSource === 'mouth' ? 'mouth' : inputs.length ? 'midi' : 'mic');
     } else if (S.mode === 'play') {
       if (message.action === 'finish') finishMode();
       if (message.action === 'restart') { jumpTo(0, true); paintHud(); }
@@ -1393,8 +1445,8 @@ async function onMessage(message) {
         await openSong(message.song, message.level);
       }
       if (S.hands !== message.hands) setHands(message.hands);
-      if (S.mode !== 'mirror') { audio.pause(); S.mode = 'mirror'; showModeRow(true); }
-      $('#ear-text').textContent = message.source === 'midi' ? t('The Mac hears the piano') : t('The Mac listens through its microphone');
+      if (S.mode !== 'mirror' || S.source !== message.source) { audio.pause(); S.mode = 'mirror'; S.source = message.source; showModeRow(true); }
+      $('#ear-text').textContent = message.source === 'midi' ? t('The Mac hears the piano') : message.source === 'mouth' ? t('The Mac watches for your mouth') : t('The Mac listens through its microphone');
       $('#wait').checked = Boolean(message.wait);
       paintMarks(new Map(message.marks));
       highlight(message.index);
@@ -1410,7 +1462,7 @@ async function onMessage(message) {
       }
       if (cover) $('#mode-sight').textContent = t('Cover {bpm}', { bpm: Math.round(S.score.bpm * cover.pace / 100) });
     } else if (S.mode === 'mirror') {
-      S.mode = 'idle'; showModeRow(false); sightRestore(); paintSight();
+      S.mode = 'idle'; showModeRow(false); sightRestore(); paintSight(); highlight(S.current, false);
       if (!message.result) toast(t('Play mode ended on the Mac.'));
       if (message.result && S.song) { try { S.runs = await get(`/api/progress?song=${S.song.slug}`); } catch { /* keep the old log */ } showResult(message.result, true); paintTrouble(); }
     }
@@ -1455,8 +1507,13 @@ $('#share-on').addEventListener('change', async (event) => {
 const mouth = { on: false, wide: 0.07, camera: '', stream: null, video: null, gate: null, round: 0 };
 try { Object.assign(mouth, JSON.parse(localStorage.getItem('mouth') || '{}')); } catch { /* defaults */ }
 
+function canWatch() {
+  return ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && Boolean(navigator.mediaDevices?.getUserMedia);
+}
+
 function paintMouth(open = null) {
-  $('#mouth-field').hidden = !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || !navigator.mediaDevices?.getUserMedia;
+  $('#mouth-field').hidden = !canWatch();
+  if (open !== null && S.mode === 'play' && S.source === 'mouth') $('#ear-text').textContent = open < 0 ? t('I cannot see your face.') : t('Open your mouth: next line');
   $('#mouth-open').textContent = mouth.on ? t('On') : t('Off');
   $('#mouth-open').setAttribute('aria-pressed', String(mouth.on));
   $('#mode-mouth').hidden = !mouth.on;
@@ -1471,7 +1528,7 @@ function paintMouth(open = null) {
 }
 
 function mouthOff() {
-  mouth.on = false; mouth.round += 1;
+  mouth.on = false; mouth.borrowed = false; mouth.round += 1;
   for (const track of mouth.stream?.getTracks() || []) track.stop();
   mouth.stream = null;
   paintMouth();

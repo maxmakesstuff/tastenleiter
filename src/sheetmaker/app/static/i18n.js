@@ -169,6 +169,11 @@ const DE = {
   'Start play mode': 'Spielmodus starten',
   // ---- sight reading
   'Sight reading': 'Blattspiel',
+  'Mouth only': 'Nur Mund',
+  'Nobody listens. The line you play is marked, and opening your mouth moves on to the next one. After the last line it starts over.': 'Niemand hört zu. Markiert ist die Zeile, die du spielst, und wenn du den Mund öffnest, geht es zur nächsten. Nach der letzten Zeile beginnt es von vorn.',
+  'Line {n} of {all}': 'Zeile {n} von {all}',
+  'Open your mouth: next line': 'Mund auf: nächste Zeile',
+  'The Mac watches for your mouth': 'Der Mac achtet auf deinen Mund',
   'By mouth': 'Per Mund',
   'Next line by mouth': 'Nächste Zeile per Mund',
   'Open your mouth wide for a moment and the sheet moves on by one line. Close it again before the next one. While this is on, the sheet no longer follows the microphone.': 'Mund kurz weit öffnen, und das Blatt rückt eine Notenzeile weiter. Vor dem nächsten Mal wieder schließen. Solange das an ist, folgt das Blatt nicht mehr dem Mikrofon.',

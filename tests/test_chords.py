@@ -3,8 +3,8 @@ from fractions import Fraction as F
 
 import pytest
 
-from sheetmaker import chords, cli
-from sheetmaker.model import Chord
+from sheetmaker import chords, cli, engrave
+from sheetmaker.model import Bar, Chord, Key
 
 SONGS = [s for s in cli.slugs() if cli.has_chords(s)]
 
@@ -43,3 +43,10 @@ def test_levels_with_the_same_key_share_one_sheet():
     profile = {"pins": {}, "songs": {}}
     folders = {level: cli.chords_folder("jingle-bells", level, profile).name for level in range(1, 21)}
     assert folders[1] == "key-0" and folders[20] == "key-1"
+
+
+def test_cut_time_is_written_in_plain_values():
+    bar = Bar(F(0), 2, 2, Key.parse("C"))
+    same = Bar(F(0), 4, 4, Key.parse("C"))
+    assert engrave.split(F(5, 2), F(3, 2), bar) == engrave.split(F(5, 2), F(3, 2), same) == ["4", "8"]
+    assert engrave.split(F(0), F(4), bar) == ["1"]

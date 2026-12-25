@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import subprocess
+from dataclasses import replace
 from fractions import Fraction as F
 from pathlib import Path
 
@@ -39,6 +40,8 @@ def _allowed(pos: F, v: F, bar: Bar) -> bool:
 
 def split(pos: F, dur: F, bar: Bar) -> list[str]:
     """Split a duration starting at in-bar position pos into notatable LilyPond values."""
+    if bar.den == 2:  # cut time is read like 4/4: the quarters stay visible
+        bar = replace(bar, num=2 * bar.num, den=4)
     out = []
     while dur > 0:
         for v, text in VALUES:

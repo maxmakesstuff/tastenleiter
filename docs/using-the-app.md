@@ -117,6 +117,22 @@ on your level the app offers the next one.
 
 The first button appears for songs with a `.sing` file ([Song format](song-format.md)).
 
+## Words and chords
+
+For singing and accompanying yourself without reading a left hand: "Chords" at the top of a song
+switches to a sheet with only the tune, its words and, underneath, the names of the chords to play.
+Above the sheet every chord of the song is shown once as keys on a small keyboard. Start with the
+chord at its place in the bar and hold it, or repeat it on every beat.
+
+- The tune keeps its rhythm where the words are under the notes, and is evened out where they are not.
+- The chords are made simple: triads and plain sevenths, at most two in a bar.
+- The key is that of the level you are on, so a low level has the fewest black keys.
+- The recording plays the tune with these chords; "Left" plays the chords alone, to sing to.
+- "Start play mode" offers only "Mouth only" here. Nobody checks the notes.
+- The button appears for songs with words. If a song has no `.sing` file, the words are not under the
+  notes; open them with "Show the whole text".
+- PDFs are in `2_Output/<Title>/<Title> - Chords in <key>.pdf`, or behind the PDF button.
+
 ## Next line by mouth
 
 For playing from the Mac's own screen without the microphone: switch on "By mouth" and the camera

@@ -43,6 +43,7 @@ uv run sheet build song --level 7      # a specific level
 uv run sheet build song --all          # the whole ladder: every version the song has, and the original
 uv run sheet build song --level 7 --version arranged   # one level of the arranged ladder
 uv run sheet build song --level 20     # the original (needs songs/song.score)
+uv run sheet chords [song]             # the chord view (tune, words, chord names) of songs with words
 uv run sheet sing [song]               # words (songs/song.sing) under the notes of built levels, recordings stay
 uv run sheet harder song [steps]       # player said "too easy": step up, log it, rebuild
 uv run sheet easier song [steps]       # player said "too hard"
@@ -206,6 +207,12 @@ from the player's side. What matters when changing it:
   breaks): `sung-N.svg` next to `page-N.svg`, `sung` (page count) in `score.json`, and
   `... - with words.pdf`. Marks carry the class `sung`; the sight-reading cover leaves them alone.
   Syllables of copyrighted songs are not typed in by hand.
+- **The chord view** (`chords.py`, `cli.build_chords`): tune, words and simplified chord names on one
+  staff, for songs with a `.song` and words (`cli.has_chords`). It depends only on the key of a level,
+  so it is built once per distinct key into `work/app/<slug>/chords/key-K/` (pages and PDFs per
+  language, recordings, `score.json` whose left hand is the chords; the chord names carry `l<n>-0`)
+  and served as `/media/<slug>/<level>/chords/...`. In `app.js` `inChords()` and `mediaBase()` switch;
+  state messages carry `chords`, so a mirroring screen changes view too. Only "Mouth only" play mode.
 - **Next line by mouth**: `app.js` sends camera pictures (15 a second) to `POST /api/mouth` (this Mac
   only); `mouth.py` runs `mouth.swift` (Vision face landmarks, compiled into `work/mouth-helper` on
   first use), which answers with the lip gap as a share of the face height. `static/mouth.js` decides

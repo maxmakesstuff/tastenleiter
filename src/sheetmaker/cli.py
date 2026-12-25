@@ -3,13 +3,15 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import functools
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import yaml
 
-from . import appdata, audio, engrave, explain, fullimport, fullscore, importer, ladder, lefthand, lyrics, reduce, scan, simplify, sing, skeleton, words
+from . import appdata, audio, chords, engrave, explain, fullimport, fullscore, importer, ladder, lefthand, lyrics, reduce, scan, simplify, sing, skeleton, words
 
 ROOT = Path(__file__).resolve().parents[2]
 SONGS = ROOT / "songs"
@@ -194,6 +196,62 @@ def build_sung(slug: str, level: int, version: str, profile: dict) -> bool:
     return True
 
 
+def has_chords(slug: str) -> bool:
+    """The chord view is for songs people sing: a skeleton with chords, and words."""
+    return (SONGS / f"{slug}.song").exists() and any((SONGS / f"{slug}.{ext}").exists() for ext in ("sing", "lyrics.txt"))
+
+
+@functools.lru_cache(maxsize=512)
+def _chord_keys(slug: str, stamp: int) -> tuple:
+    """For every step of the ladder's `key` the first step that gives the same key."""
+    song = load(slug)
+    names = [[b.key.name for b in simplify.choose_key(song, key).bars] for key in range(len(ladder.DIMS["key"]))]
+    return tuple(names.index(name) for name in names)
+
+
+def chords_folder(slug: str, level: int, profile: dict) -> Path:
+    """Where the chord view for a level lives: it changes with the key of the level, nothing else."""
+    pins = {**profile["pins"], **profile["songs"].get(slug, {}).get("pins", {})}
+    key = ladder.dims_for(level).with_pins(pins).key if level < ORIGINAL else len(ladder.DIMS["key"]) - 1
+    return WORK / "app" / slug / "chords" / f"key-{_chord_keys(slug, (SONGS / f'{slug}.song').stat().st_mtime_ns)[key]}"
+
+
+def build_chords(slug: str, profile: dict) -> int:
+    """The chord view in every key the ladder uses for this song."""
+    if not has_chords(slug):
+        return 0
+    song = load(slug)
+    path = SONGS / f"{slug}.sing"
+    found = sing.syllables(path, song) if path.exists() else []
+    keys = sorted(set(_chord_keys(slug, (SONGS / f"{slug}.song").stat().st_mtime_ns)))
+    title = song.meta["title"]
+    for key in keys:
+        moved, rh, names, lh = chords.arrange(song, key, calm=not found)
+        sung = sing.lilypond(found, moved) if found else ""
+        def draw(lang, **more):
+            subtitle = f"{words.tr('Words and chords', lang)}, {words.key(moved.bars[0].key.name, lang)}"
+            return chords.lilypond(moved, rh, names, sung, lang, subtitle=subtitle, **more)
+        out = WORK / "app" / slug / "chords" / f"key-{key}"
+        appdata.export_chords(out, moved, rh, lh, chords.legend(names), float(song.meta.get("tempo") or 90), draw)
+        (OUTPUT / title).mkdir(parents=True, exist_ok=True)
+        shutil.copy(out / f"sheet-{language(profile)}.pdf", OUTPUT / title / f"{title} - Chords in {moved.bars[0].key.name}.pdf")
+    return len(keys)
+
+
+def cmd_chords(args) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    profile = load_profile()
+    if args.song and not has_chords(args.song):
+        sys.exit(f"'{args.song}' has no chord view (it needs songs/{args.song}.song and words: a .sing or .lyrics.txt file)")
+    def one(slug):
+        try:
+            print(f"{slug}: chord view in {build_chords(slug, profile)} keys", flush=True)
+        except Exception as error:
+            print(f"{slug}: FAILED, {error}", flush=True)
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(one, [args.song] if args.song else [s for s in slugs() if has_chords(s)]))
+
+
 def cmd_sing(args) -> None:
     """Put the words under the notes of levels that are already built; the recordings stay."""
     from concurrent.futures import ThreadPoolExecutor
@@ -290,6 +348,7 @@ def cmd_build(args) -> None:
                     build(slug, level, profile, version=version)
             if has_original(slug):
                 build_original(slug)
+            build_chords(slug, profile)
             continue
         level = args.level or level_for(profile, slug)
         if level >= ORIGINAL:
@@ -558,6 +617,9 @@ def main() -> None:
     p = sub.add_parser("words", help="write the explanations and page words of built levels again, without engraving")
     p.add_argument("song", nargs="?")
     p.set_defaults(func=cmd_words)
+    p = sub.add_parser("chords", help="build the chord view (tune, words, chord names) of songs with words")
+    p.add_argument("song", nargs="?")
+    p.set_defaults(func=cmd_chords)
     p = sub.add_parser("sing", help="put the words (songs/<song>.sing) under the notes of built levels; recordings stay")
     p.add_argument("song", nargs="?")
     p.add_argument("--level", type=int)

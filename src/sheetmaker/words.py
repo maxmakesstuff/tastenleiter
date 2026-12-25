@@ -100,6 +100,7 @@ DE = {
     "Level {n}": "Stufe {n}",
     "Level {n}, arranged from the original": "Stufe {n}, nach dem Original arrangiert",
     "Original": "Original",
+    "Words and chords": "Text und Akkorde",
 
     # ---- explanations (explain.py): the left hand, simple ladder
     "The left hand plays one note per bar and holds it: the bass note of the chord the bar starts with. "

@@ -280,6 +280,15 @@ dialog::backdrop { background: rgba(20, 39, 36, 0.55); }
   .tempo-feel { min-width: 0; }
 }
 /* sight reading: the cover that takes the notes away */
+.page svg .chord { fill: var(--right); color: var(--right); }
+.page svg .chord.now, .page svg .now.chord { fill: var(--brass); color: var(--brass); }
+.chord-legend { max-width: 62rem; margin: 0 auto 1rem; display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; }
+.chord-card { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
+.chord-card strong { font: 700 1.05rem/1.2 var(--text); }
+.chord-card svg { display: block; height: auto; }
+.chord-card rect { fill: var(--paper); stroke: var(--ink); stroke-width: 0.6; }
+.chord-card rect.black { fill: var(--ink); }
+.chord-card rect.down { fill: var(--brass-bright); }
 .mode-line { display: none; font: 400 var(--step-2)/1.2 var(--display); }
 .by-mouth .mode-line { display: inline; }
 .by-mouth .tempo, .by-mouth .tally, .by-mouth .check, .by-mouth #mode-mouth, .by-mouth #mode-sight, .by-mouth #mode-hands { display: none; }

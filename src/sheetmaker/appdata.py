@@ -66,6 +66,48 @@ def export_sung(folder: Path, pdf: Path, draw) -> None:
     target.write_text(json.dumps(score, separators=(",", ":")), encoding="utf-8")
 
 
+def export_chords(out: Path, song, rh, lh, legend: list, bpm: float, draw) -> None:
+    """The chord view in one key (`chords.py`): pages and PDFs per language, the timing, recordings.
+    `draw(lang, pages=..., probe=...)` gives the LilyPond text."""
+    from . import words
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    source = out / "draw.ly"
+    source.write_text(draw("en", probe=True), encoding="utf-8")
+    engrave.render(source, out / "probe")
+    pages = engrave.page_starts(out / "probe.pdf")
+    for lang in words.LANGS:
+        source.write_text(draw(lang, pages=pages), encoding="utf-8")
+        engrave.render(source, out / f"sheet-{lang}")
+        engrave.render(source, out / f"page-{lang}", svg=True)
+        if (out / f"page-{lang}.svg").exists():
+            (out / f"page-{lang}.svg").rename(out / f"page-{lang}-1.svg")
+    for extra in [source, out / "probe.pdf", *out.glob("*.midi")]:
+        extra.unlink()
+    for name, hands in (("full", (rh, lh)), ("rh", (rh, [])), ("lh", ([], lh))):
+        audio.write(out / name, *hands, bpm, song, bitrate="96k")
+    score = _score(song, rh, lh, bpm)
+    score.update(title=song.meta["title"], pages=len(list(out.glob("page-en-*.svg"))), chords=legend, key=song.bars[0].key.name)
+    (out / "score.json").write_text(json.dumps(score, separators=(",", ":")), encoding="utf-8")
+
+
+def _score(song, rh, lh, bpm: float) -> dict:
+    """When every bar and every note comes, in quarter notes and in seconds of the recording."""
+    clock = audio._clock(song, bpm)
+    events = []
+    for hand, hand_events in (("r", rh), ("l", lh)):
+        for n, (onset, dur, pitches) in enumerate(hand_events):
+            bar = song.bar_at(onset)
+            events.append({"id": f"{hand}{n}", "hand": hand, "t": float(onset), "d": float(dur),
+                           "s": round(clock(onset), 4), "e": round(clock(onset + dur), 4),
+                           "pitches": [p.midi for p in pitches], "bar": bar.number})
+    events.sort(key=lambda e: (e["t"], e["hand"]))
+    return {"bpm": bpm,
+            "bars": [{"number": b.number, "start": float(b.start), "length": float(b.end - b.start),
+                      "beat": float(b.beat), "s": round(clock(b.start), 4)} for b in song.bars],
+            "seconds": round(clock(song.end), 4), "events": events}
+
+
 def _write(work: Path, slug: str, level: int, version: str, song, rh, lh, bpm: float, text: str, sound: tuple,
            about: dict | None = None, texts: dict | None = None) -> Path:
     out = folder(work, slug, level, version)
@@ -82,21 +124,9 @@ def _write(work: Path, slug: str, level: int, version: str, song, rh, lh, bpm: f
         extra.unlink()
     count = len(list(out.glob("page-*.svg")))
 
-    clock = audio._clock(song, bpm)
-    events = []
-    for hand, hand_events in (("r", rh), ("l", lh)):
-        for n, (onset, dur, pitches) in enumerate(hand_events):
-            bar = song.bar_at(onset)
-            events.append({"id": f"{hand}{n}", "hand": hand, "t": float(onset), "d": float(dur),
-                           "s": round(clock(onset), 4), "e": round(clock(onset + dur), 4),
-                           "pitches": [p.midi for p in pitches], "bar": bar.number})
-    events.sort(key=lambda e: (e["t"], e["hand"]))
     score = {
-        "slug": slug, "level": level, "version": version, "title": song.meta["title"], "bpm": bpm, "pages": count,
-        "bars": [{"number": b.number, "start": float(b.start), "length": float(b.end - b.start),
-                  "beat": float(b.beat), "s": round(clock(b.start), 4)} for b in song.bars],
-        "seconds": round(clock(song.end), 4),
-        "events": events,
+        "slug": slug, "level": level, "version": version, "title": song.meta["title"], "pages": count,
+        **_score(song, rh, lh, bpm),
         "about": about or {},   # per language: the explanation of this level as headed paragraphs
         "print": texts or {},   # per language: the words printed on the page, so the app can show them in the other one
     }

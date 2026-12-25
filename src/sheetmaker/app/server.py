@@ -363,6 +363,7 @@ def song_info(slug: str, profile: dict, full: bool = False) -> dict:
         "levels": built_levels(slug, version), "versions": versions, "version": version,
         "top": cli.top_level(slug), "original": cli.has_original(slug),
         "folder": str(entry.get("folder") or ""),
+        "chords": cli.has_chords(slug) and any((cli.WORK / "app" / slug / "chords").glob("key-*/score.json")),
         "checked": entry.get("checked", True), "lyrics": (cli.SONGS / f"{slug}.lyrics.txt").exists(),
     }
     if full:
@@ -693,6 +694,12 @@ class Handler(BaseHTTPRequestHandler):
             if match[1] not in cli.slugs():
                 return self.fail(404, "No such song")
             return self.json(song_info(match[1], cli.load_profile(), full=True))
+        match = re.fullmatch(r"/media/([a-z0-9-]+)/(\d+)/chords/(score\.json|page-(?:de|en)-\d+\.svg|sheet-(?:de|en)\.pdf|(?:full|rh|lh)\.m4a)", path)
+        if match:
+            slug, level = match[1], int(match[2])
+            if slug not in cli.slugs() or not cli.has_chords(slug):
+                return self.fail(404, "Not found")
+            return self.file(cli.chords_folder(slug, level, cli.load_profile()) / match[3])
         match = re.fullmatch(r"/media/([a-z0-9-]+)/(\d+)/([\w.-]+)", path)
         if match:
             slug, level, name = match[1], int(match[2]), match[3]

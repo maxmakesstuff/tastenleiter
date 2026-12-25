@@ -35,6 +35,7 @@ const S = {
   library: { songs: [], ladder: [] },
   song: null, level: null, score: null,
   steps: [], notes: new Map(), stepOfNote: new Map(), pages: [],
+  chords: localStorage.getItem('chords') === 'on',   // the chord view, where a song has one
   hands: ['l', 'r'].includes(localStorage.getItem('hands')) ? localStorage.getItem('hands') : 'both', speed: 1, loop: null,
   mode: 'idle',            // idle | play (play mode on this screen) | mirror (following the Mac)
   follower: null, source: null, runs: {},
@@ -344,7 +345,7 @@ async function openSong(slug, level) {
     $('#song-title').textContent = S.library.songs.find((s) => s.slug === slug)?.title || '';
     $('#song-sub').textContent = t('Loading');
     $('#sheet').replaceChildren(); $('#ladder').replaceChildren(); $('#ladder-says').replaceChildren();
-    $('#lyrics-toggle').hidden = true; $('#sung-toggle').hidden = true; $('#lyrics').hidden = true; $('#unchecked').hidden = true;
+    $('#lyrics-toggle').hidden = true; $('#sung-toggle').hidden = true; $('#chords-toggle').hidden = true; $('#lyrics').hidden = true; $('#unchecked').hidden = true;
     let song, runs;
     try { song = await get(`/api/song/${slug}`); } catch (error) { if (ticket === opening) { toast(error.message); go('#/'); } return; }
     try { runs = await get(`/api/progress?song=${slug}`); } catch { runs = {}; }
@@ -484,18 +485,53 @@ async function setMyLevel(level, note) {
   } catch (error) { toast(error.message); }
 }
 
+// The chord view: the tune with its words, and below it the names of the chords to play.
+const inChords = () => Boolean(S.chords && S.song?.chords);
+const mediaBase = (level) => `/media/${S.song.slug}/${level}${inChords() ? '/chords' : ''}`;
+
+function paintChords() {
+  const button = $('#chords-toggle');
+  button.hidden = !S.song?.chords;
+  button.setAttribute('aria-pressed', String(inChords()));
+}
+$('#chords-toggle').addEventListener('click', () => {
+  S.chords = !S.chords;
+  try { localStorage.setItem('chords', S.chords ? 'on' : 'off'); } catch { /* private browsing: not remembered */ }
+  if (S.level) loadLevel(S.level);
+});
+
+// Every chord of the song once, as keys to press on a small keyboard.
+function chordLegend(chords) {
+  const box = el('div', { className: 'chord-legend', role: 'list', ariaLabel: t('The chords of this song') });
+  for (const { name, keys } of chords) {
+    const top = Math.max(...keys) > 11 ? 24 : 12, white = [0, 2, 4, 5, 7, 9, 11];
+    let i = -1, whites = '', blacks = '';
+    for (let key = 0; key < top; key++) {
+      const down = keys.includes(key) ? ' class="down"' : '';
+      if (white.includes(key % 12)) { i += 1; whites += `<rect x="${i * 10}" y="0" width="10" height="34"${down}/>`; }
+      else blacks += `<rect x="${i * 10 + 7}" y="0" width="6" height="21"${down || ' class="black"'}/>`;
+    }
+    const card = el('div', { className: 'chord-card', role: 'listitem' }, el('strong', { textContent: name[language()] }));
+    card.insertAdjacentHTML('beforeend', `<svg viewBox="-0.5 -0.5 ${(i + 1) * 10 + 1} 35" style="width:${(i + 1) * 0.62}rem" aria-hidden="true">${whites}${blacks}</svg>`);
+    box.append(card);
+  }
+  return box;
+}
+
 async function loadLevel(level) {
   const keepBar = S.steps[S.current]?.bar ?? null;
   const wasMode = S.mode;
   stopMode(false);
   audio.pause();
   const ticket = ++opening;
-  const base = `/media/${S.song.slug}/${level}`;
+  const chords = inChords();   // tune, words and chord names instead of the piano part
+  const base = mediaBase(level);
   let score, pages;
   try {
     score = await get(`${base}/score.json`);
     const sung = score.sung && wordsInSheet();   // the same level engraved with the words under the notes
-    pages = await Promise.all(Array.from({ length: sung || score.pages }, (_, i) => fetch(`${base}/${sung ? 'sung' : 'page'}-${i + 1}.svg`).then((r) => r.text())));
+    const name = chords ? `page-${language()}` : sung ? 'sung' : 'page';
+    pages = await Promise.all(Array.from({ length: sung || score.pages }, (_, i) => fetch(`${base}/${name}-${i + 1}.svg`).then((r) => r.text())));
   } catch (error) { if (ticket === opening) toast(t('This level could not be loaded. Build it again on the Mac.')); return; }
   if (ticket !== opening) return;
   S.level = level;
@@ -523,11 +559,13 @@ async function loadLevel(level) {
     S.notes.get(id).push(node);
   }
   const kind = level > S.status.max_level ? t('The original') : S.song.version === 'arranged' ? t('Level {level}, arranged from the original', { level }) : t('Level {level}', { level });
-  $('#song-sub').textContent = `${kind}, ${t('{n} bars', { n: score.bars.filter((b) => b.number > 0).length })}, ${t('quarter note = {bpm}', { bpm: Math.round(score.bpm) })}`;
+  if (chords) sheet.prepend(chordLegend(score.chords));
+  $('#song-sub').textContent = `${chords ? t('Words and chords') : kind}, ${t('{n} bars', { n: score.bars.filter((b) => b.number > 0).length })}, ${t('quarter note = {bpm}', { bpm: Math.round(score.bpm) })}`;
   printedWords();
   paintAbout();
-  $('#pdf-link').href = `${base}/${score.sung && wordsInSheet() ? 'sung' : 'sheet'}.pdf`;
+  $('#pdf-link').href = chords ? `${base}/sheet-${language()}.pdf` : `${base}/${score.sung && wordsInSheet() ? 'sung' : 'sheet'}.pdf`;
   paintSung();
+  paintChords();
   setHands(S.hands, true);
   paintSight();
   renderLadder();
@@ -556,7 +594,7 @@ function setHands(hands, fresh = false) {
   S.steps = buildSteps(S.score.events, hands);
   S.stepOfNote = new Map();
   S.steps.forEach((step, i) => step.notes.forEach((n) => S.stepOfNote.set(n.id, i)));
-  const base = `/media/${S.song.slug}/${S.level}`;
+  const base = mediaBase(S.level);
   const at = fresh ? 0 : audio.currentTime;
   const playing = !audio.paused;
   audio.src = `${base}/${hands === 'both' ? 'full' : hands + 'h'}.m4a`;
@@ -580,13 +618,15 @@ function highlightLine(index, scroll) {
   if (!row) return;
   const box = rowBox(row), frame = row.page.getBoundingClientRect(), pad = frame.width * 0.035;
   const cursor = $('.cursor', row.page);
-  Object.assign(cursor.style, { left: '1.5%', width: '97%', top: `${box.top - frame.top - pad}px`, height: `${box.bottom - box.top + 2 * pad}px` });
+  Object.assign(cursor.style, { left: '1.5%', width: '97%', top: `${box.top - frame.top - pad}px`, height: `${box.bottom - box.top + (inChords() ? 1.3 : 2) * pad}px` });   // nothing is printed below the chord names
   cursor.classList.remove('waiting');
   cursor.hidden = false;
   $('#mode-line').textContent = t('Line {n} of {all}', { n: of[index] + 1, all: rows.length });
   if (!scroll) return;
   const sheet = $('#sheet'), view = sheet.getBoundingClientRect();
-  sheet.scrollTo({ top: of[index] === 0 ? 0 : sheet.scrollTop + box.top - view.top - view.height * 0.1 });
+  const place = sheet.scrollTop + box.top - view.top - view.height * 0.1;
+  // the top of the page stays in view as long as the first line fits below it
+  sheet.scrollTo({ top: of[index] === 0 && sheet.scrollTop + box.bottom - view.top + 2 * pad < view.height ? 0 : place });
 }
 
 // The next line (or the one before). After the last line, or the last of the repeated bars, it starts over.
@@ -821,6 +861,7 @@ function firstNodeOfBar(bar) {
 
 function paintTrouble() {
   for (const dot of $$('.trouble')) dot.remove();
+  if (inChords()) return;   // the runs belong to the piano part
   const runs = S.runs[String(S.level)] || [];
   for (const { bar, n } of troubleBars(runs).slice(0, 8)) {
     if (n < 2) continue;
@@ -965,7 +1006,7 @@ function wordsInSheet() {
 }
 function paintSung() {
   const button = $('#sung-toggle');
-  button.hidden = !S.score?.sung;
+  button.hidden = !S.score?.sung || inChords();
   button.setAttribute('aria-pressed', String(wordsInSheet()));
   button.textContent = wordsInSheet() ? t('Hide words in the sheet') : t('Show words in the sheet');
 }
@@ -1116,6 +1157,15 @@ function chooseSource() {
     list.append(button);
     return button;
   };
+  // with chords everyone plays as they like and sings the tune: there is nothing to check note by note
+  if (inChords()) {
+    if (canWatch()) add('mouth', t('Mouth only'), t('Nobody listens. The line you play is marked, and opening your mouth moves on to the next one. After the last line it starts over.'));
+    if (!canWatch()) add('mouth', t('Mouth only'), t('The camera is not available in this browser.'), true);
+    $('#mic-row').hidden = true; $('#record').closest('label').hidden = true;
+    $('#source-dialog').showModal();
+    return;
+  }
+  $('#record').closest('label').hidden = false;
   const piano = add('midi', t('USB piano'), t('Looking for a piano. If the browser asks whether this page may use MIDI devices, allow it.'), true);
   add('mic', t('Microphone'), t('Works without a cable. Follows the tune well, hears chords and the left hand less reliably, and only marks wrong notes it is sure about.'));
   if (canWatch()) add('mouth', t('Mouth only'), t('Nobody listens. The line you play is marked, and opening your mouth moves on to the next one. After the last line it starts over.'));
@@ -1397,7 +1447,7 @@ function publish(extra = {}) {
   const send = () => {
     lastSent = performance.now(); sendTimer = null;
     const f = S.follower;
-    post('/api/session', { type: 'state', from: me, song: S.song.slug, level: S.level, hands: S.hands,
+    post('/api/session', { type: 'state', from: me, song: S.song.slug, level: S.level, chords: inChords(), hands: S.hands,
       mode: S.mode === 'play' ? 'play' : 'idle', index: S.mode === 'play' && f ? f.index : S.current,
       marks: S.mode === 'play' && f ? [...f.marks] : [], hud: S.mode === 'play' && f ? hud() : null,
       wait: Boolean(f?.wait), source: S.source,
@@ -1409,10 +1459,17 @@ function publish(extra = {}) {
 }
 
 function command(body) {
-  return post('/api/session', { type: 'command', from: me, song: S.song.slug, level: S.level, hands: S.hands, wait: $('#wait').checked,
+  return post('/api/session', { type: 'command', from: me, song: S.song.slug, level: S.level, chords: inChords(), hands: S.hands, wait: $('#wait').checked,
     sight: { on: sight.on, pace: sight.pace, lead: sight.lead }, ...body })
     .then(() => { if (body.action === 'start') toast(t('Asked the Mac to listen.')); })
     .catch((error) => toast(error.message));
+}
+
+// Both screens show the same view while one of them plays: the places in it are counted differently.
+async function sameView(chords) {
+  if (inChords() === Boolean(chords) || !S.song?.chords) return;
+  S.chords = Boolean(chords);
+  await loadLevel(S.level);
 }
 
 async function onMessage(message) {
@@ -1425,11 +1482,12 @@ async function onMessage(message) {
         history.replaceState(null, '', `#/song/${message.song}/${message.level}`);
         await openSong(message.song, message.level);
       }
+      await sameView(message.chords);
       if (S.hands !== message.hands) setHands(message.hands);
       $('#wait').checked = Boolean(message.wait);
       if (message.sight) setSight({ on: Boolean(message.sight.on), pace: Number(message.sight.pace) || 80, lead: Number(message.sight.lead) || 0 });
       const inputs = await midiInputs();
-      startMode(demo ? 'demo' : S.lastSource === 'mouth' ? 'mouth' : inputs.length ? 'midi' : 'mic');
+      startMode(inChords() ? 'mouth' : demo ? 'demo' : S.lastSource === 'mouth' ? 'mouth' : inputs.length ? 'midi' : 'mic');
     } else if (S.mode === 'play') {
       if (message.action === 'finish') finishMode();
       if (message.action === 'restart') { jumpTo(0, true); paintHud(); }
@@ -1444,6 +1502,7 @@ async function onMessage(message) {
         history.replaceState(null, '', `#/song/${message.song}/${message.level}`);
         await openSong(message.song, message.level);
       }
+      await sameView(message.chords);
       if (S.hands !== message.hands) setHands(message.hands);
       if (S.mode !== 'mirror' || S.source !== message.source) { audio.pause(); S.mode = 'mirror'; S.source = message.source; showModeRow(true); }
       $('#ear-text').textContent = message.source === 'midi' ? t('The Mac hears the piano') : message.source === 'mouth' ? t('The Mac watches for your mouth') : t('The Mac listens through its microphone');

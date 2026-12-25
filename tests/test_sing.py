@@ -11,10 +11,10 @@ def tune(slug, version):
     return reduce.prepare(song) if song.hands else song
 
 
-@pytest.mark.parametrize("path", sorted(cli.SONGS.glob("*.sing")), ids=lambda p: p.stem)
-def test_every_note_has_its_syllable(path):
-    for version in cli.versions(path.stem):
-        song = tune(path.stem, version)
+@pytest.mark.parametrize("slug", sorted({p.name.split(".")[0] for p in cli.SONGS.glob("*.sing")}))
+def test_every_note_has_its_syllable(slug):
+    for version in cli.versions(slug):
+        song, path = tune(slug, version), cli.syllable_file(slug, version)
         found = sing.syllables(path, song)
         assert {s[0] for s in found} <= {n.onset for n in song.notes}
 

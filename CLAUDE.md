@@ -44,6 +44,7 @@ uv run sheet build song --all          # the whole ladder: every version the son
 uv run sheet build song --level 7 --version arranged   # one level of the arranged ladder
 uv run sheet build song --level 20     # the original (needs songs/song.score)
 uv run sheet chords [song]             # the chord view (tune, words, chord names) of songs with words
+uv run sheet underlay song            # draft songs/song.sing from the scan the song came from
 uv run sheet sing [song]               # words (songs/song.sing) under the notes of built levels, recordings stay
 uv run sheet harder song [steps]       # player said "too easy": step up, log it, rebuild
 uv run sheet easier song [steps]       # player said "too hard"
@@ -207,7 +208,11 @@ from the player's side. What matters when changing it:
   syllable with a note the level moved. `cli.build_sung` engraves the level a second time (own page
   breaks): `sung-N.svg` next to `page-N.svg`, `sung` (page count) in `score.json`, and
   `... - with words.pdf`. Marks carry the class `sung`; the sight-reading cover leaves them alone.
-  Syllables of copyrighted songs are not typed in by hand.
+  Syllables of copyrighted songs are not typed in by hand; `sheet underlay <song>` (`underlay.py`) reads
+  them from the scan: note heads and bar lines from Audiveris' project files (`.omr`), syllables with
+  their places from `ocr.swift --close` (kept as `work/omr/<slug>/page-NNN.words.json`), bars matched to
+  the skeleton by the steps of the tune, repeats included. The tune of a `.score` has other notes, so
+  `songs/<slug>.arranged.sing` goes with the arranged ladder and the original (`cli.syllable_file`). A draft: look at it next to the scan.
 - **The chord view** (`chords.py`, `cli.build_chords`): tune, words and simplified chord names on one
   staff, for songs with a `.song` and words (`cli.has_chords`). It depends only on the key of a level,
   so it is built once per distinct key into `work/app/<slug>/chords/key-K/` (pages and PDFs per

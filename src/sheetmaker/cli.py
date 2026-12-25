@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from . import appdata, audio, chords, engrave, explain, fullimport, fullscore, importer, ladder, lefthand, lyrics, reduce, scan, simplify, sing, skeleton, words
+from . import appdata, audio, chords, engrave, explain, fullimport, fullscore, importer, ladder, lefthand, lyrics, reduce, scan, simplify, sing, skeleton, underlay, words
 
 ROOT = Path(__file__).resolve().parents[2]
 SONGS = ROOT / "songs"
@@ -166,9 +166,15 @@ def sung_pdf(title: str, level: int, version: str) -> Path:
     return out_base(title, level, version).with_name(out_base(title, level, version).name + " - with words.pdf")
 
 
+def syllable_file(slug: str, version: str) -> Path:
+    """`songs/<slug>.sing`; where the tune of the .score differs, `songs/<slug>.arranged.sing` goes with it."""
+    own = SONGS / f"{slug}.arranged.sing"
+    return own if version == "arranged" and own.exists() else SONGS / f"{slug}.sing"
+
+
 def build_sung(slug: str, level: int, version: str, profile: dict) -> bool:
     """The pages of a built level with the words under the notes, if the song has a .sing file."""
-    path = SONGS / f"{slug}.sing"
+    path = syllable_file(slug, "arranged" if level >= ORIGINAL else version)
     folder = appdata.folder(WORK, slug, level, version)
     if not path.exists() or not (folder / "score.json").exists():
         return False
@@ -250,6 +256,26 @@ def cmd_chords(args) -> None:
             print(f"{slug}: FAILED, {error}", flush=True)
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(one, [args.song] if args.song else [s for s in slugs() if has_chords(s)]))
+
+
+def cmd_underlay(args) -> None:
+    """Words under the notes from the scan the song was imported from."""
+    targets = {version: SONGS / f"{args.song}{'.arranged' if version == 'arranged' and len(versions(args.song)) > 1 else ''}.sing"
+               for version in versions(args.song)}
+    if any(t.exists() for t in targets.values()) and not args.force:
+        sys.exit(f"songs/{args.song}.sing exists already; --force writes it anew (corrections made by hand are lost)")
+    folders = [p for p in [WORK / "omr" / args.song, *sorted((WORK / "omr").glob(f"{args.song}-part*"))] if p.exists()]
+    scan = underlay.read_scan(folders)
+    if not sum(len(r) for b in scan for r in b.lines):
+        sys.exit(f"No words found under the notes of the scan of '{args.song}'")
+    for version, target in targets.items():
+        song = load(args.song, version)
+        song = reduce.prepare(song) if song.hands else song
+        text, facts = underlay.text(song, scan)
+        target.write_text("# Read from the scan by machine and not proofread yet.\n" + text, encoding="utf-8")
+        sing.syllables(target, song)  # must parse
+        print(f"Wrote songs/{target.name}: {facts['words']} syllables under {facts['notes']} notes")
+    print(f"Now: sheet sing {args.song}, sheet chords {args.song}")
 
 
 def cmd_sing(args) -> None:
@@ -620,6 +646,10 @@ def main() -> None:
     p = sub.add_parser("chords", help="build the chord view (tune, words, chord names) of songs with words")
     p.add_argument("song", nargs="?")
     p.set_defaults(func=cmd_chords)
+    p = sub.add_parser("underlay", help="read the words under the notes from the scan of a song (a draft to proofread)")
+    p.add_argument("song")
+    p.add_argument("--force", action="store_true", help="replace an existing songs/<song>.sing")
+    p.set_defaults(func=cmd_underlay)
     p = sub.add_parser("sing", help="put the words (songs/<song>.sing) under the notes of built levels; recordings stay")
     p.add_argument("song", nargs="?")
     p.add_argument("--level", type=int)

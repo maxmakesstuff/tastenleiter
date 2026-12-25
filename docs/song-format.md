@@ -82,5 +82,10 @@ Stil-_-le | Nacht, | hei-li-ge | Nacht!
 
 `-` divides a word (over a bar line: `to-| -night`), `_` holds the syllable for one more note, `.` is
 a note without words. A bar with too many or too few syllables is reported with its number.
-`uv run sheet build` adds the words to every level it builds; `uv run sheet sing <song>` adds them to
+Where the tune of the `.score` has other notes than the `.song`, `songs/<slug>.arranged.sing` holds the
+words for the arranged ladder and the original.
+
+For songs imported from a scan with a sung line, `uv run sheet underlay <song>` writes a draft of these
+files on a Mac: it reads each syllable and the note it stands under from the scan. Proofread it;
+`--force` writes it anew and loses corrections. `uv run sheet build` adds the words to every level it builds; `uv run sheet sing <song>` adds them to
 levels that are already built, without making the recordings again.

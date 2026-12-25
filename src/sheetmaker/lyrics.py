@@ -23,7 +23,7 @@ DICTIONARY = Path("/usr/share/dict/words")
 _known: set[str] | None = None
 # sung every day, but not in the old word list macOS ships
 EVERYDAY = set("heard gonna wanna gotta didn't couldn't wouldn't shouldn't can't won't don't isn't wasn't ain't i've you've "
-               "we've i'll you'll we'll he's she's it's let's that's there's everything's okay yeah whoa".split())
+               "we've i'll you'll we'll he's she's it's let's that's there's everything's ev'ry ev'rything different arriving worries okay yeah whoa".split())
 SHORT = set("a i o an as at be by do go he if in is it me my no of on or so to up us we all and are but can did for get had has her "
             "him his how let may new not now off one our out see she the too was way who why yet you".split())
 LOOKALIKE = [("i", "l"), ("l", "i"), ("l", "t"), ("t", "l"), ("f", "t"), ("i", "t"), ("c", "e"), ("e", "c"), ("1", "l"), ("0", "o"), ("rn", "m"), ("tt", "ttl")]
@@ -39,7 +39,8 @@ def _real_words(words: list[str]) -> float:
     def known(word: str) -> bool:
         bare = re.sub(r"[^a-z']", "", word.lower().replace("’", "'"))
         stem = bare.split("'")[0]
-        return bare in _known or bare in EVERYDAY or stem in _known or any(stem.endswith(end) and stem[: -len(end)] in _known for end in ("s", "ed", "ing", "es"))
+        return bare in _known or bare in EVERYDAY or stem in _known or any(stem.endswith(end) and stem[: -len(end)] in _known for end in ("s", "ed", "ing", "es")) \
+            or (stem.endswith("ies") and stem[:-3] + "y" in _known)
     return sum(known(w) for w in words) / len(words)
 
 
@@ -112,8 +113,8 @@ def _vision() -> Path | None:
     return HELPER
 
 
-def _merge(boxes: list[dict]) -> list[str]:
-    """The boxes of one page (a word may be in several of them) as lines of text, top to bottom."""
+def best_boxes(boxes: list[dict]) -> list[dict]:
+    """Every place of the page once: where readings overlap, the one with the most real words."""
     kept: list[dict] = []
     def worth(b):
         words = WORD.findall(b["text"])
@@ -123,6 +124,12 @@ def _merge(boxes: list[dict]) -> list[str]:
                           and abs(k["y"] + k["h"] / 2 - box["y"] - box["h"] / 2) < 0.6 * min(k["h"], box["h"]))
         if worth(box) > 0 and not any(over(k) for k in kept):
             kept.append(box)
+    return kept
+
+
+def _merge(boxes: list[dict]) -> list[str]:
+    """The boxes of one page (a word may be in several of them) as lines of text, top to bottom."""
+    kept = best_boxes(boxes)
     rows: list[list[dict]] = []
     for box in sorted(kept, key=lambda b: b["y"] + b["h"] / 2):
         middle = box["y"] + box["h"] / 2

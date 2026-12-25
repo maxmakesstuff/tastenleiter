@@ -63,7 +63,8 @@ To turn a scanned PDF into a song you need the optical music reader:
    [tesseract-ocr/tessdata](https://github.com/tesseract-ocr/tessdata) into
    `~/Library/Application Support/AudiverisLtd/audiveris/tessdata/`. The Homebrew file lacks the
    legacy model Audiveris needs.
-3. `brew install tesseract` if you also want the song text read from the scan.
+3. `brew install tesseract` if you also want the song text read from the scan and have no Xcode command line tools
+   (`xcode-select --install`); with them the Mac's own, better text recognition is used.
 
 Put the PDF into `1_Sources/ComplexSheetMusic/` and use "Add a song" in the app, or
 `uv run sheet import` ([Command line](command-line.md)). The result is a machine reading: check

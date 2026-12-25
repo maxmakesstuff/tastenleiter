@@ -52,7 +52,8 @@ hand, so the app can mute either.
 Audiveris, which exports MusicXML. `importer.py` reduces that to a song file: it rebuilds the
 timing from the page layout (notes printed in one column sound together), takes the top line of
 the upper staff as the tune, and infers chords from the notes sounding in each half bar. Bars it
-is unsure about are listed for checking. `lyrics.py` reads the words with Tesseract.
+is unsure about are listed for checking. `lyrics.py` reads the words with the Mac's own text recognition (Tesseract elsewhere)
+and mends plain misreadings with a word list.
 
 ## The app
 

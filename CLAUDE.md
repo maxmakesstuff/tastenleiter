@@ -197,7 +197,8 @@ from the player's side. What matters when changing it:
   every level of every song after each start made the app crawl once there were 27 songs.
 - **Song text** lives in `songs/<slug>.lyrics.txt`: words only, a blank line between sections,
   lines starting with `#` are shown as small print. `sheet import` writes a draft with
-  `lyrics.py` (Tesseract on each lyric line, noise lines dropped), only for scores with a sung line (the
+  `lyrics.py` (on a Mac Apple's Vision through `ocr.swift`, page read in overlapping strips; elsewhere
+  Tesseract on each lyric line; noise lines dropped; `lyrics.doubtful` lists words in no word list), only for scores with a sung line (the
   music reader finds some ten words a page there, next to none in a piano solo). It is rough; the player proofreads
   it in the text file. Do not retype song texts by hand: they are copyrighted, and the Claude Code
   check is told to leave them alone.

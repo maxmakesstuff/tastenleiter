@@ -8,7 +8,7 @@ Tastenleiter is a thin layer on the work of many people. Thank you.
 |---|---|---|
 | [LilyPond](https://lilypond.org) | engraves every sheet (PDF, SVG, MIDI) | GPL-3.0 |
 | [Audiveris](https://github.com/Audiveris/audiveris) | optical music recognition for scans | AGPL-3.0 |
-| [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) | reads song texts from scans | Apache-2.0 |
+| [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) | reads song texts from scans where Apple's text recognition is not available | Apache-2.0 |
 | [FluidSynth](https://www.fluidsynth.org) | plays the recordings | LGPL-2.1 |
 | [FFmpeg](https://ffmpeg.org) | levels and compresses the recordings | LGPL/GPL |
 | [Poppler](https://poppler.freedesktop.org) | PDF pages and text positions | GPL |

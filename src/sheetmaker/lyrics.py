@@ -7,6 +7,7 @@ for the player to sing from, marked as not proofread.
 """
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -20,6 +21,12 @@ NOTE = "# Read from the scan by machine and not proofread yet.\n\n"
 
 DICTIONARY = Path("/usr/share/dict/words")
 _known: set[str] | None = None
+# sung every day, but not in the old word list macOS ships
+EVERYDAY = set("heard gonna wanna gotta didn't couldn't wouldn't shouldn't can't won't don't isn't wasn't ain't i've you've "
+               "we've i'll you'll we'll he's she's it's let's that's there's everything's okay yeah whoa".split())
+SHORT = set("a i o an as at be by do go he if in is it me my no of on or so to up us we all and are but can did for get had has her "
+            "him his how let may new not now off one our out see she the too was way who why yet you".split())
+LOOKALIKE = [("i", "l"), ("l", "i"), ("l", "t"), ("t", "l"), ("f", "t"), ("i", "t"), ("c", "e"), ("e", "c"), ("1", "l"), ("0", "o"), ("rn", "m"), ("tt", "ttl")]
 
 
 def _real_words(words: list[str]) -> float:
@@ -32,12 +39,12 @@ def _real_words(words: list[str]) -> float:
     def known(word: str) -> bool:
         bare = re.sub(r"[^a-z']", "", word.lower().replace("’", "'"))
         stem = bare.split("'")[0]
-        return bare in _known or stem in _known or any(stem.endswith(end) and stem[: -len(end)] in _known for end in ("s", "ed", "ing", "es"))
+        return bare in _known or bare in EVERYDAY or stem in _known or any(stem.endswith(end) and stem[: -len(end)] in _known for end in ("s", "ed", "ing", "es"))
     return sum(known(w) for w in words) / len(words)
 
 
 def available() -> bool:
-    return bool(shutil.which("tesseract")) and bool(shutil.which("pdftoppm"))
+    return bool(shutil.which("tesseract") or shutil.which("swiftc")) and bool(shutil.which("pdftoppm"))
 
 
 def _tesseract(image: Path, *args: str) -> str:
@@ -70,7 +77,7 @@ def _clean(line: str) -> str:
     # titles, credits and playing instructions are not sung; neither is a line that is mostly noise
     shouting = any(len(w) >= 4 and w.isupper() for w in words)  # names in credits, section labels
     if not words or len(words) < 0.6 * len(tokens) or shouting or _real_words(words) < 0.6 \
-            or re.search(r"Music|Lyrics|Words by|Pedal|Copyright|Reserved", text):
+            or re.search(r"Music|Lyrics|Words by|Disney|Moderately|Slowly|Freely|[Tt]empo|Pedal|Copyright|Reserved", text):
         return ""
     return text
 
@@ -90,16 +97,109 @@ def read_page(image: Path, work: Path) -> list[str]:
     return lines
 
 
+HELPER = Path(__file__).resolve().parents[2] / "work" / "ocr-helper"
+
+
+def _vision() -> Path | None:
+    """The Mac's own text recognition (`ocr.swift`, compiled on first use): far fewer wrong words."""
+    source = Path(__file__).with_name("ocr.swift")
+    if not shutil.which("swiftc"):
+        return None
+    if not HELPER.exists() or HELPER.stat().st_mtime < source.stat().st_mtime:
+        HELPER.parent.mkdir(parents=True, exist_ok=True)
+        if subprocess.run(["swiftc", "-O", "-o", str(HELPER), str(source)], capture_output=True).returncode:
+            return None
+    return HELPER
+
+
+def _merge(boxes: list[dict]) -> list[str]:
+    """The boxes of one page (a word may be in several of them) as lines of text, top to bottom."""
+    kept: list[dict] = []
+    def worth(b):
+        words = WORD.findall(b["text"])
+        return (_real_words(words) * sum(map(len, words)) if words else 0) * b["sure"]
+    for box in sorted(boxes, key=worth, reverse=True):
+        over = lambda k: (min(k["x"] + k["w"], box["x"] + box["w"]) - max(k["x"], box["x"]) > 0.2 * min(k["w"], box["w"])
+                          and abs(k["y"] + k["h"] / 2 - box["y"] - box["h"] / 2) < 0.6 * min(k["h"], box["h"]))
+        if worth(box) > 0 and not any(over(k) for k in kept):
+            kept.append(box)
+    rows: list[list[dict]] = []
+    for box in sorted(kept, key=lambda b: b["y"] + b["h"] / 2):
+        middle = box["y"] + box["h"] / 2
+        if rows and middle - rows[-1][-1]["y"] - rows[-1][-1]["h"] / 2 < 0.45 * box["h"]:
+            rows[-1].append(box)
+        else:
+            rows.append([box])
+    out = []
+    for row in rows:
+        text = " ".join(b["text"] for b in sorted(row, key=lambda b: b["x"]))
+        text = re.sub(r"[_~=—–•*]+", " ", text)
+        text = re.sub(r"(?<=[A-Za-z])\s*-[\s-]*(?=[a-z])", "", text)
+        line = mend(_clean(re.sub(r"\b(cresc|dim|rit|Inst|lib|arr)\b\.?", " ", text)))
+        if len(line.split()) >= 2:
+            out.append(line)
+    return out
+
+
+def doubtful(text: str) -> list[str]:
+    """Words of a text that are in no word list: where to look first when proofreading."""
+    words = [w for line in text.splitlines() if not line.startswith("#") for w in (x.strip(",.!?:;") for x in WORD.findall(line))]
+    return [w for w in dict.fromkeys(words) if not _real_words([w])]
+
+
+def _repair(word: str) -> str:
+    """A word in no word list, mended where there is exactly one way: a letter taken for a lookalike
+    ('peopie'), or two words printed close together ('yourhand')."""
+    bare = word.strip(",.!?:;")
+    if len(bare) < 4 or _real_words([bare]):
+        return word
+    low = bare.lower()
+    ways = {low[:i] + new + low[i + len(old):] for old, new in LOOKALIKE for i in range(len(low)) if low.startswith(old, i)}
+    ways = {w for w in ways if w in _known}
+    if not ways:
+        fits = lambda part: part in SHORT if len(part) <= 3 else part in _known
+        ways = {f"{low[:i]} {low[i:]}" for i in range(1, len(low)) if fits(low[:i]) and fits(low[i:])}
+    if len(ways) != 1:
+        return word
+    mended = ways.pop()
+    return word.replace(bare, mended[0].upper() + mended[1:] if bare[0].isupper() else mended)
+
+
+def mend(line: str) -> str:
+    """Joins the halves of torn words ('hap py') and repairs single ones. Without a word list nothing changes."""
+    words = line.split()
+    _real_words(words or ["a"])
+    if not _known:
+        return line
+    out: list[str] = []
+    for word in words:
+        bare = lambda w: w.strip(",.!?:;").lower()
+        if out and out[-1][-1].isalpha() and bare(out[-1] + word) in _known and word[0].islower() \
+                and not (_real_words([out[-1]]) and _real_words([word])):
+            out[-1] += word
+        else:
+            out.append(word)
+    return " ".join(_repair(w) for w in out)
+
+
+def _read_pages(images: list[Path], work: Path) -> list[list[str]]:
+    helper = _vision()
+    if helper:
+        done = subprocess.run([str(helper), *map(str, images)], capture_output=True, text=True)
+        pages = [json.loads(line) for line in done.stdout.splitlines()]
+        if done.returncode == 0 and len(pages) == len(images):
+            return [_merge(page) for page in pages]
+    return [read_page(image, work) for image in images] if shutil.which("tesseract") else []
+
+
 def read_pdf(pdf: Path, first: int, last: int, work: Path) -> str:
     """Song text of the given pages; an empty string when there is none (or no Tesseract)."""
     if not available():
         return ""
     work.mkdir(parents=True, exist_ok=True)
     subprocess.run(["pdftoppm", "-r", "300", "-gray", "-png", "-f", str(first), "-l", str(last), str(pdf), str(work / "text")], check=True)
-    sections = []
-    for image in sorted(work.glob("text-*.png")):
-        lines = read_page(image, work)
+    images = sorted(work.glob("text-*.png"))
+    sections = ["\n".join(lines) for lines in _read_pages(images, work) if lines]
+    for image in images:
         image.unlink()
-        if lines:
-            sections.append("\n".join(lines))
     return NOTE + "\n\n".join(sections) + "\n" if sum(len(s.split()) for s in sections) >= 12 else ""

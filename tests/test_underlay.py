@@ -1,4 +1,8 @@
 """Words under the notes from a scan: which bar is which, and which syllable goes to which note."""
+import zipfile
+
+from PIL import Image
+
 from sheetmaker import underlay
 from sheetmaker.underlay import ScanBar, Syllable
 
@@ -37,3 +41,17 @@ def test_two_syllables_on_one_note_share_it():
 def test_remarks_in_brackets_are_not_sung():
     row = [syllable(w, 50 * i) for i, w in enumerate(["ho", "ly", "(Solo", "ad", "lib)", "night"])]
     assert [s.text for s in underlay._sung_only(row)] == ["ho", "ly", "night"]
+
+
+def test_a_smudge_below_the_piano_does_not_make_it_a_second_voice(tmp_path):
+    staff = lambda n, y: (f'<part><staff id="{n}"><lines>' + "".join(f'<line><point x="0" y="{y + 20 * i}"/></line>' for i in range(5))
+                          + "</lines></staff></part>")
+    head = lambda n, x, y: f'<head staff="{n}" pitch="0"><bounds x="{x}" y="{y}" w="20" h="20"/></head>'
+    xml = ('<sheet><system><stack left="0" right="400"/>' + staff(1, 100) + staff(2, 400) + staff(3, 700)
+           + head(1, 90, 130) + head(1, 290, 130) + head(2, 90, 430) + "</system></sheet>")
+    with zipfile.ZipFile(tmp_path / "p.omr", "w") as z:
+        z.writestr("sheet#1/sheet#1.xml", xml)
+    Image.new("L", (400, 1000), 255).save(tmp_path / "p.png")
+    box = lambda text, x, y: {"text": text, "sure": 1, "x": x, "y": y, "w": 60, "h": 30, "parts": [{"text": text, "x": x, "w": 60}]}
+    found = underlay.read_page(1, tmp_path / "p.omr", tmp_path / "p.png", [box("all", 70, 220), box("calm", 270, 220), box("bob", 70, 520)])
+    assert [[[s.text for s in row] for row in b.lines] for b in found] == [[["all", "calm"]]]

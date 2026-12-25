@@ -64,7 +64,7 @@ def _staves(project: Path) -> list[dict]:
     out = []
     with zipfile.ZipFile(project) as z:
         for name in sorted(n for n in z.namelist() if re.fullmatch(r"sheet#\d+/sheet#\d+\.xml", n)):
-            for system in ET.fromstring(z.read(name)).iter("system"):
+            for number, system in enumerate(ET.fromstring(z.read(name)).iter("system")):
                 stacks = [(float(s.get("left")), float(s.get("right"))) for s in system.findall("stack")]
                 clefs = {}
                 for clef in system.iter("clef"):
@@ -80,7 +80,7 @@ def _staves(project: Path) -> list[dict]:
                     ys = [float(p.get("y")) for p in staff.find("lines").iter("point")]
                     if ys:
                         out.append({"top": min(ys), "bottom": max(ys), "bars": stacks, "clef": clefs.get(staff.get("id")),
-                                    "heads": heads.get(staff.get("id"), []), "first": n == 0, "of": len(staves)})
+                                    "heads": heads.get(staff.get("id"), []), "first": n == 0, "of": len(staves), "system": (name, number)})
     return sorted(out, key=lambda s: s["top"])
 
 
@@ -149,7 +149,7 @@ def _syllables(box: dict) -> list[Syllable]:
     y = box["y"] + box["h"] / 2
     for part in box.get("parts", []):
         text, x, wide = re.sub(r"[_~=—–•*|]+", "", part["text"]), part["x"], part["w"]
-        text = re.sub(r"\.{2,}|…", "", text.replace("’", "'"))      # the line that holds a syllable, read as dots
+        text = re.sub(r"\.{2,}|…|[\"“”]", "", text.replace("’", "'"))      # the line that holds a syllable, read as dots
         text = re.sub(r"^[^A-Za-z'(\-]+", "", text)
         if re.search("[a-z][A-Z]|^[A-Z]{2,}[.,]?$", text):   # 'yOU': the small print read as capitals
             text = text[:1] + text[1:].lower() if text[:1].isupper() and len(text) > 2 else text.lower()
@@ -242,26 +242,32 @@ def read_page(number: int, project: Path, image: Path, boxes: list[dict]) -> lis
             rows[-1] += found
         else:
             rows.append(found)
-    # the sung staff of a system: the one with words below it, else its first
-    out = []
+    texts: dict[int, list] = {}
     for n, staff in enumerate(staves):
-        rows, tops = [], _column_tops(staff["heads"])
+        texts[n] = []
         for row in lines.get(n, []):
             row = _sung_only(sorted(row, key=lambda s: s.x))
-            if not row:
-                continue
             words = "".join(s.text + ("" if s.goes_on else " ") for s in row).split()
-            if lyrics._real_words(words) < 0.4 or all(NOT_SUNG.match(w) for w in words) or (len(words) == 1 and len(words[0]) < 3 and not staff["heads"]):
+            if not row or lyrics._real_words(words) < 0.4 or all(NOT_SUNG.match(w) for w in words) \
+                    or (len(words) == 1 and len(words[0]) < 3 and not staff["heads"]):
                 continue
-            row = sorted(row + _letters(picture, row, tops), key=lambda s: s.x)
+            row = sorted(row + _letters(picture, row, _column_tops(staff["heads"])), key=lambda s: s.x)
             for a, b in zip(row, row[1:]):
                 a.goes_on = a.goes_on or _hyphen(picture, a, b, 30)
                 if a.text.endswith(".") and b.text[0].islower():  # the start of a holding line, not a full stop
                     a.text = a.text[:-1]
             _repair(row)
-            rows.append(row)
-        if not rows and not (staff["first"] and staff["of"] >= 3):
+            texts[n].append(row)
+    # the sung staff of a system is the one with the most words below it (a smudge read as a word must
+    # not make a second one of the piano's), without words the first of three
+    out = []
+    size = lambda n: sum(map(len, texts[n]))
+    for n, staff in enumerate(staves):
+        system = [k for k in range(len(staves)) if staves[k]["system"] == staff["system"]]
+        most = max(system, key=size)
+        if n != most if size(most) else not (staff["first"] and staff["of"] >= 3):
             continue
+        tops, rows = _column_tops(staff["heads"]), texts[n]
         below = staves[n + 1] if n + 1 < len(staves) and staves[n + 1]["clef"] != "BASS" and staves[n + 1]["bars"] == staff["bars"] else None
         under = _column_tops(below["heads"]) if below else []
         for left, right in staff["bars"]:

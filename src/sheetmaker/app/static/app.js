@@ -531,7 +531,7 @@ async function loadLevel(level) {
     score = await get(`${base}/score.json`);
     const sung = score.sung && wordsInSheet();   // the same level engraved with the words under the notes
     const name = chords ? `page-${language()}` : sung ? 'sung' : 'page';
-    pages = await Promise.all(Array.from({ length: sung || score.pages }, (_, i) => fetch(`${base}/${name}-${i + 1}.svg`).then((r) => r.text())));
+    pages = await Promise.all(Array.from({ length: sung ? score.sung : score.pages }, (_, i) => fetch(`${base}/${name}-${i + 1}.svg`).then((r) => r.text())));
   } catch (error) { if (ticket === opening) toast(t('This level could not be loaded. Build it again on the Mac.')); return; }
   if (ticket !== opening) return;
   S.level = level;
